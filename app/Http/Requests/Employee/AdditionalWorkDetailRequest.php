@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Requests\Employee;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class AdditionalWorkDetailRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        $rules = [
+            'role_id' => 'required|integer|exists:roles,id',
+            'joining_date' => 'required|date',
+            'probation_period' => 'required|integer|min:0',
+            'appointment_date' => 'required|date',
+            'pri_headquarter_id' => 'required|exists:headquarters,id',
+            'sec_headquarter_id' => 'nullable|exists:headquarters,id',
+        ];
+
+        if (is_null($this->employee->user_id)) {
+            $rules['email_address'] = [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->where(function ($query) {
+                    $query->whereIn('status', ['1', '2']);
+                }),
+            ];
+            $rules['employee_id'] = ['required', Rule::unique('employees', 'employee_id')->ignore($this->route('employee'))];
+        }
+
+        return $rules;
+    }
+
+    public function messages()
+    {
+        return [
+            'appointment_date.required' => 'Please enter appointment date',
+            'appointment_date.date' => 'Appointment date must be a valid date',
+            'email_address.email' => 'Please enter a valid email address',
+            'email_address.required' => 'Please enter email address',
+            'email_address.unique' => 'Email already exists',
+            'employee_id.required' => 'Please enter Employee ID',
+            'employee_id.unique' => 'Employee ID already exists',
+            'joining_date.date' => 'Joining date must be a valid date',
+            'joining_date.required' => 'Please enter joining date',
+            'probation_period.integer' => 'Invalid probation period',
+            'probation_period.min' => 'Probation period cannot be less than 0',
+            'probation_period.required' => 'Please enter probation period (in days)',
+            'role_id.exists' => 'Role does not exist',
+            'role_id.required' => 'Please select a role',
+        ];
+    }
+
+    /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $emailAddress = null;
+        if (isset($this->email_address)) {
+            $emailAddress = strpos($this->email_address, '@') ?
+                (explode('@', $this->email_address)[0].'@lancersglobal.co.in') : ($this->email_address.'@lancersglobal.co.in');
+        }
+
+        $this->merge([
+            'email_address' => $emailAddress,
+            'employee_id' => isset($this->employee_id) ? strtoupper($this->employee_id) : null,
+        ]);
+    }
+}

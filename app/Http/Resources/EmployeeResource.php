@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+final class EmployeeResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $employee = clone $this->resource;
+        $user = $request->user();
+
+        if ($user->can('employee.employee.personal_details')) {
+            $employee->makeVisible(['personal_email', 'dob', 'address', 'zip_code', 'pan', 'gst', 'uan_number', 'esic_number']);
+        }
+        if ($user->can('employee.employee.emergency_details')) {
+            $employee->makeVisible(['emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code']);
+        }
+        if ($user->can('employee.employee.banking_details')) {
+            $employee->makeVisible(['account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id']);
+        }
+        if ($user->can('employee.employee.salary_details')) {
+            $employee->makeVisible(['basic_salary', 'ctc', 'buyout_amount']);
+        }
+        if ($employee->doc_link_expiry_date && $user->can('employee.employee.send_joining_confirmation_email')) {
+            $employee->append('document_upload_url');
+        }
+
+        return $employee->toArray();
+    }
+}

@@ -29,3 +29,14 @@ Homestead.json
 .env.production
 .phpactor.json
 auth.json
+
+*.log
+.DS_Store
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode
+/.zed
+_ide_helper.php
+Thumbs.db

@@ -1,0 +1,41 @@
+# HRMS Backend
+
+Laravel 13 JSON API for employee onboarding and exits, document verification, attendance, timelogs, leaves, payroll, assets, users and roles, project management, recruitment, and HR operations.
+
+## Local setup
+
+Install PHP 8.4.1 or later in the PHP 8 series, Composer, PostgreSQL, and the PHP `pdo_pgsql` and `gd` extensions. On a fresh checkout, install the dependencies and create the local application key.
+
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The baseline migration represents the HRMS table definitions read from the source database. The seeders install country reference data, roles, and permissions.
+
+```sh
+php artisan migrate --seed
+php artisan hrms:create-admin admin@example.com
+php artisan serve
+```
+
+`POST /api/auth/login` accepts `email`, `password`, and an optional `device_name`. Send the returned token as `Authorization: Bearer <token>` on protected requests. `GET /api/auth/me` returns the signed-in user and their permissions. `POST /api/auth/logout` revokes the current token.
+
+## API modules
+
+Routes are grouped in `routes/api/` by feature. Use `php artisan route:list --path=api` to see paths, HTTP methods, and names. Permissions are defined by module in `config/hrms-permissions.php` and maintained by `PermissionSeeder`. The health endpoint is `GET /api/health`.
+
+The templates under `resources/views` generate documents, spreadsheets, and email. Employee onboarding documents and recruitment attachments uploaded through the API use private storage.
+
+## Deployment configuration
+
+Configure the HRMS settings in `.env.example` for the workflows in use. Set the corresponding task statuses, leave types, recruitment statuses, document types, and other reference IDs after creating their records. Attendance uses configured office IP addresses and optional geocoding. Onboarding and interview emails use Laravel mail and queues. Public document submission uses the configured reCAPTCHA secret.
+
+Run `php artisan queue:work` to process queued jobs and `php artisan schedule:work` for local scheduled tasks. The database queue uses `queues`, since `jobs` holds recruitment positions.
+
+## Tests
+
+```sh
+php artisan test
+```

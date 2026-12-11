@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Requests\Employee;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+
+class AddressDetailRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'address' => 'required',
+            'city' => 'required|max:191',
+            'country' => 'required|max:191',
+            'state' => 'required|max:191',
+            'zip_code' => 'required|max:191',
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'address.required' => 'Please enter address',
+            'city.required' => 'Please enter city name',
+            'city.max' => 'City cannot be longer than 191 characters',
+            'country.required' => 'Please enter country name',
+            'country.max' => 'Country cannot be longer than 191 characters',
+            'state.required' => 'Please enter state name',
+            'state.max' => 'State cannot be longer than 191 characters',
+            'zip_code.required' => 'Please enter zip code',
+            'zip_code.max' => 'ZIP cannot be longer than 191 characters',
+        ];
+    }
+}

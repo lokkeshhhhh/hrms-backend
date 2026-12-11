@@ -1,0 +1,58 @@
+<?php
+
+use App\Http\Controllers\Api\Leaves\HolidayController;
+use App\Http\Controllers\Api\Leaves\LeaveApprovalController;
+use App\Http\Controllers\Api\Leaves\LeaveController;
+use App\Http\Controllers\Api\Leaves\LeaveQuotaController;
+use App\Http\Controllers\Api\Leaves\LeaveTypeController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
+    Route::get('leaves/{leave}/attachment', [LeaveController::class, 'attachment'])->whereNumber('leave')->name('leave.attachment')->middleware('permission:leaves.leave.download_attachment');
+    Route::post('leaves/changeStatus', [LeaveController::class, 'changeStatus'])->name('leaves.changeStatus')->middleware('permission:leaves.leaves.change_status');
+    Route::post('leave/apply/unsanctioned', [LeaveController::class, 'markUnsanctioned'])->name('leave.markUnsanctioned')->middleware('permission:leaves.leave.mark_unsanctioned');
+    Route::post('leave/fetch/types', [LeaveController::class, 'fetchEmployeeLeaveTypes'])->name('leave.fetchEmployeeLeaveTypes')->middleware('permission:leaves.leave.fetch_employee_leave_types');
+    Route::post('leave/sanction/wfh', [LeaveController::class, 'sanctionWfh'])->name('leave.sanctionWfh')->middleware('permission:leaves.leave.sanction_wfh');
+    Route::post('leave/get/managers', [LeaveController::class, 'getManagers'])->name('leave.getManagers')->middleware('permission:leaves.leave.get_managers');
+    Route::post('leave/assign/manager', [LeaveController::class, 'assignManager'])->name('leave.assignManager')->middleware('permission:leaves.leave.assign_manager');
+    Route::post('leave/request/info', [LeaveController::class, 'requestInfo'])->name('leave.requestInfo')->middleware('permission:leaves.leave.request_info');
+    Route::post('leaves/get-current-quota', [LeaveController::class, 'getCurrentQuota'])->name('leave.getCurrentQuota')->middleware('permission:leaves.leave.get_current_quota');
+    Route::post('leave/notify-managers', [LeaveController::class, 'notifyManagers'])->name('leave.notifyManagers')->middleware('permission:leaves.leave.notify_managers');
+    Route::get('leaveType', [LeaveTypeController::class, 'index'])->name('leaveType.index')->middleware(['permission:leaves.leave_type.index', 'permission:leave_type.read']);
+    Route::get('leaveType/create', [LeaveTypeController::class, 'create'])->name('leaveType.create')->middleware(['permission:leaves.leave_type.create', 'permission:leave_type.read']);
+    Route::post('leaveType/store', [LeaveTypeController::class, 'store'])->name('leaveType.store')->middleware(['permission:leaves.leave_type.store', 'permission:leave_type.read']);
+    Route::get('leaveType/{id}/edit', [LeaveTypeController::class, 'edit'])->name('leaveType.edit')->whereNumber('id')->middleware(['permission:leaves.leave_type.edit', 'permission:leave_type.read']);
+    Route::patch('leaveType/{id}', [LeaveTypeController::class, 'update'])->name('leaveType.update')->whereNumber('id')->middleware(['permission:leaves.leave_type.update', 'permission:leave_type.read']);
+    Route::post('leaveType/toggleStatus', [LeaveTypeController::class, 'toggleStatus'])->name('leaveType.toggleStatus')->middleware(['permission:leaves.leave_type.toggle_status', 'permission:leave_type.read']);
+    Route::get('leave/quota', [LeaveQuotaController::class, 'index'])->name('leaveQuota.index')->middleware(['permission:leaves.leave_quota.index', 'permission:leave_quota.read']);
+    Route::get('leave/quota/create', [LeaveQuotaController::class, 'create'])->name('leaveQuota.create')->middleware(['permission:leaves.leave_quota.create', 'permission:leave_quota.read']);
+    Route::post('leave/quota/store', [LeaveQuotaController::class, 'store'])->name('leaveQuota.store')->middleware(['permission:leaves.leave_quota.store', 'permission:leave_quota.read']);
+    Route::post('leave/quota/reset', [LeaveQuotaController::class, 'leaveQuotaReset'])->name('leaveQuota.reset')->middleware(['permission:leaves.leave_quota.reset', 'permission:leave_quota.read']);
+    Route::get('leave/quota/{type}/monthly/create', [LeaveQuotaController::class, 'monthlyLeaveQuota'])->name('monthlyLeaveQuota.create')->middleware(['permission:leaves.monthly_leave_quota.create', 'permission:leave_quota.read']);
+    Route::post('leave/quota/monthly/store', [LeaveQuotaController::class, 'storeMonthlyLeave'])->name('monthlyLeaveQuota.store')->middleware(['permission:leaves.monthly_leave_quota.store', 'permission:leave_quota.read']);
+    Route::post('leave/quota/logs/filter', [LeaveQuotaController::class, 'filterLogs'])->name('leaveQuota.logs.filter')->middleware(['permission:leaves.leave_quota.logs.filter', 'permission:leave_quota.read']);
+    Route::get('leave/quota/logs', [LeaveQuotaController::class, 'leaveQuotaLog'])->name('leaveQuota.logs')->middleware(['permission:leaves.leave_quota.logs', 'permission:leave_quota.read']);
+    Route::get('holiday/create', [HolidayController::class, 'create'])->name('holiday.create')->middleware(['permission:leaves.holiday.create', 'permission:holiday_read']);
+    Route::post('holiday/store', [HolidayController::class, 'store'])->name('holiday.store')->middleware(['permission:leaves.holiday.store', 'permission:holiday_read']);
+    Route::get('holiday/{id}/edit', [HolidayController::class, 'edit'])->name('holiday.edit')->whereNumber('id')->middleware(['permission:leaves.holiday.edit', 'permission:holiday_read']);
+    Route::patch('holiday/{id}', [HolidayController::class, 'update'])->name('holiday.update')->whereNumber('id')->middleware(['permission:leaves.holiday.update', 'permission:holiday_read']);
+    Route::delete('holiday/{id}', [HolidayController::class, 'destroy'])->name('holiday.destroy')->whereNumber('id')->middleware(['permission:leaves.holiday.destroy', 'permission:holiday_read']);
+    Route::get('leave-policy', [LeaveController::class, 'leavePolicy'])->name('leave.policy')->middleware('permission:leaves.leave.policy');
+    Route::get('leaves', [LeaveController::class, 'index'])->name('leaves.index')->middleware('permission:leaves.leaves.index');
+    Route::get('leaves/create', [LeaveController::class, 'create'])->name('leaves.create')->middleware('permission:leaves.leaves.create');
+    Route::post('leaves', [LeaveController::class, 'store'])->name('leaves.store')->middleware('permission:leaves.leaves.store');
+    Route::get('leaves/{leave}', [LeaveController::class, 'show'])->name('leaves.show')->whereNumber('leave')->middleware('permission:leaves.leaves.show');
+    Route::get('leaves/{leave}/edit', [LeaveController::class, 'edit'])->name('leaves.edit')->whereNumber('leave')->middleware('permission:leaves.leaves.edit');
+    Route::match(['PUT', 'PATCH'], 'leaves/{leave}', [LeaveController::class, 'update'])->name('leaves.update')->whereNumber('leave')->middleware('permission:leaves.leaves.update');
+    Route::delete('leaves/{leave}', [LeaveController::class, 'destroy'])->name('leaves.destroy')->whereNumber('leave')->middleware('permission:leaves.leaves.destroy');
+    Route::post('leaves/filter', [LeaveController::class, 'filter'])->name('leave.filter')->middleware('permission:leaves.leave.filter');
+    Route::post('leave/cancel', [LeaveController::class, 'cancel'])->name('leave.cancel')->middleware('permission:leaves.leave.cancel');
+    Route::post('leave/remarks', [LeaveController::class, 'leaveRemarks'])->name('leave.remarks')->middleware('permission:leaves.leave.remarks');
+    Route::get('holiday', [HolidayController::class, 'index'])->name('holiday.index')->middleware(['permission:leaves.holiday.index', 'permission:holiday_read']);
+    Route::get('manager/leaves', [LeaveApprovalController::class, 'index'])->name('manager.leaves')->middleware(['permission:leaves.manager.leaves', 'permission:leave.manager_approve']);
+    Route::post('manager/leaves/change/status', [LeaveApprovalController::class, 'changeStatus'])->name('manager.leave.changeStatus')->middleware(['permission:leaves.manager.leave.change_status', 'permission:leave.manager_approve']);
+    Route::post('manager/leaves/sanction/wfh', [LeaveApprovalController::class, 'sanctionWfh'])->name('manager.leave.sanctionWfh')->middleware(['permission:leaves.manager.leave.sanction_wfh', 'permission:leave.manager_approve']);
+    Route::post('manager/leaves/request/info', [LeaveApprovalController::class, 'requestInfo'])->name('manager.leave.requestInfo')->middleware(['permission:leaves.manager.leave.request_info', 'permission:leave.manager_approve']);
+    Route::post('manager/leaves/get-current-quota', [LeaveApprovalController::class, 'getCurrentQuota'])->name('manager.leave.getCurrentQuota')->middleware(['permission:leaves.manager.leave.get_current_quota', 'permission:leave.manager_approve']);
+    Route::post('manager/leaves/notify-employee', [LeaveApprovalController::class, 'notifyEmployee'])->name('manager.leave.notifyEmployee')->middleware(['permission:leaves.manager.leave.notify_employee', 'permission:leave.manager_approve']);
+});
