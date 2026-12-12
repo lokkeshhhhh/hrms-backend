@@ -2,7 +2,7 @@
 
 namespace App\Services\Salaries;
 
-use App\Enums\EmploymentType;
+use App\Enums\Employee\EmploymentType;
 use App\Models\SalaryBifurcationMaster;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;

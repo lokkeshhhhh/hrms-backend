@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Employee;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Enums\Employee\EmployeeStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,9 +28,14 @@ class BankingDetailRequest extends FormRequest
                 'required',
                 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i',
                 Rule::unique('employees', 'pan')->where(function ($query) {
-                    $query->whereIn('status', ['1', '2']);
-                })->ignore($this->id),
+                    $query->whereIn('status', [EmployeeStatus::Active->value, EmployeeStatus::Onboarding->value]);
+                })->ignore($this->route('employee')),
             ],
+            'account_number' => 'nullable|digits_between:1,34',
+            'upi_id' => 'nullable|string|max:191',
+            'ifsc_code' => 'nullable|string|max:191',
+            'bank_name' => 'nullable|string|max:191',
+            'branch_name' => 'nullable|string|max:191',
             'uan_number' => 'nullable|digits:12',
             'esic_number' => 'nullable|digits:17',
         ];
@@ -53,7 +58,7 @@ class BankingDetailRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'pan' => strtoupper($this->pan),
+            'pan' => is_string($this->input('pan')) ? strtoupper($this->input('pan')) : $this->input('pan'),
         ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Permission;
 use Tests\TestCase;
 
 class ApiModulesTest extends TestCase
@@ -18,6 +19,11 @@ class ApiModulesTest extends TestCase
         $definitions = config('hrms-permissions');
         unset($definitions['roles']);
         $permissionNames = collect($definitions)->flatMap(fn (array $module) => array_keys($module))->unique();
+
+        $this->assertEqualsCanonicalizing(
+            $permissionNames->values()->all(),
+            array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()),
+        );
 
         foreach (app('router')->getRoutes() as $route) {
             foreach ($route->middleware() as $middleware) {

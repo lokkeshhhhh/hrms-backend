@@ -23,11 +23,11 @@ class AddressDetailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'address' => 'required',
-            'city' => 'required|max:191',
-            'country' => 'required|max:191',
-            'state' => 'required|max:191',
-            'zip_code' => 'required|max:191',
+            'address' => 'required|string|max:5000',
+            'city' => 'required|string|max:191',
+            'country' => 'required|string|max:191',
+            'state' => 'required|string|max:191',
+            'zip_code' => 'required|string|max:191',
         ];
     }
 

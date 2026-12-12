@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\EmploymentType;
+use App\Enums\Employee\EmploymentType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 

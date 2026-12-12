@@ -10,59 +10,53 @@ use App\Models\Dropdown;
 use App\Models\Employee;
 use App\Models\SalaryBifurcation;
 use App\Models\SubDepartment;
+use App\Models\User;
 use App\Services\SalaryCalculationService;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 class EmployeeCareerHistoryService
 {
-    public function index()
+    public function index(User $actor, bool $ownCareer): array
     {
-        $userRole = auth()->user()->roles->first()->name;
-        switch ($userRole) {
-            case 'admin':
-            case 'hr':
-                $employeesCareer = CareerHistory::with(['employee:id,employee_id,fname,mname,lname', 'dropdown:id,value', 'department:id,name', 'designation:id,name', 'user:id,name'])->orderBy('employee_id')->orderBy('effective_date')->orderBy('id')->get()->groupBy('employee_id');
+        if (! $ownCareer && $actor->hasAnyRole(['admin', 'hr'])) {
+            $employeesCareer = CareerHistory::whereHas('employee')->with([
+                'employee:id,employee_id,fname,mname,lname', 'dropdown:id,value',
+                'department:id,name', 'designation:id,name', 'user:id,name',
+            ])->orderBy('employee_id')->orderBy('effective_date')->orderBy('id')->get()->groupBy('employee_id');
 
-                return compact('employeesCareer');
-            default:
-                $employee = Employee::where('user_id', Auth::id())->first();
-                $myCareer = CareerHistory::where('employee_id', $employee->id)->get();
-
-                return compact('myCareer');
+            return compact('employeesCareer');
         }
+
+        $myCareer = CareerHistory::whereHas('employee', fn ($query) => $query->where('user_id', $actor->id))->get();
+
+        return compact('myCareer');
     }
 
-    public function store(Request $request)
+    public function store(array $data, User $actor)
     {
-        DB::beginTransaction();
-        try {
-            $employee = Employee::where('id', $request->employee_id)->first();
-            $role = auth()->user()->roles->first()->name;
-            $request->validate(['employee_id' => 'required', 'dropdown_id' => 'required', 'effective_date' => 'required', 'employee_remark' => 'required|min:10|max:225', 'managment_remark' => 'required|min:10|max:225']);
-            $careerHistory = new CareerHistory(['employee_id' => $request->employee_id, 'dropdown_id' => $request->dropdown_id, 'effective_date' => $request->effective_date, 'employee_remark' => $request->employee_remark, 'managment_remark' => $request->managment_remark]);
-            $careerHistory->created_by = Auth::id();
+        return DB::transaction(function () use ($data, $actor) {
+            $employee = Employee::query()->lockForUpdate()->findOrFail($data['employee_id']);
+            $careerHistory = new CareerHistory(['employee_id' => $data['employee_id'], 'dropdown_id' => $data['dropdown_id'], 'effective_date' => $data['effective_date'], 'employee_remark' => $data['employee_remark'], 'managment_remark' => $data['managment_remark']]);
+            $careerHistory->created_by = $actor->id;
             $careerHistory->previous_monthly_ctc = $employee->basic_salary;
             $careerHistory->previous_ctc = $employee->ctc;
             $careerHistory->previous_department_id = $employee->department_id;
             $careerHistory->previous_sub_department_id = $employee->sub_department_id;
             $careerHistory->previous_designation_id = $employee->designation_id;
             $careerHistory->has_previous_details = 1;
-            $careerHistory->effective_date = $request->effective_date;
+            $careerHistory->effective_date = $data['effective_date'];
             // Fetch current designation, sub-department, and department names
             $oldDesignation = Designation::find($employee->designation_id);
             $oldSubDepartment = SubDepartment::find($employee->sub_department_id);
             $oldDepartment = Department::find($employee->department_id);
-            if ($request->filled('ctc') || $request->filled('designation_id') && $request->filled('sub_department_id') && $request->filled('department_id')) {
-                if ($request->filled('ctc')) {
-                    $request->validate(['ctc' => 'numeric|min:0']);
-                    $newEmployeeSalary = $request->ctc / 12;
+            if (isset($data['ctc']) || isset($data['designation_id']) && isset($data['sub_department_id']) && isset($data['department_id'])) {
+                if (isset($data['ctc'])) {
+                    $newEmployeeSalary = $data['ctc'] / 12;
                     $oldEmployeeSalary = $employee->basic_salary;
                     if ($newEmployeeSalary == $oldEmployeeSalary) {
                         return ApiPayload::result('error', 'New CTC should not be equal to old CTC');
@@ -71,29 +65,28 @@ class EmployeeCareerHistoryService
                     } else {
                         $careerHistory->career_transition = 0;
                     }
-                    $careerHistory->ctc = $request->ctc;
-                    $careerHistory->monthly_ctc = $request->ctc / 12;
-                    $employee->ctc = $request->ctc;
-                    $employee->basic_salary = $request->ctc / 12;
+                    $careerHistory->ctc = $data['ctc'];
+                    $careerHistory->monthly_ctc = $data['ctc'] / 12;
+                    $employee->ctc = $data['ctc'];
+                    $employee->basic_salary = $data['ctc'] / 12;
                 }
-                if ($request->filled('department_id') || $request->filled('sub_department_id') || $request->filled('designation_id')) {
-                    $request->validate(['department_id' => 'required_with:sub_department_id,designation_id', 'sub_department_id' => 'required_with:department_id,designation_id', 'designation_id' => 'required_with:sub_department_id,department_id']);
+                if (isset($data['department_id']) || isset($data['sub_department_id']) || isset($data['designation_id'])) {
                     // Check if designation incresed or decresed
-                    $newDesignation = Designation::where('id', $request->designation_id)->first();
+                    $newDesignation = Designation::where('id', $data['designation_id'])->first();
                     $oldDesignation = Designation::where('id', $employee->designation_id)->first();
-                    if ($newDesignation->level == $oldDesignation->level && $newDesignation->name == $oldDesignation->name) {
+                    if ($oldDesignation && $newDesignation->id === $oldDesignation->id) {
                         return ApiPayload::result('error', 'The designation entered is equal to the old designation. Please select a different designation.');
-                    } elseif ($newDesignation->level > $oldDesignation->level) {
+                    } elseif ($newDesignation->level > ($oldDesignation?->level ?? 0)) {
                         $careerHistory->career_transition = 1;
                     } else {
                         $careerHistory->career_transition = 0;
                     }
-                    $careerHistory->department_id = $request->department_id;
-                    $careerHistory->sub_department_id = $request->sub_department_id;
-                    $careerHistory->designation_id = $request->designation_id;
-                    $employee->designation_id = $request->designation_id;
-                    $employee->department_id = $request->department_id;
-                    $employee->sub_department_id = $request->sub_department_id;
+                    $careerHistory->department_id = $data['department_id'];
+                    $careerHistory->sub_department_id = $data['sub_department_id'];
+                    $careerHistory->designation_id = $data['designation_id'];
+                    $employee->designation_id = $data['designation_id'];
+                    $employee->department_id = $data['department_id'];
+                    $employee->sub_department_id = $data['sub_department_id'];
                 }
             } else {
                 return ApiPayload::result('error', 'Enter CTC or department, sub-department and designation.');
@@ -108,26 +101,21 @@ class EmployeeCareerHistoryService
                     abort_if(! $masterId, 500, 'Salary bifurcation master not found. Please try again.');
                     (new SalaryCalculationService)->calculateAndCreate($careerHistory->employee_id, $careerHistory->ctc, $masterId, $careerHistory->effective_date);
                 }
-                DB::commit();
 
                 return ApiPayload::result('success', 'Updated successfully');
             } else {
-                DB::rollBack();
 
                 return ApiPayload::result('error', 'Unable to update');
             }
-        } catch (Throwable $th) {
-            DB::rollBack();
-
-            return ApiPayload::result('error', 'Unable to update: '.$th->getMessage());
-        }
+        });
     }
 
     // Fetch designation by department
-    public function fetchSubDepartmentAndDesignation(Request $request)
+
+    public function fetchSubDepartmentAndDesignation(int $departmentId)
     {
-        $subDepartments = SubDepartment::where('department_id', $request->id)->get();
-        $designations = Designation::where('department_id', $request->id)->get();
+        $subDepartments = SubDepartment::where('department_id', $departmentId)->get();
+        $designations = Designation::where('department_id', $departmentId)->get();
 
         return response()->json(['sub_department' => $subDepartments, 'designations' => $designations], 200);
     }
@@ -135,7 +123,7 @@ class EmployeeCareerHistoryService
     public function view($id)
     {
         $userRole = auth()->user()->roles->first()->name;
-        $employeeCareer = CareerHistory::where('id', $id)->first();
+        $employeeCareer = CareerHistory::whereHas('employee')->findOrFail($id);
         $departments = Department::all();
         $subDepartments = SubDepartment::where('department_id', $employeeCareer->department_id)->get();
         $designations = Designation::where('department_id', $employeeCareer->department_id)->get();
@@ -144,106 +132,104 @@ class EmployeeCareerHistoryService
         return compact('employeeCareer', 'departments', 'dropdowns', 'userRole', 'subDepartments', 'designations');
     }
 
-    public function edit(Request $request, $id)
+    public function edit(array $data, User $actor, $id)
     {
-        $careerHistory = CareerHistory::where('id', $id)->first();
-        $originalEffectiveDate = $careerHistory->effective_date;
-        $employee = Employee::where('id', $careerHistory->employee_id)->first();
-        $oldSalaryBifurcation = SalaryBifurcation::where('employee_id', $employee->id)->where('valid_to', Carbon::parse($careerHistory->effective_date)->subDay())->latest()->first();
-        $role = auth()->user()->roles->first()->name;
-        $request->validate(['dropdown_id' => 'required', 'effective_date' => 'required', 'employee_remark' => 'required|min:10|max:225', 'managment_remark' => 'required|min:10|max:225']);
-        $careerHistory->dropdown_id = $request->dropdown_id;
-        $careerHistory->effective_date = $request->effective_date;
-        $careerHistory->employee_remark = $request->employee_remark;
-        $careerHistory->managment_remark = $request->managment_remark;
-        $careerHistory->created_by = Auth::id();
-        if ($request->filled('ctc') || $request->filled('designation_id') && $request->filled('sub_department_id') && $request->filled('department_id')) {
-            if ($request->filled('ctc')) {
-                $request->validate(['ctc' => 'numeric|min:0']);
-                $newEmployeeSalary = $request->ctc / 12;
-                $oldEmployeeSalary = $careerHistory->monthly_ctc;
-                if ($newEmployeeSalary == $oldEmployeeSalary) {
-                    return ApiPayload::result('error', 'New CTC should not be equal to old CTC');
-                } elseif ($newEmployeeSalary > $oldEmployeeSalary) {
-                    $careerHistory->career_transition = 1;
-                } else {
-                    $careerHistory->career_transition = 0;
+        return DB::transaction(function () use ($data, $actor, $id) {
+            $careerHistory = CareerHistory::query()->lockForUpdate()->findOrFail($id);
+            $originalEffectiveDate = $careerHistory->effective_date;
+            $employee = Employee::query()->lockForUpdate()->findOrFail($careerHistory->employee_id);
+            $oldSalaryBifurcation = SalaryBifurcation::where('employee_id', $employee->id)->where('valid_to', Carbon::parse($careerHistory->effective_date)->subDay())->latest()->first();
+            $careerHistory->dropdown_id = $data['dropdown_id'];
+            $careerHistory->effective_date = $data['effective_date'];
+            $careerHistory->employee_remark = $data['employee_remark'];
+            $careerHistory->managment_remark = $data['managment_remark'];
+            $careerHistory->created_by = $actor->id;
+            if (isset($data['ctc']) || isset($data['designation_id']) && isset($data['sub_department_id']) && isset($data['department_id'])) {
+                if (isset($data['ctc'])) {
+                    $newEmployeeSalary = $data['ctc'] / 12;
+                    $oldEmployeeSalary = $careerHistory->monthly_ctc;
+                    if ($newEmployeeSalary == $oldEmployeeSalary) {
+                        return ApiPayload::result('error', 'New CTC should not be equal to old CTC');
+                    } elseif ($newEmployeeSalary > $oldEmployeeSalary) {
+                        $careerHistory->career_transition = 1;
+                    } else {
+                        $careerHistory->career_transition = 0;
+                    }
+                    $careerHistory->ctc = $data['ctc'];
+                    $careerHistory->monthly_ctc = $data['ctc'] / 12;
+                    $employee->ctc = $data['ctc'];
+                    $employee->basic_salary = $data['ctc'] / 12;
                 }
-                $careerHistory->ctc = $request->ctc;
-                $careerHistory->monthly_ctc = $request->ctc / 12;
-                $employee->ctc = $request->ctc;
-                $employee->basic_salary = $request->ctc / 12;
+                if (isset($data['department_id']) || isset($data['sub_department_id']) || isset($data['designation_id'])) {
+                    // Check if designation incresed or decresed
+                    $newDesignation = Designation::where('id', $data['designation_id'])->first();
+                    $oldDesignation = Designation::where('id', $employee->designation_id)->first();
+                    if ($oldDesignation && $newDesignation->id === $oldDesignation->id) {
+                        return ApiPayload::result('error', 'The designation entered is equal to the old designation. Please select a different designation.');
+                    } elseif ($newDesignation->level > ($oldDesignation?->level ?? 0)) {
+                        $careerHistory->career_transition = 1;
+                    } else {
+                        $careerHistory->career_transition = 0;
+                    }
+                    $careerHistory->department_id = $data['department_id'];
+                    $careerHistory->sub_department_id = $data['sub_department_id'];
+                    $careerHistory->designation_id = $data['designation_id'];
+                    $employee->designation_id = $data['designation_id'];
+                    $employee->department_id = $data['department_id'];
+                    $employee->sub_department_id = $data['sub_department_id'];
+                }
+            } else {
+                return ApiPayload::result('error', 'Enter CTC or department, sub-department and designation.');
             }
-            if ($request->filled('department_id') || $request->filled('sub_department_id') || $request->filled('designation_id')) {
-                $request->validate(['department_id' => 'required_with:sub_department_id,designation_id', 'sub_department_id' => 'required_with:department_id,designation_id', 'designation_id' => 'required_with:sub_department_id,department_id']);
-                // Check if designation incresed or decresed
-                $newDesignation = Designation::where('id', $request->designation_id)->first();
-                $oldDesignation = Designation::where('id', $employee->designation_id)->first();
-                if ($newDesignation->level == $oldDesignation->level && $newDesignation->name == $oldDesignation->name) {
-                    return ApiPayload::result('error', 'The designation entered is equal to the old designation. Please select a different designation.');
-                } elseif ($newDesignation->level > $oldDesignation->level) {
-                    $careerHistory->career_transition = 1;
-                } else {
-                    $careerHistory->career_transition = 0;
+            if ($careerHistory->update()) {
+                // Update employee details
+                $employee->update();
+                // Update salary bifurcation if monthly_ctc is given
+                if ($careerHistory->monthly_ctc) {
+                    // Find the bifurcation that was created/associated with this career history record originally
+                    $bifurcation = SalaryBifurcation::where('employee_id', $employee->id)->where('valid_from', $originalEffectiveDate)->first();
+                    $masterId = null;
+                    if ($bifurcation) {
+                        $masterId = $bifurcation->salary_bifurcation_master_id;
+                    } else {
+                        $latestBif = SalaryBifurcation::where('employee_id', $employee->id)->latest()->first();
+                        $masterId = $latestBif ? $latestBif->salary_bifurcation_master_id : null;
+                    }
+                    // Get calculations
+                    $bifurcationData = (new SalaryCalculationService)->calculateAttributes($careerHistory->ctc, $masterId);
+                    $bifurcationData['valid_from'] = $careerHistory->effective_date;
+                    // Check for subsequent bifurcation
+                    $nextBifurcation = SalaryBifurcation::where('employee_id', $employee->id)->where('valid_from', '>', $careerHistory->effective_date)->orderBy('valid_from', 'asc')->first();
+                    if ($nextBifurcation) {
+                        $bifurcationData['valid_to'] = Carbon::parse($nextBifurcation->valid_from)->subDay();
+                    } else {
+                        $bifurcationData['valid_to'] = null;
+                    }
+                    if ($bifurcation) {
+                        $bifurcation->fill($bifurcationData);
+                        $bifurcation->update();
+                    } else {
+                        // Fallback to create if none existed
+                        $bifurcationData['employee_id'] = $employee->id;
+                        SalaryBifurcation::create($bifurcationData);
+                    }
+                    if ($oldSalaryBifurcation) {
+                        $oldSalaryBifurcation->valid_to = Carbon::parse($careerHistory->effective_date)->subDay();
+                        $oldSalaryBifurcation->update();
+                    }
                 }
-                $careerHistory->department_id = $request->department_id;
-                $careerHistory->sub_department_id = $request->sub_department_id;
-                $careerHistory->designation_id = $request->designation_id;
-                $employee->designation_id = $request->designation_id;
-                $employee->department_id = $request->department_id;
-                $employee->sub_department_id = $request->sub_department_id;
-            }
-        } else {
-            return ApiPayload::result('error', 'Enter CTC or department, sub-department and designation.');
-        }
-        if ($careerHistory->update()) {
-            // Update employee details
-            $employee->update();
-            // Update salary bifurcation if monthly_ctc is given
-            if ($careerHistory->monthly_ctc) {
-                // Find the bifurcation that was created/associated with this career history record originally
-                $bifurcation = SalaryBifurcation::where('employee_id', $employee->id)->where('valid_from', $originalEffectiveDate)->first();
-                $masterId = null;
-                if ($bifurcation) {
-                    $masterId = $bifurcation->salary_bifurcation_master_id;
-                } else {
-                    $latestBif = SalaryBifurcation::where('employee_id', $employee->id)->latest()->first();
-                    $masterId = $latestBif ? $latestBif->salary_bifurcation_master_id : null;
-                }
-                // Get calculations
-                $bifurcationData = (new SalaryCalculationService)->calculateAttributes($careerHistory->ctc, $masterId);
-                $bifurcationData['valid_from'] = $careerHistory->effective_date;
-                // Check for subsequent bifurcation
-                $nextBifurcation = SalaryBifurcation::where('employee_id', $employee->id)->where('valid_from', '>', $careerHistory->effective_date)->orderBy('valid_from', 'asc')->first();
-                if ($nextBifurcation) {
-                    $bifurcationData['valid_to'] = Carbon::parse($nextBifurcation->valid_from)->subDay();
-                } else {
-                    $bifurcationData['valid_to'] = null;
-                }
-                if ($bifurcation) {
-                    $bifurcation->fill($bifurcationData);
-                    $bifurcation->update();
-                } else {
-                    // Fallback to create if none existed
-                    $bifurcationData['employee_id'] = $employee->id;
-                    SalaryBifurcation::create($bifurcationData);
-                }
-                if ($oldSalaryBifurcation) {
-                    $oldSalaryBifurcation->valid_to = Carbon::parse($careerHistory->effective_date)->subDay();
-                    $oldSalaryBifurcation->update();
-                }
-            }
 
-            return ApiPayload::result('success', 'Updated successfully');
-        } else {
-            return ApiPayload::result('error', 'Data not saved');
-        }
+                return ApiPayload::result('success', 'Updated successfully');
+            } else {
+                return ApiPayload::result('error', 'Data not saved');
+            }
+        });
     }
 
-    public function mail(Request $request)
+    public function mail(int $id)
     {
         try {
-            $employeeCareer = CareerHistory::where('id', $request->id)->with(['employee:id,fname,mname,lname,email_address', 'department:id,name', 'designation:id,name', 'subDepartment:id,name'])->first();
+            $employeeCareer = CareerHistory::where('id', $id)->with(['employee:id,fname,mname,lname,email_address', 'department:id,name', 'designation:id,name', 'subDepartment:id,name'])->first();
             $data = ['employee_name' => $employeeCareer->employee->full_name, 'new_designation' => $employeeCareer->designation ? $employeeCareer->designation->name : 'N/A', 'effective_cycle' => $employeeCareer->effective_date, 'department' => $employeeCareer->department ? $employeeCareer->department->name : 'N/A', 'sub_department' => $employeeCareer->subDepartment ? $employeeCareer->subDepartment->name : 'N/A', 'basic_salary' => $employeeCareer->monthly_ctc, 'ctc' => $employeeCareer->ctc, 'additional_details' => null, 'signatory_name' => config('variable.signatory_name'), 'signatory_title' => config('variable.signatory_title'), 'subject' => 'Kudos '.$employeeCareer->employee->full_name.'✌️ You have been Promoted to '.$employeeCareer->designation->name.' Role 🚀'];
             Mail::to($employeeCareer->employee->email_address)->send(new SendCareerUpdate($data));
 
@@ -253,14 +239,11 @@ class EmployeeCareerHistoryService
         }
     }
 
-    public function revokeCareer(Request $request)
+    public function revokeCareer(int $id)
     {
         try {
-            if (! auth()->user()->hasPermissionTo('career.invalidate')) {
-                throw new Exception('Unauthorized Action', 403);
-            }
             DB::beginTransaction();
-            $careerHistoryId = (int) $request->id;
+            $careerHistoryId = (int) $id;
             if ($careerHistoryId <= 0) {
                 throw new Exception('Career update record does not exist. Please check and retry.', 422);
             }

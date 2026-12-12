@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Employee\DocumentStatus;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -46,13 +47,7 @@ class EmployeeDocument extends Model
         'document_url',
     ];
 
-    /*
-        * status
-        0 - REJECTED
-        1 - APPROVED
-        2 - PENDING (DEFAULT)
-        3 - PENDING UPLOAD
-    */
+    protected $casts = ['document_status' => DocumentStatus::class];
 
     // * Relations
     public function employee(): BelongsTo
@@ -96,21 +91,21 @@ class EmployeeDocument extends Model
 
     public function scopePendingVerification(Builder $query): void
     {
-        $query->where('document_status', 2);
+        $query->where('document_status', DocumentStatus::PendingVerification->value);
     }
 
     public function scopeApproved(Builder $query): void
     {
-        $query->where('document_status', 1);
+        $query->where('document_status', DocumentStatus::Verified->value);
     }
 
     public function scopeRejected(Builder $query): void
     {
-        $query->where('document_status', 0);
+        $query->where('document_status', DocumentStatus::Rejected->value);
     }
 
     public function scopePendingUpload(Builder $query): void
     {
-        $query->where('document_status', 3);
+        $query->where('document_status', DocumentStatus::PendingUpload->value);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\EmploymentType;
+use App\Enums\Employee\EmploymentType;
 use App\Models\SalaryBifurcation;
 use App\Models\SalaryBifurcationMaster;
 use Carbon\Carbon;

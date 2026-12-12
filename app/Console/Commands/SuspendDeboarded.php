@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Employee;
-use App\Services\EmployeeService;
+use App\Services\Employee\EmployeeAccountService;
 use Illuminate\Console\Command;
 
 class SuspendDeboarded extends Command
@@ -25,15 +25,14 @@ class SuspendDeboarded extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(EmployeeAccountService $accounts)
     {
         $employees = Employee::pastDeboardingDate()->select(['id', 'is_suspended', 'deboarding_date', 'email_address'])->get();
 
-        $employees->when($employees->count() > 0, function ($employees) {
-            $employeeService = new EmployeeService;
+        $employees->when($employees->count() > 0, function ($employees) use ($accounts) {
 
-            $this->withProgressBar($employees, function (Employee $employee) use ($employeeService) {
-                $employeeService->toggleStatus($employee);
+            $this->withProgressBar($employees, function (Employee $employee) use ($accounts) {
+                $accounts->suspendAfterDeboarding($employee);
             });
 
             $this->newLine(2);

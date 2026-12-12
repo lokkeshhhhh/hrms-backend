@@ -23,11 +23,11 @@ class EmergencyDetailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'blood_group' => 'required|max:191',
-            'emergency_contact_country_code' => 'required',
-            'emergency_contact_name' => 'required|max:191',
-            'emergency_contact_number' => 'required|numeric|min:10',
-            'emergency_contact_relation' => 'required|max:191',
+            'blood_group' => 'required|string|max:191',
+            'emergency_contact_country_code' => 'required|digits_between:1,5',
+            'emergency_contact_name' => 'required|string|max:191',
+            'emergency_contact_number' => 'required|digits_between:10,20',
+            'emergency_contact_relation' => 'required|string|max:191',
         ];
     }
 

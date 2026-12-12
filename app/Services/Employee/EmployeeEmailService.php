@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Employee;
 
 use Illuminate\Support\Facades\Http;
 
@@ -34,10 +34,10 @@ class EmployeeEmailService
 
         $emailCreationUrl = $this->url.'add_pop?email='.urlencode($email[0]).'&password='.urlencode($password).'&quota='.$quota.'&domain='.$this->domain;
 
-        $response = Http::withBasicAuth($this->username, $this->password)->get($emailCreationUrl)->json();
-        $isSuccessful = (bool) $response['status'];
+        $response = Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($emailCreationUrl)->json();
+        $isSuccessful = (bool) ($response['status'] ?? false);
         if (! $isSuccessful) {
-            logger()->error('Email creation error with email: '.$email.' and password: '.$password, ['error' => json_encode($response['errors'], JSON_PRETTY_PRINT)]);
+            logger()->warning('The mailbox provider declined an account creation request.');
         }
 
         return $isSuccessful;
@@ -51,7 +51,7 @@ class EmployeeEmailService
         ];
 
         foreach ($urls as $key => $url) {
-            Http::withBasicAuth($this->username, $this->password)->get($url);
+            Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($url);
         }
     }
 
@@ -63,7 +63,7 @@ class EmployeeEmailService
         ];
 
         foreach ($urls as $key => $url) {
-            Http::withBasicAuth($this->username, $this->password)->get($url);
+            Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($url);
         }
     }
 
@@ -72,11 +72,11 @@ class EmployeeEmailService
         $email = urlencode($request['email']);
         $password = urlencode($request['password']);
         $passwordUpdateUrl = $this->url.'passwd_pop?email='.$email.'&password='.$password;
-        $response = Http::withBasicAuth($this->username, $this->password)->get($passwordUpdateUrl)->json();
+        $response = Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($passwordUpdateUrl)->json();
 
-        $isSuccessful = (bool) $response['status'];
+        $isSuccessful = (bool) ($response['status'] ?? false);
         if (! $isSuccessful) {
-            logger()->error('Password update error with email: '.$email.' and password: '.$password, ['error' => json_encode($response['errors'], JSON_PRETTY_PRINT)]);
+            logger()->warning('The mailbox provider declined a password update request.');
         }
 
         return $isSuccessful;

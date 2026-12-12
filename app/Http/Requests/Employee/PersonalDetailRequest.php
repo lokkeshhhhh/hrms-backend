@@ -23,13 +23,16 @@ class PersonalDetailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fname' => 'required|max:191',
-            'mname' => 'nullable|max:191',
-            'lname' => 'required|max:191',
-            'pri_country_code' => 'required',
-            'pri_phone_number' => 'required|numeric|min:10',
-            'gender' => 'required',
-            'dob' => 'required|date',
+            'fname' => 'required|string|max:191',
+            'mname' => 'nullable|string|max:191',
+            'lname' => 'required|string|max:191',
+            'pri_country_code' => 'required|integer|between:1,99999',
+            'pri_phone_number' => 'required|digits_between:10,20',
+            'gender' => 'required|string|max:191',
+            'age' => 'nullable|integer|between:0,130',
+            'sec_country_code' => 'nullable|integer|between:1,99999',
+            'sec_phone_number' => 'nullable|digits_between:5,20',
+            'dob' => 'required|date|before:today',
             'personal_email' => 'required|email|max:191',
         ];
     }

@@ -24,23 +24,25 @@ class AdditionalWorkDetailRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'role_id' => 'required|integer|exists:roles,id',
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('guard_name', 'web')],
             'joining_date' => 'required|date',
-            'probation_period' => 'required|integer|min:0',
+            'probation_period' => 'required|integer|between:0,32767',
             'appointment_date' => 'required|date',
-            'pri_headquarter_id' => 'required|exists:headquarters,id',
-            'sec_headquarter_id' => 'nullable|exists:headquarters,id',
+            'pri_headquarter_id' => 'required|integer|exists:headquarters,id',
+            'sec_headquarter_id' => 'nullable|integer|different:pri_headquarter_id|exists:headquarters,id',
+            'duration' => 'nullable|max:191',
+            'is_wfh' => 'sometimes|boolean',
+            'is_hidden' => 'sometimes|boolean',
         ];
 
         if (is_null($this->employee->user_id)) {
             $rules['email_address'] = [
                 'required',
                 'email',
-                Rule::unique('users', 'email')->where(function ($query) {
-                    $query->whereIn('status', ['1', '2']);
-                }),
+                'max:191',
+                Rule::unique('users', 'email'),
             ];
-            $rules['employee_id'] = ['required', Rule::unique('employees', 'employee_id')->ignore($this->route('employee'))];
+            $rules['employee_id'] = ['required', 'string', 'max:191', Rule::unique('employees', 'employee_id')->ignore($this->route('employee'))];
         }
 
         return $rules;
@@ -72,14 +74,14 @@ class AdditionalWorkDetailRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $emailAddress = null;
-        if (isset($this->email_address)) {
+        if (is_string($this->input('email_address')) && $this->input('email_address') !== '') {
             $emailAddress = strpos($this->email_address, '@') ?
                 (explode('@', $this->email_address)[0].'@lancersglobal.co.in') : ($this->email_address.'@lancersglobal.co.in');
         }
 
         $this->merge([
-            'email_address' => $emailAddress,
-            'employee_id' => isset($this->employee_id) ? strtoupper($this->employee_id) : null,
+            'email_address' => $emailAddress ? strtolower($emailAddress) : null,
+            'employee_id' => is_string($this->input('employee_id')) ? strtoupper($this->input('employee_id')) : $this->input('employee_id'),
         ]);
     }
 }

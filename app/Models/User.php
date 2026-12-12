@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Employee\EmployeeStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,7 +61,7 @@ class User extends Authenticatable
 
         $employee = $this->employee()->first(['id', 'user_id', 'is_suspended', 'is_hidden', 'status']);
 
-        return $employee === null || (! $employee->is_suspended && ! $employee->is_hidden && $employee->status != 0);
+        return $employee === null || (! $employee->is_suspended && ! $employee->is_hidden && $employee->status !== EmployeeStatus::Inactive);
     }
 
     // * Relations

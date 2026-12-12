@@ -14,7 +14,7 @@ use App\Models\Notice;
 use App\Models\NoticeConsent;
 use App\Models\Salary;
 use App\Models\User;
-use App\Services\EmployeeEmailService;
+use App\Services\Employee\EmployeeEmailService;
 use App\Services\Salaries\SalarySlip;
 use App\Support\ApiPayload;
 use Barryvdh\DomPDF\Facade\Pdf;

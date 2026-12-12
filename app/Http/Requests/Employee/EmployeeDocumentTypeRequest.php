@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Employee;
 
 use App\Models\EmployeeDocumentType;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -31,6 +31,8 @@ class EmployeeDocumentTypeRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:191', $name],
+            'description' => 'nullable|string|max:5000',
+            'is_physically_receivable' => 'sometimes|boolean',
         ];
     }
 

@@ -12,10 +12,16 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The baseline migration represents the HRMS table definitions read from the source database. The seeders install country reference data, roles, and permissions.
+Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The active migrations create the employee lifecycle tables and Laravel's cache and job batch tables. The consolidated source schema is available in `database/migrations/Legacy`. Employee relationship IDs stay in the lifecycle tables, with foreign keys to shared tables deferred until their modules have migrations.
 
 ```sh
-php artisan migrate --seed
+php artisan migrate
+```
+
+Full API setup and seeding require the shared schema, including users, permissions, country data, and document access auditing. Once that schema is installed, run:
+
+```sh
+php artisan db:seed
 php artisan hrms:create-admin admin@example.com
 php artisan serve
 ```

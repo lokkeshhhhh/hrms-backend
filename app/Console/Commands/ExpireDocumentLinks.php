@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Employee;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
 
 class ExpireDocumentLinks extends Command
 {
@@ -20,24 +19,15 @@ class ExpireDocumentLinks extends Command
      *
      * @var string
      */
-    protected $description = 'Sets the is_doc_link_expired to true for all employee records where doc_link_expiry_date is set to current date';
+    protected $description = 'Sets the is_doc_link_expired to true for all employee records whose upload link expiry date has passed';
 
     /**
      * Execute the console command.
      */
     public function handle()
     {
-        $today = date('Y-m-d');
-
-        /** @var Collection $employees */
-        $employees = Employee::where('is_doc_link_expired', '!=', null)
-            ->where('is_doc_link_expired', false)
-            ->where('doc_link_expiry_date', $today)
-            ->get();
-
-        $employees->each(function (Employee $employee) {
-            $employee->is_doc_link_expired = true;
-            $employee->save();
-        });
+        Employee::where('is_doc_link_expired', false)
+            ->where('doc_link_expiry_date', '<', today()->toDateString())
+            ->update(['is_doc_link_expired' => true]);
     }
 }

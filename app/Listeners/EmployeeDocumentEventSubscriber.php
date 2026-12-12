@@ -36,11 +36,6 @@ class EmployeeDocumentEventSubscriber
     {
         $defaultAdminRemarks = 'Document uploaded by admin team.';
         $remarks = $event->isAdminAction ? ($event->remarks ? $defaultAdminRemarks.' '.$event->remarks : $defaultAdminRemarks) : 'Document uploaded by hiree.';
-        if (! $event->isAdminAction) {
-            $event->employeeDocument->load('employee');
-            $event->employeeDocument->employee->is_doc_link_expired = true;
-            $event->employeeDocument->employee->save();
-        }
         $this->createEmployeeDocumentRemark($event->employeeDocument, $remarks, false);
     }
 

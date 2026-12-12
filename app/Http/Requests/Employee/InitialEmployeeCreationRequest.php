@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Employee;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Query\Builder;
@@ -25,35 +25,38 @@ class InitialEmployeeCreationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fname' => 'required|max:191',
-            'mname' => 'nullable|max:191',
-            'lname' => 'required|max:191',
+            'fname' => 'required|string|max:191',
+            'mname' => 'nullable|string|max:191',
+            'lname' => 'required|string|max:191',
             'personal_email' => 'required|email|max:191',
-            'pri_country_code' => 'required|exists:countries,phonecode',
-            'pri_phone_number' => 'required|integer|numeric|min_digits:10',
+            'pri_country_code' => 'required|integer|between:1,99999|exists:countries,phonecode',
+            'pri_phone_number' => 'required|digits_between:10,20',
             'department_id' => [
                 'required',
+                'integer',
                 Rule::exists('departments', 'id')->where(function (Builder $query) {
                     $query->where('status', 1);
                 }),
             ],
             'sub_department_id' => [
                 'required',
+                'integer',
                 Rule::exists('sub_departments', 'id')->where(function (Builder $query) {
-                    $query->where('status', 1)->where('department_id', $this->department_id);
+                    $query->where('status', 1)->where('department_id', (int) $this->input('department_id'));
                 }),
             ],
             'designation_id' => [
                 'required',
+                'integer',
                 Rule::exists('designations', 'id')->where(function (Builder $query) {
-                    $query->where('status', 1)->where('department_id', $this->department_id);
+                    $query->where('status', 1)->where('department_id', (int) $this->input('department_id'));
                 }),
             ],
-            'role_id' => 'required|exists:roles,id',
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('guard_name', 'web')],
             'joining_date' => 'required|date',
-            'probation_period' => 'required|integer|min:0',
+            'probation_period' => 'required|integer|between:0,32767',
             'appointment_date' => 'required|date',
-            'ctc' => '',
+            'ctc' => 'nullable|numeric|min:0|max:9999999999.99',
         ];
     }
 

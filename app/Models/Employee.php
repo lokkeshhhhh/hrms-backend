@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Employee\ExitStatus;
+use App\Enums\Employee\ExitType;
 use App\Traits\Encrypt;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -87,35 +90,20 @@ class Employee extends Model
         'sec_hq_id',
     ];
 
-    /*
-        *Status
-        0 = 'Inactive'
-        1 = 'Active'
-        2 = 'In-Progress' (Without user record)
-    */
-
-    /*
-        * exit_type
-        0 = Termination
-        1 = Resignation
-    */
-
-    /*
-        * exit_status
-        0 => Default / Before deboarded
-        1 => Deboarded
-        2 => FnF completed
-    */
+    protected $attributes = ['references' => '[]'];
 
     protected $casts = [
+        'status' => EmployeeStatus::class,
+        'exit_status' => ExitStatus::class,
+        'exit_type' => ExitType::class,
         'is_suspended' => 'boolean',
-        'exit_type' => 'integer',
+        'references' => 'array',
     ];
 
     protected $hidden = [
         'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id',
         'pan', 'gst', 'uan_number', 'esic_number',
-        'basic_salary', 'ctc', 'buyout_amount', 'received_documents',
+        'basic_salary', 'ctc', 'buyout_amount', 'received_documents', 'references',
         'personal_email', 'dob', 'address', 'zip_code',
         'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code',
     ];
@@ -236,11 +224,6 @@ class Employee extends Model
         return $this->hasMany(EmployeeDocument::class, 'employee_id', 'id');
     }
 
-    public function employeeReferences(): HasMany
-    {
-        return $this->hasMany(EmployeeReference::class, 'employee_id', 'id');
-    }
-
     public function projectEmployees(): HasMany
     {
         return $this->hasMany(ProjectEmployee::class, 'employee_id', 'id');
@@ -333,6 +316,6 @@ class Employee extends Model
      */
     public function scopePastDeboardingDate($query): void
     {
-        $query->where('status', 1)->where('is_suspended', false)->where('deboarding_date', '<', date('Y-m-d'))->whereNotNull('deboarding_date');
+        $query->where('status', EmployeeStatus::Active->value)->where('is_suspended', false)->where('deboarding_date', '<', date('Y-m-d'))->whereNotNull('deboarding_date');
     }
 }
