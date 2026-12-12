@@ -27,7 +27,7 @@ class SuspendDeboarded extends Command
      */
     public function handle(EmployeeAccountService $accounts)
     {
-        $employees = Employee::pastDeboardingDate()->select(['id', 'is_suspended', 'deboarding_date', 'email_address'])->get();
+        $employees = Employee::pastDeboardingDate()->selectEmployeeFields(['id', 'is_suspended', 'deboarding_date', 'email_address'])->get();
 
         $employees->when($employees->count() > 0, function ($employees) use ($accounts) {
 

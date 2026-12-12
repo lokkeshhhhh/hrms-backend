@@ -2,16 +2,34 @@
 
 namespace App\Http\Requests\Employee\Offboarding;
 
+use App\Enums\Employee\EmployeeStatus;
 use App\Enums\Employee\ExitType;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Employee\EmployeeDetailsRequest;
+use Closure;
 use Illuminate\Validation\Rule;
 
-final class ResignationRequest extends FormRequest
+final class ResignationRequest extends EmployeeDetailsRequest
 {
+    protected function prepareForValidation(): void
+    {
+        parent::prepareForValidation();
+
+        if (($type = $this->submittedExitType()) && ! $this->filled('exit_type')) {
+            $this->merge(['exit_type' => $type->value]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'id' => 'required|integer|min:1',
+            'status' => ['sometimes', Rule::enum(EmployeeStatus::class)->only([EmployeeStatus::Resigned, EmployeeStatus::Terminated]),
+                function (string $attribute, mixed $value, Closure $fail) {
+                    if ($this->submittedExitType()?->value !== $this->integer('exit_type')) {
+                        $fail('The separation status must match the exit type.');
+                    }
+                },
+            ],
             'exit_type' => [Rule::requiredIf($this->routeIs('employee.resignationProcess') || $this->user()->hasRole('admin')), 'nullable', Rule::enum(ExitType::class)],
             'resignation_date' => 'nullable|date',
             'opted_for_buyout' => 'nullable|boolean',
@@ -21,5 +39,14 @@ final class ResignationRequest extends FormRequest
             'deboarding_date' => 'required|date',
             'fnf_date' => 'nullable|date',
         ];
+    }
+
+    private function submittedExitType(): ?ExitType
+    {
+        return match (filter_var($this->input('status'), FILTER_VALIDATE_INT)) {
+            EmployeeStatus::Resigned->value => ExitType::Resignation,
+            EmployeeStatus::Terminated->value => ExitType::Termination,
+            default => null,
+        };
     }
 }

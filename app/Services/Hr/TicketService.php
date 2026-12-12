@@ -35,7 +35,7 @@ class TicketService
     {
         /** @var User */
         $authUser = auth()->user();
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->select(['id', 'user_id', 'employee_id', 'fname', 'mname', 'lname', 'is_hidden', 'status'])->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->selectEmployeeFields(['id', 'user_id', 'employee_id', 'fname', 'mname', 'lname', 'is_hidden', 'status'])->get();
         if ($authUser->hasPermissionTo('ticket.status_update')) {
             $tickets = Ticket::with('latestReply:id,is_requester_visible,ticket_replies.ticket_id,created_at')->latest()->get();
         } elseif ($authUser->hasPermissionTo('ticket.support_view')) {
@@ -372,7 +372,7 @@ class TicketService
      */
     public function filter(Request $request)
     {
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get();
         $userId = $request->employee;
         if (is_null($userId)) {
             return ApiPayload::result('error', 'Please select an employee first.');

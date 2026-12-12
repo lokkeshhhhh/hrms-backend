@@ -37,7 +37,7 @@ final class OnboardingService
         $departments = Department::where('status', 1)->orderBy('name', 'asc')->get();
         $designations = Designation::where('status', 1)->orderBy('name', 'asc')->get();
         $countries = Country::all();
-        $employees = Employee::where('status', EmployeeStatus::Active->value)->where('is_hidden', '0')->get();
+        $employees = Employee::working()->get();
         $newEmployeeRoles = [config('variable.employee_role_id'), config('variable.intern_role_id'), config('variable.contract_employee_role_id')];
         $roles = Role::whereIn('id', $newEmployeeRoles)->orderBy('name', 'asc')->get();
         $password = bin2hex(random_bytes(8));
@@ -59,15 +59,17 @@ final class OnboardingService
                     $image = $this->photos->storeMedia($data['image']);
                 }
 
-                $probationDays = ! empty($data['is_probation']) ? (int) ($data['probation_period'] ?? 0) : 0;
-                $employee = Employee::create(Arr::except($data, ['image', 'password', 'probation_period', 'received_documents']) + [
-                    'status' => EmployeeStatus::Active,
+                $probationDays = ($data['is_probation'] ?? true) ? (int) ($data['probation_period'] ?? 0) : 0;
+                $employee = Employee::create(Arr::except($data, ['image', 'password', 'probation_period', 'status', 'is_hidden', 'is_probation']) + [
+                    'status' => ! empty($data['is_hidden']) ? EmployeeStatus::Hidden
+                        : (isset($data['status']) && (int) $data['status'] === EmployeeStatus::Inactive->value
+                            ? EmployeeStatus::Inactive : EmployeeStatus::Suspended),
                     'user_id' => $user->id,
                     'mailbox_pending' => true,
                     'image' => $image,
+                    'is_probation' => $probationDays > 0,
                     'probation_period' => $probationDays,
                     'appointment_date' => $this->setup->appointmentDate($data['joining_date'], $probationDays),
-                    'received_documents' => isset($data['received_documents']) ? implode(', ', $data['received_documents']) : null,
                 ]);
                 $this->setup->initialize($employee);
 
@@ -160,7 +162,14 @@ final class OnboardingService
 
     public function activateEmployee(Employee $employee): void
     {
-        $employee->update(['status' => EmployeeStatus::Active]);
+        DB::transaction(function () use ($employee) {
+            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+            if (in_array($employee->status, [EmployeeStatus::Active, EmployeeStatus::Probation], true)) {
+                return;
+            }
+            abort_unless($employee->status === EmployeeStatus::Onboarding, 422, 'Only onboarding employees can be activated.');
+            $employee->update(['status' => $employee->activeStatus()]);
+        });
     }
 
     private function openUploadLink(Employee $employee): void

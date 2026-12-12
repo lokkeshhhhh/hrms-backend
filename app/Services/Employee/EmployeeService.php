@@ -30,13 +30,10 @@ final class EmployeeService
 
     public function index(bool $isArchiveRoute, User $actor)
     {
-        $employees = Employee::select(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($isArchiveRoute, function ($query) {
-            $query->where('status', EmployeeStatus::Inactive->value)->orWhere('is_hidden', 1);
-        }, function ($query) {
-            $query->where(function ($query) {
-                $query->whereIn('status', [EmployeeStatus::Active->value, EmployeeStatus::Onboarding->value]);
-            })->where('is_hidden', 0);
-        })->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
+        $employees = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($isArchiveRoute,
+            fn ($query) => $query->whereIn('status', EmployeeStatus::archived()),
+            fn ($query) => $query->whereNotIn('status', EmployeeStatus::archived()),
+        )->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
             $query->where('status', DocumentRequestStatus::PendingUpload->value);
         }, 'documentRequests as total_uploaded_documents' => function ($query) {
             $query->where('status', DocumentRequestStatus::PendingVerification->value);
@@ -48,11 +45,9 @@ final class EmployeeService
         if ($isArchiveRoute) {
             $inactiveEmployees = $employees;
         } else {
-            $filteredRecords = $employees->filter(function (Employee $employee) {
-                return $employee->status === EmployeeStatus::Active && $employee->is_hidden === 0;
-            });
-            $activeEmployees = $filteredRecords->whereNull('resignation_date')->values();
-            $exitingEmployees = $filteredRecords->whereNotNull('resignation_date')->values();
+            $activeEmployees = $employees->filter(fn (Employee $employee) => $employee->status !== EmployeeStatus::Onboarding
+                && $employee->exit_type === null)->values();
+            $exitingEmployees = $employees->filter(fn (Employee $employee) => $employee->exit_type !== null)->values();
             $newEmployees = $employees->where('status', EmployeeStatus::Onboarding)->values();
             $departments = Department::where('status', 1)->with(['designations' => function ($query) {
                 $query->where('status', 1)->select('id', 'department_id', 'name', 'status');
@@ -92,11 +87,11 @@ final class EmployeeService
         $managers = User::whereHas('roles', function ($query) {
             $query->where('name', 'manager');
         })->withWhereHas('employee', function ($query) {
-            $query->where('is_hidden', '0')->where('status', '1')->select(['id', 'user_id', 'fname', 'mname', 'lname', 'status', 'is_hidden']);
+            $query->working()->select(['id', 'user_id', 'fname', 'mname', 'lname', 'status']);
         })->get()->map(function (User $user) {
             return $user->employee;
         });
-        $subManagers = Employee::select(['id', 'user_id', 'fname', 'mname', 'lname', 'status', 'is_hidden'])->where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $subManagers = Employee::selectEmployeeFields(['id', 'user_id', 'fname', 'mname', 'lname', 'status', 'is_hidden'])->working()->orderBy('fname', 'asc')->get();
         // * Departments (with Sub Departments & Designations)
         $departments = Department::where('status', 1)->with(['designations' => function ($query) {
             $query->where('status', 1)->select('id', 'department_id', 'name', 'status');
@@ -171,7 +166,7 @@ final class EmployeeService
         if ($employee) {
             if (! $remote && $employee->pri_hq_id) {
                 $priHq = Headquarter::where('id', $employee->pri_hq_id)->withCount(['priEmployee as priEmployees' => function ($query) {
-                    $query->where('is_wfh', 0)->where('status', 1);
+                    $query->where('is_wfh', 0)->working();
                 }])->first();
                 $priHqEmployees = $priHq->priEmployees;
                 if ($priHqEmployees == $priHq->capacity) {

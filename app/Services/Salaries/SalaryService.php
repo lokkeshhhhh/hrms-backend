@@ -58,7 +58,7 @@ class SalaryService
             $salaries = Salary::whereBetween('salary_date', [$dataStartDate, $dataEndDate])->withSum('SalaryPayments as total_paid_amount', 'paid_amount')->get();
             $selectedYear = $dataEndDate->year;
             $month = $dataEndDate->month;
-            $employees = Employee::where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::visible()->orderBy('fname', 'asc')->get();
             $bankSources = Dropdown::where('key', 'bank')->get();
 
             return compact('salaries', 'monthNames', 'years', 'month', 'selectedYear', 'status', 'employees', 'selectedEmployee', 'bankSources');
@@ -80,7 +80,7 @@ class SalaryService
             $salaryCycleStart = $this->salaryStartDate;
             $salaryCycleEnd = $this->salaryEndDate;
             $old = 0;
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $monthNames = [];
             $years = [];
             $status = 4;
@@ -108,7 +108,7 @@ class SalaryService
         $paidHolidays = getPaidHolidaysOfMonth($month, $year, $this->salaryStartDate, $this->salaryEndDate);
         $salaryPeriodDays = $this->salaryPeriod->count();
         /** @var Employee|null */
-        $employee = Employee::where('id', $request->id)->where('is_hidden', '0')->select(['id', 'user_id', 'is_hidden', 'fname', 'mname', 'lname', 'basic_salary', 'employee_id', 'joining_date', 'resignation_acceptance_date', 'deboarding_date', 'appointment_date'])->with(['SalaryBifurcations' => function (Builder $query) {
+        $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'user_id', 'is_hidden', 'fname', 'mname', 'lname', 'basic_salary', 'employee_id', 'joining_date', 'resignation_acceptance_date', 'deboarding_date', 'appointment_date'])->with(['SalaryBifurcations' => function (Builder $query) {
             $query->with('master:id,pf_type,pf_percentage,employment_type')->where(function (Builder $query) {
                 $query->where('valid_to', '>=', $this->salaryEndDate->format('Y-m-d'))->orWhereNull('valid_to');
             })->where('valid_from', '<=', $this->salaryEndDate->format('Y-m-d'))->latest('id');
@@ -563,7 +563,7 @@ class SalaryService
             $status = 4;
         }
         $bankSources = Dropdown::where('key', 'bank')->get();
-        $employees = Employee::where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $employees = Employee::visible()->orderBy('fname', 'asc')->get();
 
         return compact('salaries', 'monthNames', 'years', 'month', 'selectedYear', 'status', 'employees', 'selectedEmployee', 'bankSources');
     }
@@ -573,7 +573,7 @@ class SalaryService
         // retrieve all records from db
         $salary = Salary::where('id', $id)->first();
         if ($salary) {
-            $employee = Employee::where('id', $salary->employee_id)->where('is_hidden', '0')->first();
+            $employee = Employee::where('id', $salary->employee_id)->visible()->first();
             // share data to view
             $pdf = Pdf::loadView('backend.salary.pdf', SalarySlip::data($employee, $salary));
             // download PDF file with download method
@@ -598,7 +598,7 @@ class SalaryService
             $key++;
             $yearDropdown[$key] = $count;
         }
-        $employees = Employee::where('is_hidden', false)->select(['id', 'fname', 'mname', 'lname', 'employee_id', 'basic_salary', 'status', 'exit_status', 'resignation_date', 'resignation_acceptance_date'])->whereHas('Salaries', function (Builder $query) {
+        $employees = Employee::visible()->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'employee_id', 'basic_salary', 'status', 'exit_status', 'resignation_date', 'resignation_acceptance_date'])->whereHas('Salaries', function (Builder $query) {
             $query->where('status', '!=', '0');
         })->with(['SalaryBifurcations' => function (Builder $query) {
             $query->where('valid_to', null)->select(['id', 'employee_id', 'basic_salary', 'valid_to'])->latest();
@@ -737,7 +737,7 @@ class SalaryService
     public function oldSalaryCreate()
     {
         if (auth()->user()->hasPermissionTo('salary_create')) {
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $monthNames = [];
             $years = [];
             $status = 4;
@@ -761,7 +761,7 @@ class SalaryService
         $selectedEndYear = $selectedStartYear + 1;
         $startOfYear = Carbon::parse("{$selectedStartYear}-04-01 00:00:00");
         $endOfYear = Carbon::parse("{$selectedEndYear}-03-31 23:59:59");
-        $employees = Employee::where('is_hidden', false)->select(['id', 'fname', 'mname', 'lname', 'employee_id'])->whereHas('Salaries', function (Builder $query) use ($startOfYear, $endOfYear) {
+        $employees = Employee::visible()->select(['id', 'fname', 'mname', 'lname', 'employee_id'])->whereHas('Salaries', function (Builder $query) use ($startOfYear, $endOfYear) {
             $query->whereBetween('salary_date', [$startOfYear, $endOfYear])->where('status', '!=', '0')->whereNot('monthly_deduction', 0);
         })->with(['SalaryBifurcations' => function (Builder $query) {
             $query->where('valid_to', null)->select(['id', 'employee_id', 'basic_salary', 'valid_to'])->latest();

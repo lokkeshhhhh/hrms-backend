@@ -32,7 +32,7 @@ class ResponsesService
             $statuses = $dropdowns->where('key', 'response_status')->values()->all();
             $sources = $dropdowns->where('key', 'response_source')->values()->all();
             $leadStatuses = $dropdowns->where('key', 'lead_status')->values()->all();
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->where('is_suspended', 0)->where(function ($query) {
+            $employees = Employee::working()->where(function ($query) {
                 $query->whereNull('resignation_date')->whereNull('deboarding_date');
             })->oldest('fname')->select('id', 'fname', 'mname', 'lname')->get();
             $designations = Designation::orderBy('name', 'asc')->select(['id', 'name'])->get();
@@ -227,7 +227,7 @@ class ResponsesService
     public function filter(Request $request)
     {
         if (auth()->user()->hasPermissionTo('response_read')) {
-            $employees = Employee::where('status', 1)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $selectedStatus = $request->status;
             $selectedSource = $request->source;
             $selectedSkill = $request->skill;
@@ -272,7 +272,7 @@ class ResponsesService
         $job = $vacancy->Job;
         $responses = Responses::where('job_vacancy_id', $vacancy->id)->select(['id', 'name', 'email', 'phone', 'linked_in_url', 'skills', 'resume', 'portfolio', 'created_at', 'status_id'])->with(['hrResponse:id,job_response_id', 'status:id,value', 'skillResponse:id,skill_responses.job_response_id,status,eligible_designation' => ['designation:id,name']])->get();
         $reasons = Dropdown::where('key', 'reason_for_rejection')->where('status', '1')->get();
-        $employees = Employee::where('status', 1)->where('is_hidden', 0)->where('is_suspended', 0)->where(function ($query) {
+        $employees = Employee::working()->where(function ($query) {
             $query->whereNull('resignation_date')->whereNull('deboarding_date');
         })->oldest('fname')->select('id', 'fname', 'mname', 'lname')->get();
         $designations = Designation::orderBy('name', 'asc')->get();

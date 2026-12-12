@@ -3,10 +3,9 @@
 namespace App\Http\Requests\Employee;
 
 use App\Enums\Employee\EmployeeStatus;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class BankingDetailRequest extends FormRequest
+class BankingDetailRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -36,8 +35,8 @@ class BankingDetailRequest extends FormRequest
             'ifsc_code' => 'nullable|string|max:191',
             'bank_name' => 'nullable|string|max:191',
             'branch_name' => 'nullable|string|max:191',
-            'uan_number' => 'nullable|digits:12',
-            'esic_number' => 'nullable|digits:17',
+            'uan_number' => 'nullable|string|digits:12',
+            'esic_number' => 'nullable|string|digits:17',
         ];
     }
 
@@ -57,6 +56,8 @@ class BankingDetailRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        parent::prepareForValidation();
+
         $this->merge([
             'pan' => is_string($this->input('pan')) ? strtoupper($this->input('pan')) : $this->input('pan'),
         ]);

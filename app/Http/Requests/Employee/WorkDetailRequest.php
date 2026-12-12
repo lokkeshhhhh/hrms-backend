@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests\Employee;
 
+use App\Support\EmployeeDetails;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class WorkDetailRequest extends FormRequest
+class WorkDetailRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -23,12 +23,9 @@ class WorkDetailRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'department_id' => 'required|integer|exists:departments,id',
-            'designation_id' => ['required', 'integer', Rule::exists('designations', 'id')->where('department_id', (int) $this->input('department_id'))],
+        return EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id')) + [
             'people_manager' => ['nullable', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
             'reporting_manager_id' => ['required', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
-            'sub_department_id' => ['required', 'integer', Rule::exists('sub_departments', 'id')->where('department_id', (int) $this->input('department_id'))],
             'sub_manager_id' => ['nullable', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
         ];
     }

@@ -3,6 +3,7 @@
 namespace App\Services\Employee;
 
 use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Employee\ExitStatus;
 use App\Enums\Permission;
 use App\Mail\EmployeeCredentialsGenerated;
 use App\Mail\WebmailAccountCreated;
@@ -63,6 +64,7 @@ final class EmployeeAccountService
             if ($employee->user_id) {
                 return response()->json(['message' => 'A user record is already associated with this employee, please check.'], 400);
             }
+            abort_if($employee->exit_type || in_array($employee->status, EmployeeStatus::archived(), true), 422, 'This employee is unavailable for account creation.');
             if (! $employee->employee_id || ! $employee->email_address || ! $employee->personal_email || ! $employee->role_id) {
                 return response()->json(['message' => 'Complete the employee ID, role and email details before creating a user.'], 400);
             }
@@ -72,8 +74,7 @@ final class EmployeeAccountService
             $user = $this->createAccount($actor, $role, $employee->fullName, $employee->email_address, $password);
             $employee->update([
                 'user_id' => $user->id,
-                'is_suspended' => false,
-                'status' => EmployeeStatus::Active,
+                'status' => $employee->activeStatus(),
                 'mailbox_pending' => true,
             ]);
             $this->setup->initialize($employee);
@@ -90,7 +91,9 @@ final class EmployeeAccountService
     {
         return DB::transaction(function () use ($employee, $actor) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            $suspended = ! $employee->is_suspended;
+            abort_if($employee->exit_status !== ExitStatus::Pending, 422, 'This employee has already been deboarded.');
+            abort_if(in_array($employee->status, EmployeeStatus::archived(), true), 422, 'Restore this employee before changing access.');
+            $suspended = ! $employee->is_suspended && $employee->status !== EmployeeStatus::Onboarding;
             if (! $suspended && ! $employee->user_id) {
                 return $this->createNewUser($employee, $actor);
             }
@@ -112,9 +115,18 @@ final class EmployeeAccountService
 
     public function setSuspension(Employee $employee, bool $suspended): void
     {
-        $employee->is_suspended = $suspended;
+        $exitType = $employee->exit_type;
+        if ($employee->exit_status === ExitStatus::Pending) {
+            $employee->status = $exitType
+                ? EmployeeStatus::exiting($exitType, suspended: $suspended)
+                : ($suspended ? EmployeeStatus::Suspended : $employee->activeStatus());
+        }
         $employee->save();
+        $this->syncMailboxSuspension($employee, $suspended);
+    }
 
+    public function syncMailboxSuspension(Employee $employee, bool $suspended): void
+    {
         if ($employee->email_address && ! app()->environment('local', 'testing')) {
             DB::afterCommit(function () use ($employee, $suspended) {
                 try {

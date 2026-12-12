@@ -23,7 +23,7 @@ class AdminAssignKPIService
             $roles = Role::whereNotIn('name', ['admin'])->get();
             $start = Carbon::now()->startOfMonth()->format('Y-m-d');
             $end = Carbon::now()->format('Y-m-d');
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $assignedKpis = [];
             foreach ($employees as $key => $employee) {
                 if ($start != null && $end != null) {
@@ -44,7 +44,7 @@ class AdminAssignKPIService
     public function create()
     {
         if (auth()->user()->hasPermissionTo('kpi_report_create')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
 
             return compact('employees');
         } else {
@@ -101,7 +101,7 @@ class AdminAssignKPIService
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_update')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $assignedKpis = AssignKPI::where('id', $id)->first();
             $employeeKpis = EmployeeKpiReport::where('assigned_kpi_id', $assignedKpis->id)->get();
 
@@ -204,7 +204,7 @@ class AdminAssignKPIService
     public function fetchKpis(Request $request)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_create')) {
-            $employee = Employee::where('user_id', $request->id)->where('is_hidden', '0')->first();
+            $employee = Employee::where('user_id', $request->id)->visible()->first();
             $kpis = KPI::where('department_id', $employee->department_id)->where('role_id', $employee->role_id)->get();
 
             return response()->json(['data' => $kpis], 200);
@@ -237,13 +237,13 @@ class AdminAssignKPIService
             $departments = Department::where('status', 1)->get();
             $roles = Role::whereNotIn('name', ['admin'])->get();
             if ($departmentId != null && $roleId != null) {
-                $employees = Employee::where('department_id', $departmentId)->where('role_id', $roleId)->where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+                $employees = Employee::where('department_id', $departmentId)->where('role_id', $roleId)->working()->orderBy('fname', 'asc')->get();
             } elseif ($departmentId != null) {
-                $employees = Employee::where('department_id', $departmentId)->where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+                $employees = Employee::where('department_id', $departmentId)->working()->orderBy('fname', 'asc')->get();
             } elseif ($roleId != null) {
-                $employees = Employee::where('role_id', $roleId)->where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+                $employees = Employee::where('role_id', $roleId)->working()->orderBy('fname', 'asc')->get();
             } else {
-                $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+                $employees = Employee::working()->orderBy('fname', 'asc')->get();
             }
             $assignedKpis = [];
             foreach ($employees as $key => $employee) {
@@ -271,7 +271,7 @@ class AdminAssignKPIService
             'sub_department_id' => ['nullable', 'exists:sub_departments,id'],
         ]);
 
-        return ['employees' => Employee::where('status', 1)->where('is_hidden', 0)
+        return ['employees' => Employee::working()
             ->when($data['department_id'] ?? null, fn ($query, $department) => $query->where('department_id', $department))
             ->when($data['sub_department_id'] ?? null, fn ($query, $department) => $query->where('sub_department_id', $department))
             ->orderBy('fname')->get()];

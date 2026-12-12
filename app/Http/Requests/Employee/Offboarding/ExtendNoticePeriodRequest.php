@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Employee\Offboarding;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-final class ExtendNoticePeriodRequest extends FormRequest
+final class ExtendNoticePeriodRequest extends EmployeeDetailsRequest
 {
     public function rules(): array
     {

@@ -3,9 +3,8 @@
 namespace App\Http\Requests\Employee;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
-class AddressDetailRequest extends FormRequest
+class AddressDetailRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -23,7 +22,9 @@ class AddressDetailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'address' => 'required|string|max:5000',
+            'address_line_one' => 'required|string|max:5000',
+            'address_line_two' => 'nullable|string|max:5000',
+            'address_line_three' => 'nullable|string|max:5000',
             'city' => 'required|string|max:191',
             'country' => 'required|string|max:191',
             'state' => 'required|string|max:191',
@@ -34,7 +35,7 @@ class AddressDetailRequest extends FormRequest
     public function messages()
     {
         return [
-            'address.required' => 'Please enter address',
+            'address_line_one.required' => 'Please enter address',
             'city.required' => 'Please enter city name',
             'city.max' => 'City cannot be longer than 191 characters',
             'country.required' => 'Please enter country name',

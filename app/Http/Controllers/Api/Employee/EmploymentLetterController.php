@@ -84,6 +84,10 @@ final class EmploymentLetterController extends ApiController
 
     public function generateOfferLetter(OfferLetterRequest $request)
     {
-        return $this->respond($this->service->generateOfferLetter($request->validated('id'), $request->validated('offer_letter_date')));
+        return $this->respond($this->service->generateOfferLetter(
+            $request->validated('id'),
+            $request->validated('offer_letter_date'),
+            $request->validated('internship_duration_months'),
+        ));
     }
 }

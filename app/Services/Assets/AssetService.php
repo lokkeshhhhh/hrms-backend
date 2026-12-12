@@ -29,7 +29,7 @@ class AssetService
     public function create()
     {
         if (auth()->user()->hasPermissionTo('asset_create')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $assetCategories = Dropdown::where('key', 'asset_type_category')->where('status', '1')->orderBy('value', 'asc')->get();
 
             return compact('employees', 'assetCategories');
@@ -66,7 +66,7 @@ class AssetService
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('asset_update')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $asset = Asset::where('id', $id)->first();
             $selectedCategory = $asset->asset->assetType->category_id;
             $assetCategories = Dropdown::where('key', 'asset_type_category')->where('status', '1')->orderBy('value', 'asc')->get();

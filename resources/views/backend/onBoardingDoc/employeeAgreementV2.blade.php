@@ -22,7 +22,7 @@ AGREEMENT
     <b>AND</b>
     <br>
     <br>
-    <b>{{ strtoupper($employee->fullName) }}</b>, with Permanent Account Number <b>{{ strtoupper($employee->pan) }}</b>, S/O / D/O / SPO/O <b>{{ strtoupper($employee->guardian_name) }}</b> and residential address as <b>{{ strtoupper($employee->address.', '.$employee->city.', '.$employee->state.', '.$employee->country) }} – {{ $employee->zip_code }}</b> (hereinafter referred to as the "Receiving Party" or "You" which expression shall unless repugnant to the context or meaning thereof be deemed to mean and include his heirs, successors of the SECOND PART
+    <b>{{ strtoupper($employee->fullName) }}</b>, with Permanent Account Number <b>{{ strtoupper($employee->pan) }}</b>, and residential address as <b>{{ strtoupper($employee->formatted_address) }}</b> (hereinafter referred to as the "Receiving Party" or "You" which expression shall unless repugnant to the context or meaning thereof be deemed to mean and include his heirs, successors of the SECOND PART
     <br>
     <br>
     The Company and the Receiving Party are collectively referred to as "Parties". By signing this document, both the Parties willingly accept and agree to all the terms and conditions written in this Agreement.

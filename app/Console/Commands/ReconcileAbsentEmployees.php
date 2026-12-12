@@ -32,7 +32,7 @@ class ReconcileAbsentEmployees extends Command
     public function handle(ActionsReconcileAbsentEmployees $reconcileAbsentEmployees)
     {
         $currentDate = Carbon::now();
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get()->toArray();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get()->toArray();
 
         $reconcileAbsentEmployees->execute($employees, $currentDate);
 

@@ -17,7 +17,7 @@ JOB OFFER LETTER
     <ul>
         <li> Date of Joining – {{$joiningDate}}</li>
         <li>Reporting Manager – {{$reportingManager}}</li>
-        @if($intern)
+        @if($intern && !empty($duration))
         <li>Duration of Internship – {{$duration}}</li>
         @endif
     </ul>

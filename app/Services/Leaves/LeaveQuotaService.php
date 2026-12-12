@@ -22,7 +22,7 @@ class LeaveQuotaService
     public function index()
     {
         if (auth()->user()->hasPermissionTo('leave_quota.read')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->where('is_suspended', 0)->select('id', 'fname', 'mname', 'lname', 'employee_id')->get();
+            $employees = Employee::working()->select('id', 'fname', 'mname', 'lname', 'employee_id')->get();
             $leaveQuotas = LeaveQuota::whereIn('employee_id', $employees->pluck('id')->toArray())->get()->groupBy(['employee_id', 'leave_type_id'])->all();
             $leaveTypes = LeaveType::where('status', 1)->select('id', 'name')->toBase()->get();
 
@@ -39,8 +39,8 @@ class LeaveQuotaService
     {
         if (auth()->user()->hasPermissionTo('leave_quota.create')) {
             $employees = Employee::where(function ($query) {
-                $query->where('is_hidden', 0)->where('status', 1)->where('is_suspended', 0);
-            })->select('id', 'fname', 'mname', 'lname', 'employee_id', 'is_probation', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'deboarding_date')->oldest('fname')->get();
+                $query->working();
+            })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'employee_id', 'is_probation', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'deboarding_date'])->oldest('fname')->get();
             $canAssignAllLeaves = auth()->user()->hasPermissionTo('leave_type.admin_only');
             $leaveTypes = LeaveType::where('status', 1)->select('id', 'name');
             if (! $canAssignAllLeaves) {
@@ -245,7 +245,7 @@ class LeaveQuotaService
         if (auth()->user()->hasPermissionTo('leave_quota.log')) {
             $start = now()->month >= 4 ? now()->startOfYear()->addMonths(3) : now()->subYear()->startOfYear()->addMonths(3);
             $end = now();
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->get();
+            $employees = Employee::working()->get();
             $leaveQuotaLogs = LeaveLog::whereBetween('created_at', [$start, $end])->latest('created_at')->get();
             $leaveTypes = LeaveType::where('status', 1)->select('id', 'name')->toBase()->get();
             $leaveTypeId = '';
@@ -273,8 +273,8 @@ class LeaveQuotaService
                 $employeesQuery = $employeesQuery->where('role_id', config('variable.contract_employee_role_id'));
             }
             $employees = $employeesQuery->where(function ($query) {
-                $query->where('status', '1')->where('is_suspended', 0)->where('is_hidden', 0);
-            })->select('id', 'fname', 'mname', 'lname', 'is_wfh', 'employee_id', 'is_probation', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'deboarding_date')->oldest('fname')->get();
+                $query->working();
+            })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'is_wfh', 'employee_id', 'is_probation', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'deboarding_date'])->oldest('fname')->get();
             $canAssignAllLeaves = auth()->user()->hasPermissionTo('leave_type.admin_only');
             $leaveTypes = LeaveType::where('status', 1)->select(['id', 'name', 'employee_monthly_quota', 'contract_hiree_monthly_quota', 'intern_monthly_quota']);
             if (! $canAssignAllLeaves) {
@@ -364,7 +364,7 @@ class LeaveQuotaService
         $employee = $request->employee;
         $start = $request->start_date ? Carbon::parse($request->start_date) : null;
         $end = $request->end_date ? Carbon::createFromFormat('Y-m-d H:i:s', $request->end_date.' 23:59:59') : null;
-        $employees = Employee::where('status', 1)->where('is_hidden', 0)->get();
+        $employees = Employee::working()->get();
         if ($request->leave_type) {
             $leaveType = LeaveType::select('id', 'name')->where('status', 1)->where('id', $request->leave_type)->first();
             $leaveTypeId = $leaveType->id;
@@ -391,7 +391,7 @@ class LeaveQuotaService
                 $leaveQuotaLogs = LeaveLog::orderBy('created_at', 'desc')->get();
             }
             if ($employee !== null) {
-                $employeeId = Employee::where([['status', 1], ['id', $employee], ['is_hidden', 0]])->value('id');
+                $employeeId = Employee::working()->whereKey($employee)->value('id');
             } else {
                 $employeeId = null;
             }

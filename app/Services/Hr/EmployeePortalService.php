@@ -214,7 +214,7 @@ class EmployeePortalService
             ->when(! $user->can('salaries.salary.index'), fn ($query) => $query->where('employee_id', $user->employee?->id))
             ->findOrFail($id);
         if ($salary) {
-            $employee = Employee::where('id', $salary->employee_id)->where('is_hidden', '0')->first();
+            $employee = Employee::where('id', $salary->employee_id)->visible()->first();
             $pdf = Pdf::loadView('backend.salary.pdf', SalarySlip::data($employee, $salary));
             $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').$employee->employee_id.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
 

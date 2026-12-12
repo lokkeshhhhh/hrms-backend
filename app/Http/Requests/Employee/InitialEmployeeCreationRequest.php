@@ -2,12 +2,11 @@
 
 namespace App\Http\Requests\Employee;
 
+use App\Support\EmployeeDetails;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class InitialEmployeeCreationRequest extends FormRequest
+class InitialEmployeeCreationRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -24,39 +23,21 @@ class InitialEmployeeCreationRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id')) + [
             'fname' => 'required|string|max:191',
             'mname' => 'nullable|string|max:191',
             'lname' => 'required|string|max:191',
             'personal_email' => 'required|email|max:191',
             'pri_country_code' => 'required|integer|between:1,99999|exists:countries,phonecode',
             'pri_phone_number' => 'required|digits_between:10,20',
-            'department_id' => [
-                'required',
-                'integer',
-                Rule::exists('departments', 'id')->where(function (Builder $query) {
-                    $query->where('status', 1);
-                }),
-            ],
-            'sub_department_id' => [
-                'required',
-                'integer',
-                Rule::exists('sub_departments', 'id')->where(function (Builder $query) {
-                    $query->where('status', 1)->where('department_id', (int) $this->input('department_id'));
-                }),
-            ],
-            'designation_id' => [
-                'required',
-                'integer',
-                Rule::exists('designations', 'id')->where(function (Builder $query) {
-                    $query->where('status', 1)->where('department_id', (int) $this->input('department_id'));
-                }),
-            ],
+            'sec_country_code' => 'nullable|required_with:sec_phone_number|integer|between:1,99999',
+            'sec_phone_number' => 'nullable|required_with:sec_country_code|digits_between:5,20',
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('guard_name', 'web')],
             'joining_date' => 'required|date',
+            'is_probation' => $this->probationFlagRules(),
             'probation_period' => 'required|integer|between:0,32767',
             'appointment_date' => 'required|date',
-            'ctc' => 'nullable|numeric|min:0|max:9999999999.99',
+            'ctc' => 'nullable|numeric|decimal:0,2|min:0|max:9999999999.99',
         ];
     }
 

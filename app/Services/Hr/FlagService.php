@@ -18,7 +18,7 @@ class FlagService
         if (auth()->user()->hasPermissionTo('flag_read')) {
             $flagNames = Dropdown::where('key', 'flag')->where('status', '1')->get();
             $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', 1)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $start = Carbon::now()->startOfMonth()->format('Y-m-d');
             $end = Carbon::now()->format('Y-m-d');
             $role = auth()->user()->roles->first()->name;
@@ -35,7 +35,7 @@ class FlagService
         if (auth()->user()->hasPermissionTo('flag_create')) {
             $flagNames = Dropdown::where('key', 'flag')->where('status', '1')->get();
             $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
 
             return compact('employees', 'projects', 'flagNames');
         } else {
@@ -81,7 +81,7 @@ class FlagService
         if (auth()->user()->hasPermissionTo('flag_update')) {
             $flag = Flag::where('id', $id)->first();
             $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $flagNames = Dropdown::where('key', 'flag')->where('status', '1')->get();
             $reasons = Dropdown::where('key', 'reason')->where('key_sub', $flag->flag_id)->get();
 
@@ -166,7 +166,7 @@ class FlagService
     public function filter(Request $request)
     {
         $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-        $employees = Employee::where('status', 1)->orderBy('fname', 'asc')->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get();
         $start = $request->start_date;
         $end = $request->end_date;
         $projectId = $request->project;

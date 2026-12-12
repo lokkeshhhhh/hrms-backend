@@ -15,9 +15,9 @@ class HeadquarterService
     public function index()
     {
         $headquarters = Headquarter::withCount(['priEmployee as priEmployees' => function ($query) {
-            $query->where([['is_wfh', 0], ['status', 1]]);
+            $query->where('is_wfh', 0)->working();
         }, 'priEmployee as wfhEmployees' => function ($query) {
-            $query->where([['is_wfh', 1], ['status', 1]]);
+            $query->where('is_wfh', 1)->working();
         }])->get();
 
         return compact('headquarters');
@@ -105,7 +105,7 @@ class HeadquarterService
         try {
             DB::beginTransaction();
             $headquarter = Headquarter::where('id', $id)->withCount(['priEmployee as priEmployees' => function ($query) {
-                $query->where([['is_wfh', 0], ['status', 1]]);
+                $query->where('is_wfh', 0)->working();
             }])->first();
             if ($headquarter->priEmployees > $request->capacity) {
                 throw new \Exception('The capacity cannot be less than the current number of primary employees ('.$headquarter->priEmployees.').');
@@ -163,12 +163,11 @@ class HeadquarterService
     public function destroy(Request $request)
     {
         try {
-            $headquarter = Headquarter::where('id', $request->delete_hq_id)->first();
-            $keyPersons = HeadquarterKeyPerson::where('hq_id', $headquarter->id)->get();
-            foreach ($keyPersons as $keyPerson) {
-                $keyPerson->delete();
-            }
-            $headquarter->delete();
+            DB::transaction(function () use ($request) {
+                $headquarter = Headquarter::query()->lockForUpdate()->findOrFail($request->delete_hq_id);
+                HeadquarterKeyPerson::where('hq_id', $headquarter->id)->delete();
+                $headquarter->delete();
+            });
 
             return ApiPayload::result('success', 'Success.');
         } catch (\Throwable $th) {
@@ -178,7 +177,7 @@ class HeadquarterService
 
     public function fetchFilledEmployees(Request $request)
     {
-        $employees = Employee::where('status', 1)->where('pri_hq_id', $request->hqId)->with('designation:id,name')->select(['id', 'fname', 'lname', 'email_address', 'employee_id', 'pri_country_code', 'pri_phone_number', 'is_wfh', 'sec_hq_id', 'designation_id'])->oldest('fname')->get();
+        $employees = Employee::working()->where('pri_hq_id', $request->hqId)->with('designation:id,name')->selectEmployeeFields(['id', 'fname', 'lname', 'email_address', 'employee_id', 'pri_country_code', 'pri_phone_number', 'is_wfh', 'sec_hq_id', 'designation_id'])->oldest('fname')->get();
         $headquarter = Headquarter::where('id', $request->hqId)->value('name');
 
         return response()->json(['employees' => $employees, 'headquarter' => $headquarter]);

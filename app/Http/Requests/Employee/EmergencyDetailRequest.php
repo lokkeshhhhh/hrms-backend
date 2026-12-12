@@ -3,9 +3,8 @@
 namespace App\Http\Requests\Employee;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
-class EmergencyDetailRequest extends FormRequest
+class EmergencyDetailRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -22,12 +21,8 @@ class EmergencyDetailRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->emergencyContactRules(true) + [
             'blood_group' => 'required|string|max:191',
-            'emergency_contact_country_code' => 'required|digits_between:1,5',
-            'emergency_contact_name' => 'required|string|max:191',
-            'emergency_contact_number' => 'required|digits_between:10,20',
-            'emergency_contact_relation' => 'required|string|max:191',
         ];
     }
 

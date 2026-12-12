@@ -87,7 +87,7 @@ class LeaveService
             $rejectedLeaves = (clone $leaves)->where('status', 0)->whereBetween('date', [$pastThreeMonths, $currentDate])->orderBy('date', 'desc')->get();
             $cancelledLeaves = (clone $leaves)->where('status', 3)->whereBetween('date', [$pastThreeMonths, $currentDate])->orderBy('date', 'desc')->get();
             $upcomingLeaves = (clone $leaves)->where('date', '>=', now()->format('Y-m-d'))->orderBy('date', 'desc')->get();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname')->get();
+            $employees = Employee::working()->orderBy('fname')->get();
             $leaveQuotas = 0;
             $paidQuota = 0;
             $paidDesQuota = 0;
@@ -148,7 +148,7 @@ class LeaveService
                     return ApiPayload::result('error', 'You have exhausted your leave quota. Please wait till it fills again to apply more.');
                 }
             }
-            $employees = Employee::where('status', 1)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
 
             return compact('leaveTypes', 'employees', 'discretionaryHolidays');
         } else {
@@ -1057,7 +1057,7 @@ class LeaveService
         $timeLogDetails = Timelog::whereDate('date', '>=', $request->start_date)->whereDate('date', '<=', $request->end_date)->get()->groupBy('date', 'asc')->groupBy('user_id', 'asc');
         $leaves = $leaves->with('LeaveApproval', 'LatestRemark')->orderBy('date', 'desc')->get();
         // dd(DB::getQueryLog());
-        $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname')->get();
+        $employees = Employee::working()->orderBy('fname')->get();
         $leaveQuotas = 0;
         $start = $request->start_date;
         $end = $request->end_date;

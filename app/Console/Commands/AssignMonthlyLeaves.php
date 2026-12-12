@@ -9,7 +9,6 @@ console command, there would be no way of determining the authenticated user id 
 
 namespace App\Console\Commands;
 
-use App\Enums\Employee\EmployeeStatus;
 use App\Models\Employee;
 use App\Services\LeaveQuotaService;
 use Illuminate\Console\Command;
@@ -37,8 +36,7 @@ class AssignMonthlyLeaves extends Command
     {
         // TODO: Take confirmation for employee types (active/roles/hidden/intern) and update where clauses.
 
-        $employees = Employee::where('status', EmployeeStatus::Active->value)
-            ->where('is_hidden', false)
+        $employees = Employee::working()
             ->whereNotNull('role_id')
             ->with('user')
             ->get();

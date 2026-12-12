@@ -32,7 +32,7 @@ class ReferralService
     public function create()
     {
         if (auth()->user()->hasPermissionTo('referral_create')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
 
             return compact('employees');
         } else {
@@ -95,7 +95,7 @@ class ReferralService
     {
         if (auth()->user()->hasPermissionTo('referral_update')) {
             $referral = Referral::where('id', $id)->first();
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
 
             return compact('referral', 'employees');
         } else {

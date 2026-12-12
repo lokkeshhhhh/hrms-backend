@@ -138,8 +138,7 @@
             This Agreement (the "Agreement") is entered into by and between <b>INCRETIVE PRIVATE LIMITED</b> (the "Company")
             having its principal office at <b>257 Jagdamba Apartment, KATEWA NAGAR, NEW SANGANER ROAD, JAIPUR, RAJASTHAN, INDIA – 302019</b>
             and <b>{{ strtoupper($employee->fullName) }} {{ strtoupper($employee->lname) }}</b> (“Receiving Party”), having its
-            permanent residential address at <b>{{ strtoupper($employee->address) }}, {{ strtoupper($employee->city) }},
-                {{ strtoupper($employee->state) }}, {{ strtoupper($employee->country) }},{{ $employee->zip_code }} </b> Both
+            permanent residential address at <b>{{ strtoupper($employee->formatted_address) }} </b> Both
             the Company and the Receiving Party are collectively called as “Parties”. By signing, the Receiving Party
             willingly accepts each and every term and condition written in this Agreement and agrees for the same.
             <br />
@@ -429,14 +428,11 @@
             <b>iii. Internship Relationship</b>
             <br />
             <br />
-            The Receiving Party agrees to work at Incretive Private Limited for a minimum duration of
-            {{ $employee->duration }} months as a @if ($employee->designation)
-                <b>{{ ucwords($employee->designation->name) }}</b>
+            The Receiving Party agrees to work at Incretive Private Limited @if ($employee->designation)
+                as a <b>{{ ucwords($employee->designation->name) }}</b>
             @endif from the <b>{{ date('d F Y', strtotime($employee->joining_date)) }}</b>. This is the
-            full and complete agreement between you and Incretive Private Limited on the terms that you are taking this
-            employment offer at your will and you have no objection to work with Incretive Private Limited for the above
-            stated tenure. Any contrary representations that may have been made to you are superseded by this letter
-            agreement.
+            full and complete agreement between you and Incretive Private Limited. Any contrary representations
+            that may have been made to you are superseded by this agreement.
             <br />
             <br />
             <b>iv. Full and Final Settlement (FnF)</b>

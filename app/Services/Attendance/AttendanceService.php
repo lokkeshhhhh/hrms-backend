@@ -3,6 +3,7 @@
 namespace App\Services\Attendance;
 
 use App\Actions\ReconcileAbsentEmployees;
+use App\Enums\Employee\EmployeeStatus;
 use App\Models\AssignedBadge;
 use App\Models\Attendance;
 use App\Models\AttendanceLog;
@@ -41,10 +42,10 @@ class AttendanceService
     {
         if ($archived) {
             $query->where(function ($q) {
-                $q->where('status', 0)->orWhere('is_hidden', 1);
+                $q->whereIn('status', EmployeeStatus::archived());
             });
         } else {
-            $query->whereIn('status', [1, 2])->where('is_hidden', 0);
+            $query->whereIn('status', [...EmployeeStatus::working(), EmployeeStatus::Onboarding]);
         }
 
         return $query;
@@ -574,7 +575,7 @@ class AttendanceService
             }
             $month = Carbon::now()->format('m');
             $selectedYear = Carbon::now()->format('Y');
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+            $employees = Employee::working()->get();
             $allDatas = [];
             foreach ($employees as $key => $employee) {
                 $wfhLeaveCount = 0;
@@ -632,7 +633,7 @@ class AttendanceService
             }
             $month = $request->month;
             $selectedYear = $request->year;
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+            $employees = Employee::working()->get();
             $allDatas = [];
             foreach ($employees as $key => $employee) {
                 $wfhLeaveCount = 0;
@@ -704,7 +705,7 @@ class AttendanceService
                     return ApiPayload::result('error', 'You can not reconcile for current or future dates');
                 }
                 while ($startDate <= $endDate) {
-                    $employees = $request->employee == null ? Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get() : [Employee::where('user_id', $request->employee)->where('status', '1')->where('is_hidden', '0')->first()];
+                    $employees = $request->employee == null ? Employee::working()->orderBy('fname', 'asc')->get() : [Employee::where('user_id', $request->employee)->working()->first()];
                     // Exceuting ReconcileAbsentEmployees Action
                     $reconcileAbsentEmployees->execute($employees, $startDate);
                     $startDate = $startDate->addDay();

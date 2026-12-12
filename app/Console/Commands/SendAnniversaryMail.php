@@ -39,7 +39,7 @@ class SendAnniversaryMail extends Command
      */
     public function handle()
     {
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+        $employees = Employee::working()->get();
         foreach ($employees as $employee) {
             if (Carbon::parse($employee->joining_date)->parse('d-m') == Carbon::now()->format('d-m')) {
                 sendWorkAnniversaryEmail($employee);

@@ -4,9 +4,10 @@ namespace App\Models;
 
 use App\Enums\Employee\EmployeeStatus;
 use App\Enums\Employee\ExitStatus;
-use App\Enums\Employee\ExitType;
+use App\Support\EmployeeDetails;
 use App\Traits\Encrypt;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,14 @@ class Employee extends Model
         'sec_country_code',
         'sec_phone_number',
         'address',
+        'address_line_one',
+        'address_line_two',
+        'address_line_three',
+        'contact_details',
+        'emergency_contacts',
+        'bank_details',
+        'emergency_contact_details',
+        'document_details',
         'city',
         'state',
         'country',
@@ -48,12 +57,9 @@ class Employee extends Model
         'pan',
         'dob',
         'gender',
-        'age',
-        'basic_salary',
         'uan_number',
         'esic_number',
         'status',
-        'is_suspended',
         'role_id',
         'blood_group',
         'emergency_contact_name',
@@ -70,11 +76,9 @@ class Employee extends Model
         'probation_period',
         'deleted_at',
         'sub_manager_id',
-        'guardian_name',
+        'is_wfh',
         'appointment_date',
         'ctc',
-        'duration',
-        'exit_type',
         'resignation_date',
         'opted_for_buyout',
         'buyout_amount',
@@ -82,8 +86,8 @@ class Employee extends Model
         'notice_period_duration',
         'fnf_date',
         'deboarding_date',
-        'exit_status',
         'people_manager',
+        'people_manager_id',
         'personal_email',
         'sub_department_id',
         'pri_hq_id',
@@ -94,9 +98,13 @@ class Employee extends Model
 
     protected $casts = [
         'status' => EmployeeStatus::class,
-        'exit_status' => ExitStatus::class,
-        'exit_type' => ExitType::class,
-        'is_suspended' => 'boolean',
+        'is_probation' => 'boolean',
+        'ctc' => 'decimal:2',
+        'address' => 'array',
+        'contact_details' => 'array',
+        'bank_details' => 'array',
+        'emergency_contact_details' => 'array',
+        'document_details' => 'array',
         'mailbox_pending' => 'boolean',
         'references' => 'array',
     ];
@@ -104,9 +112,10 @@ class Employee extends Model
     protected $hidden = [
         'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id',
         'pan', 'gst', 'uan_number', 'esic_number',
-        'basic_salary', 'ctc', 'buyout_amount', 'received_documents', 'references',
+        'basic_salary', 'ctc', 'buyout_amount', 'received_documents', 'document_details', 'references',
+        'bank_details', 'emergency_contact_details', 'payroll_details', 'address_line_one', 'address_line_two', 'address_line_three', 'contact_details', 'emergency_contacts',
         'personal_email', 'dob', 'address', 'zip_code', 'mailbox_pending',
-        'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code',
+        'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code', 'emergency_contact_relation',
     ];
 
     protected $appends = [
@@ -116,6 +125,161 @@ class Employee extends Model
         'is_serving_notice_period',
         'full_name',
     ];
+
+    public function getAttribute($key)
+    {
+        if (is_string($key) && ! array_key_exists($key, $this->attributes)) {
+            $location = EmployeeDetails::location($key);
+            if ($location) {
+                [$column, $field] = $location;
+
+                return data_get(parent::getAttribute($column), $field);
+            }
+            if ($key === 'people_manager') {
+                return parent::getAttribute('people_manager_id');
+            }
+        }
+
+        return parent::getAttribute($key);
+    }
+
+    public function setAttribute($key, $value)
+    {
+        if ($key === 'address' && is_string($value)) {
+            $key = 'address_line_one';
+        }
+        if ($key === 'people_manager') {
+            $key = 'people_manager_id';
+        }
+        if ($value !== null && in_array($key, EmployeeDetails::EMPLOYMENT_DATES, true)) {
+            return parent::setAttribute($key, Carbon::parse($value)->toDateString());
+        }
+        $location = EmployeeDetails::location($key);
+        if (! $location) {
+            return parent::setAttribute($key, $value);
+        }
+
+        [$column, $field] = $location;
+        $group = parent::getAttribute($column) ?? ($column === 'emergency_contact_details' ? ['contacts' => []] : []);
+        $value = match (true) {
+            $value === null => null,
+            in_array($key, ['pri_country_code', 'sec_country_code'], true) => (int) $value,
+            in_array($key, ['emergency_contacts', 'received_documents'], true) => $value,
+            $key === 'is_doc_link_expired' => (bool) $value,
+            $key === 'doc_link_expiry_date' => Carbon::parse($value)->toDateString(),
+            default => (string) $value,
+        };
+
+        data_set($group, $field, $value);
+        if (str_starts_with($field, 'secondary_phone.') && ! array_filter($group['secondary_phone'], fn ($part) => $part !== null)) {
+            $group['secondary_phone'] = null;
+        }
+
+        return parent::setAttribute($column, $group);
+    }
+
+    public function attributesToArray(): array
+    {
+        $result = parent::attributesToArray();
+        // Existing API consumers also read the validated fields by their flat names.
+        foreach (EmployeeDetails::FIELDS as $column => $fields) {
+            if (in_array($column, EmployeeDetails::NORMALIZED_GROUPS, true)) {
+                if (! in_array($column, $this->getHidden(), true)) {
+                    $details = [];
+                    foreach ($fields as $field) {
+                        if (array_key_exists($field, $this->attributes) && array_key_exists($field, $result)) {
+                            // The stored flag captures assigned probation terms. The legacy field reports current probation.
+                            $details[$field] = $field === 'is_probation' ? (bool) $this->attributes[$field] : $result[$field];
+                        }
+                    }
+                    if ($details !== []) {
+                        $result[$column] = $details;
+                    }
+                }
+
+                continue;
+            }
+            if (! array_key_exists($column, $this->attributes)) {
+                continue;
+            }
+            foreach ($fields as $legacy => $key) {
+                if (! in_array($legacy, $this->getHidden(), true)) {
+                    $result[$legacy] = $this->getAttribute($legacy);
+                }
+            }
+        }
+        if (array_key_exists('people_manager_id', $result)) {
+            $result['people_manager'] = $result['people_manager_id'];
+        }
+        if (array_key_exists('status', $this->attributes)) {
+            $result += [
+                'is_hidden' => $this->is_hidden,
+                'is_suspended' => $this->is_suspended,
+                'exit_type' => $this->exit_type?->value,
+                'exit_status' => $this->exit_status->value,
+            ];
+        }
+
+        return $result;
+    }
+
+    protected function formattedAddress(): Attribute
+    {
+        return Attribute::make(get: fn () => implode(', ', array_filter([
+            $this->address_line_one, $this->address_line_two, $this->address_line_three, $this->city, $this->state, $this->country, $this->zip_code,
+        ], fn ($line) => $line !== null && $line !== '')));
+    }
+
+    protected function age(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->dob ? Carbon::parse($this->dob)->age : null);
+    }
+
+    protected function basicSalary(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->ctc === null ? null : round($this->ctc / 12, 2));
+    }
+
+    protected function isHidden(): Attribute
+    {
+        return Attribute::make(get: fn () => (int) ($this->status === EmployeeStatus::Hidden));
+    }
+
+    protected function isSuspended(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->status?->isSuspended() ?? false);
+    }
+
+    protected function exitType(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->status?->exitType());
+    }
+
+    protected function exitStatus(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->status?->exitStatus() ?? ExitStatus::Pending);
+    }
+
+    public function activeStatus(): EmployeeStatus
+    {
+        return $this->is_probation
+            ? EmployeeStatus::Probation : EmployeeStatus::Active;
+    }
+
+    public function scopeWorking(Builder $query): void
+    {
+        $query->whereIn($this->qualifyColumn('status'), EmployeeStatus::working());
+    }
+
+    public function scopeVisible(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('status'), '!=', EmployeeStatus::Hidden);
+    }
+
+    public function scopeSelectEmployeeFields(Builder $query, array $fields): void
+    {
+        $query->select(EmployeeDetails::columns($fields));
+    }
 
     public function user()
     {
@@ -159,7 +323,7 @@ class Employee extends Model
 
     public function peopleManager()
     {
-        return $this->belongsTo(User::class, 'people_manager', 'id');
+        return $this->belongsTo(User::class, 'people_manager_id', 'id');
     }
 
     public function assignedAssets()
@@ -261,9 +425,7 @@ class Employee extends Model
      */
     protected function isDeboarded(): Attribute
     {
-        return Attribute::make(
-            get: fn () => (! is_null($this->deboarding_date)) && (Carbon::parse($this->deboarding_date))->isPast(),
-        );
+        return Attribute::make(get: fn () => $this->exit_status !== ExitStatus::Pending || ($this->deboarding_date && $this->deboarding_date < today()->toDateString()));
     }
 
     /**
@@ -307,7 +469,8 @@ class Employee extends Model
     protected function isProbation(): Attribute
     {
         return Attribute::make(
-            get: fn () => (! is_null($this->appointment_date)) && Carbon::parse($this->appointment_date)->isFuture(),
+            get: fn ($value) => (bool) $value && $this->appointment_date
+                && $this->appointment_date > today()->toDateString(),
         );
     }
 
@@ -317,6 +480,7 @@ class Employee extends Model
      */
     public function scopePastDeboardingDate($query): void
     {
-        $query->where('status', EmployeeStatus::Active->value)->where('is_suspended', false)->where('deboarding_date', '<', date('Y-m-d'))->whereNotNull('deboarding_date');
+        $query->whereIn('status', [EmployeeStatus::Resigned, EmployeeStatus::Terminated])
+            ->where('deboarding_date', '<', today()->toDateString());
     }
 }

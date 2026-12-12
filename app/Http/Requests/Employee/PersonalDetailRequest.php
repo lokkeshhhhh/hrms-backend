@@ -3,9 +3,8 @@
 namespace App\Http\Requests\Employee;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
-class PersonalDetailRequest extends FormRequest
+class PersonalDetailRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -29,9 +28,8 @@ class PersonalDetailRequest extends FormRequest
             'pri_country_code' => 'required|integer|between:1,99999',
             'pri_phone_number' => 'required|digits_between:10,20',
             'gender' => 'required|string|max:191',
-            'age' => 'nullable|integer|between:0,130',
-            'sec_country_code' => 'nullable|integer|between:1,99999',
-            'sec_phone_number' => 'nullable|digits_between:5,20',
+            'sec_country_code' => 'nullable|required_with:sec_phone_number|integer|between:1,99999',
+            'sec_phone_number' => 'nullable|required_with:sec_country_code|digits_between:5,20',
             'dob' => 'required|date|before:today',
             'personal_email' => 'required|email|max:191',
         ];

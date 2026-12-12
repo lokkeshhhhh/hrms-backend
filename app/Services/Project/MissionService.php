@@ -25,7 +25,7 @@ class MissionService
             $end = Carbon::now()->addMonthNoOverflow(1)->format('Y-m-d');
             $missionEmployees = MissionEmployee::all();
             $projects = Project::where('status', '1')->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $missions = Mission::whereBetween('date', [$start, $end])->orderBy('date', 'desc')->get();
 
             return compact('missions', 'missionEmployees', 'projects', 'employees', 'start', 'end');
@@ -42,7 +42,7 @@ class MissionService
             $projects = Project::where('status', 1)->get();
             $missionTypes = Dropdown::where('key', 'mission_type')->get();
             $managers = Employee::where('role_id', $role->id)->get();
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+            $employees = Employee::working()->get();
 
             return compact('projects', 'missionTypes', 'todayDate', 'managers', 'employees');
         } else {
@@ -107,7 +107,7 @@ class MissionService
             $projects = Project::where('status', 1)->get();
             $missionTypes = Dropdown::where('key', 'mission_type')->get();
             $managers = Employee::where('role_id', $role->id)->get();
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+            $employees = Employee::working()->get();
             $projectEmployees = ProjectEmployee::where('project_id', $mission->project_id)->get();
 
             return compact('mission', 'projects', 'missionTypes', 'managers', 'missionEmployees', 'projectEmployees', 'employees');
@@ -177,7 +177,7 @@ class MissionService
             $start = Carbon::now()->subMonthNoOverflow(1)->format('Y-m-d');
             $end = Carbon::now()->addMonthNoOverflow(1)->format('Y-m-d');
             $projects = Project::where('status', '1')->get();
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+            $employees = Employee::working()->get();
             $assignedMissions = MissionEmployee::where('user_id', auth()->user()->id)->get();
             $missions = [];
             foreach ($assignedMissions as $item) {
@@ -194,7 +194,7 @@ class MissionService
     public function lancers(Request $request)
     {
         $projectEmployees = ProjectEmployee::where('project_id', $request->id)->get();
-        $employees = Employee::where('status', 1)->where('is_hidden', 0)->get();
+        $employees = Employee::working()->get();
 
         return response()->json(['lancers' => $projectEmployees, 'employees' => $employees], 200);
     }
@@ -212,7 +212,7 @@ class MissionService
             $end = null;
         }
         $projects = Project::where('status', '1')->get();
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+        $employees = Employee::working()->get();
         $employeeId = $request->employee;
         $projectId = $request->project;
         if ($start != null && $end != null && $employeeId != null && $projectId != null) {

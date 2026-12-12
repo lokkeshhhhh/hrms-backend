@@ -2,6 +2,7 @@
 
 namespace App\Services\Salaries;
 
+use App\Enums\Employee\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\SalaryBifurcation;
 use App\Models\SalaryBifurcationMaster;
@@ -35,10 +36,10 @@ class SalaryBifurcationService
     {
         if ($archived) {
             $query->where(function ($q) {
-                $q->where('status', 0)->orWhere('is_hidden', 1);
+                $q->whereIn('status', EmployeeStatus::archived());
             });
         } else {
-            $query->whereIn('status', [1, 2])->where('is_hidden', 0);
+            $query->whereIn('status', [...EmployeeStatus::working(), EmployeeStatus::Onboarding]);
         }
 
         return $query;
@@ -61,7 +62,7 @@ class SalaryBifurcationService
             if ($selectedEmployeeId) {
                 $employees = $employees->where('id', $selectedEmployeeId);
             } else {
-                $employees = $employees->where('status', 1)->where('is_hidden', '0')->oldest('fname');
+                $employees = $employees->working()->oldest('fname');
             }
             $employees = $employees->get();
             $masters = SalaryBifurcationMaster::all();
@@ -124,7 +125,7 @@ class SalaryBifurcationService
             if (is_null($bifurcation)) {
                 return ApiPayload::result('error', 'Bifurcation does not exist, please check.');
             }
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $masters = SalaryBifurcationMaster::all();
 
             return compact('bifurcation', 'employees', 'masters');
@@ -176,7 +177,7 @@ class SalaryBifurcationService
 
     public function fetchSalary(Request $request)
     {
-        $employee = Employee::where('id', $request->id)->where('is_hidden', '0')->select(['id', 'is_hidden', 'ctc', 'role_id'])->first();
+        $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'is_hidden', 'ctc', 'role_id'])->first();
 
         return response()->json(['ctc' => $employee->ctc, 'role_id' => $employee->role_id]);
     }

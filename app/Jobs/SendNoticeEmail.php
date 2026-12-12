@@ -53,23 +53,23 @@ class SendNoticeEmail implements ShouldQueue
             foreach ($roleIds as $key => $roleId) {
                 if ($departmentIds != null) {
                     foreach ($departmentIds as $departmentId) {
-                        $details = Employee::where('role_id', $roleId)->where('department_id', $departmentId)->where('status', '1')->get();
+                        $details = Employee::where('role_id', $roleId)->where('department_id', $departmentId)->working()->get();
                         if (isset($details)) {
                             $this->sendMail($notice, $details);
                         }
                     }
                 } else {
-                    $employees = Employee::where('role_id', $roleId)->where('status', '1')->get();
+                    $employees = Employee::where('role_id', $roleId)->working()->get();
                     $this->sendMail($notice, $employees);
                 }
             }
         } elseif ($departmentIds != null) {
             foreach ($departmentIds as $departmentId) {
-                $employees = Employee::where('department_id', $departmentId)->where('status', '1')->get();
+                $employees = Employee::where('department_id', $departmentId)->working()->get();
             }
             $this->sendMail($notice, $employees);
         } else {
-            $employees = Employee::where('status', '1')->get();
+            $employees = Employee::working()->get();
             $this->sendMail($notice, $employees);
         }
     }

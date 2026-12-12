@@ -37,7 +37,7 @@ class AssignedBadgeService
     public function create()
     {
         if (auth()->user()->hasPermissionTo('assigned_badge_create')) {
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $badges = Badge::where('status', 1)->get();
 
             return compact('employees', 'badges');
@@ -85,7 +85,7 @@ class AssignedBadgeService
     {
         if (auth()->user()->hasPermissionTo('assigned_badge_update')) {
             $assignedBadge = AssignedBadge::where('id', $id)->first();
-            $employees = Employee::where('status', 1)->where('is_hidden', 0)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $badges = Badge::where('status', 1)->get();
 
             return compact('employees', 'badges', 'assignedBadge');

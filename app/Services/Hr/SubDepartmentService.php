@@ -3,9 +3,11 @@
 namespace App\Services\Hr;
 
 use App\Models\Department;
+use App\Models\Employee;
 use App\Models\SubDepartment;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class SubDepartmentService
 {
@@ -67,6 +69,10 @@ class SubDepartmentService
             $subDepartment = SubDepartment::where('id', $id)->first();
             if ($subDepartment) {
                 $subDepartment->department_id = $request->department_id;
+                if ($subDepartment->isDirty('department_id') && Employee::withTrashed()->where('sub_department_id', $subDepartment->id)->exists()) {
+                    throw ValidationException::withMessages(['department_id' => 'Move employees out of this sub-department before changing its department.']);
+                }
+
                 $subDepartment->name = $request->name;
                 if ($subDepartment->save()) {
                     return ApiPayload::result('message', 'Sub Department Updated Successfully');

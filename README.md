@@ -12,7 +12,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The active migrations create `users` first, then the employee lifecycle, document access audit, and Laravel cache and job batch tables. The consolidated source schema is available in `database/migrations/Legacy`. Employee document requests reference employee records and user accounts, and each submitted file is stored under its request.
+Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The active migrations create `users` first, then the organization and employee lifecycle, document access audit, and Laravel cache and job batch tables. Departments, sub-departments, designations, and headquarters are created before employee records. The consolidated source schema is available in `database/migrations/Legacy`. Employee document requests reference employee records and user accounts, and each submitted file is stored under its request.
 
 ```sh
 php artisan migrate

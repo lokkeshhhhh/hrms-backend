@@ -27,7 +27,7 @@ class TimelogService
     {
         if (auth()->user()->hasPermissionTo('timelog_read')) {
             $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', 1)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $start = Carbon::now()->subDays(7)->format('Y-m-d');
             $end = Carbon::now()->format('Y-m-d');
             $role = auth()->user()->roles->first()->name;

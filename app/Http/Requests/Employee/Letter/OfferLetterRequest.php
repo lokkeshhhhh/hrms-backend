@@ -11,6 +11,7 @@ final class OfferLetterRequest extends FormRequest
         return [
             'id' => 'required|integer|min:1',
             'offer_letter_date' => 'required|date',
+            'internship_duration_months' => 'nullable|integer|min:1',
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Employee;
 
 use App\Enums\Employee\EmployeeStatus;
 use App\Enums\Employee\ExitStatus;
+use App\Enums\Employee\ExitType;
 use App\Models\Employee;
 use App\Models\EmployeeDocumentType;
 use Illuminate\Support\Arr;
@@ -26,6 +27,7 @@ final class OffboardingService
                 if ($employee->exit_status !== ExitStatus::Pending) {
                     return;
                 }
+                abort_unless($employee->exit_type, 422, 'Record the employee’s separation before deboarding.');
                 if ($files !== []) {
                     $type = EmployeeDocumentType::active()->sharedLock()->find((int) config('variable.other_employee_document_type_id'));
                     abort_unless($type, 422, 'Configure the other document type before storing offboarding documents.');
@@ -34,7 +36,8 @@ final class OffboardingService
                         $this->documents->saveUpload($request, $file, $paths, $actor, $metadata[$key] ?? []);
                     }
                 }
-                $employee->update(['exit_status' => ExitStatus::Deboarded]);
+                $employee->update(['status' => EmployeeStatus::exiting($employee->exit_type, ExitStatus::Deboarded)]);
+                $this->accounts->syncMailboxSuspension($employee, true);
             });
         } catch (Throwable $error) {
             $this->documents->discardUploads($paths);
@@ -49,12 +52,15 @@ final class OffboardingService
             abort_if($employee->exit_status === ExitStatus::Settled, 422, 'This employee’s settlement is complete.');
             $employee->fill(Arr::only($data, ['deboarding_date', 'fnf_date']) + ['fnf_date' => null]);
             if ($canChangeExitDetails) {
-                $fields = ['exit_type', 'resignation_date', 'opted_for_buyout', 'buyout_amount', 'resignation_acceptance_date', 'notice_period_duration'];
+                $type = ExitType::from($data['exit_type']);
+                $employee->status = EmployeeStatus::exiting($type, $employee->exit_status, $employee->is_suspended);
+                $fields = ['resignation_date', 'opted_for_buyout', 'buyout_amount', 'resignation_acceptance_date', 'notice_period_duration'];
                 $employee->fill(Arr::only($data, $fields) + array_fill_keys($fields, null));
             }
+            abort_unless($employee->exit_type, 422, 'Record the employee’s separation first.');
             $employee->save();
 
-            if ($employee->deboarding_date < today()->toDateString() && ! $employee->is_suspended) {
+            if ($employee->deboarding_date && $employee->deboarding_date < today()->toDateString() && ! $employee->is_suspended) {
                 $this->accounts->setSuspension($employee, true);
             }
         });
@@ -65,9 +71,11 @@ final class OffboardingService
         DB::transaction(function () use ($id) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($id);
             abort_if($employee->exit_status === ExitStatus::Settled, 422, 'This employee’s settlement is complete.');
+            if (! $employee->exit_type) {
+                return;
+            }
             $employee->update([
-                'exit_type' => null,
-                'exit_status' => ExitStatus::Pending,
+                'status' => $employee->activeStatus(),
                 'resignation_date' => null,
                 'opted_for_buyout' => null,
                 'buyout_amount' => null,
@@ -76,6 +84,7 @@ final class OffboardingService
                 'deboarding_date' => null,
                 'fnf_date' => null,
             ]);
+            $this->accounts->syncMailboxSuspension($employee, false);
         });
     }
 
@@ -83,7 +92,7 @@ final class OffboardingService
     {
         DB::transaction(function () use ($employee, $data) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            abort_if($employee->exit_status === ExitStatus::Settled, 422, 'This employee’s settlement is complete.');
+            abort_unless($employee->exit_type && $employee->exit_status === ExitStatus::Pending, 422, 'A pending separation is required to extend notice.');
             $employee->fill($data + ['fnf_date' => null]);
             $this->accounts->setSuspension($employee, false);
         });
@@ -114,9 +123,10 @@ final class OffboardingService
                 return;
             }
 
-            $employee->fill(['status' => EmployeeStatus::Inactive, 'exit_status' => ExitStatus::Settled]);
+            abort_unless($employee->exit_type, 422, 'Record the employee’s separation before settlement.');
+            $employee->update(['status' => EmployeeStatus::exiting($employee->exit_type, ExitStatus::Settled)]);
             $employee->user?->update(['status' => false]);
-            $this->accounts->setSuspension($employee, true);
+            $this->accounts->syncMailboxSuspension($employee, true);
         });
     }
 }

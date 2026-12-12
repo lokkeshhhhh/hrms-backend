@@ -68,7 +68,6 @@ class EmployeeCareerHistoryService
                     $careerHistory->ctc = $data['ctc'];
                     $careerHistory->monthly_ctc = $data['ctc'] / 12;
                     $employee->ctc = $data['ctc'];
-                    $employee->basic_salary = $data['ctc'] / 12;
                 }
                 if (isset($data['department_id']) || isset($data['sub_department_id']) || isset($data['designation_id'])) {
                     // Check if designation incresed or decresed
@@ -158,7 +157,6 @@ class EmployeeCareerHistoryService
                     $careerHistory->ctc = $data['ctc'];
                     $careerHistory->monthly_ctc = $data['ctc'] / 12;
                     $employee->ctc = $data['ctc'];
-                    $employee->basic_salary = $data['ctc'] / 12;
                 }
                 if (isset($data['department_id']) || isset($data['sub_department_id']) || isset($data['designation_id'])) {
                     // Check if designation incresed or decresed
@@ -264,7 +262,7 @@ class EmployeeCareerHistoryService
             if ($newerCareerExists) {
                 throw new Exception('Only latest career update can be invalidated.', 422);
             }
-            $employee = Employee::where('id', $careerHistory->employee_id)->first();
+            $employee = Employee::query()->lockForUpdate()->find($careerHistory->employee_id);
             if (is_null($employee)) {
                 throw new Exception('Employee record does not exist. Please check and retry.', 404);
             }
@@ -310,10 +308,8 @@ class EmployeeCareerHistoryService
             }
             $hasSalaryUpdate = ! is_null($careerHistory->monthly_ctc) || ! is_null($careerHistory->ctc);
             if ($hasSalaryUpdate) {
-                $needsBasicSalaryRestore = ! is_null($careerHistory->monthly_ctc);
-                $needsCtcRestore = ! is_null($careerHistory->ctc);
-                $previousBasicSalary = $careerHistory->previous_monthly_ctc;
-                $previousCtc = $careerHistory->previous_ctc;
+                $previousCtc = $careerHistory->previous_ctc
+                    ?? ($careerHistory->previous_monthly_ctc === null ? null : $careerHistory->previous_monthly_ctc * 12);
                 $effectiveDate = Carbon::parse($careerHistory->effective_date)->format('Y-m-d');
                 $previousDate = Carbon::parse($careerHistory->effective_date)->subDay()->format('Y-m-d');
                 $sameDateBifurcations = SalaryBifurcation::where('employee_id', $careerHistory->employee_id)->where('valid_from', $effectiveDate)->orderByDesc('id')->get();
@@ -335,37 +331,14 @@ class EmployeeCareerHistoryService
                 if (is_null($previousBifurcation)) {
                     $previousBifurcation = (clone $previousBifurcationBaseQuery)->whereDate('valid_from', '<', $effectiveDate)->orderByDesc('valid_from')->orderByDesc('id')->first();
                 }
-                $needsBasicSalaryFallback = $needsBasicSalaryRestore && ! $hasPreviousDetails && is_null($previousBasicSalary);
-                $needsCtcFallback = $needsCtcRestore && ! $hasPreviousDetails && is_null($previousCtc);
-                $requiresSalaryFallback = $needsBasicSalaryFallback || $needsCtcFallback;
-                if ($requiresSalaryFallback) {
-                    $previousSalaryCareer = $this->findPreviousCareer($careerHistory, $olderCareerScope, ['monthly_ctc', 'ctc'])->latest('effective_date')->first();
-                    if ($previousSalaryCareer) {
-                        if ($needsBasicSalaryRestore) {
-                            $previousBasicSalary = $previousSalaryCareer->monthly_ctc;
-                        }
-                        if ($needsCtcFallback && is_null($previousCtc)) {
-                            $previousCtc = $previousSalaryCareer->ctc;
-                        }
-                    }
+                if (! $hasPreviousDetails && $previousCtc === null) {
+                    $priorSalary = $this->findPreviousCareer($careerHistory, $olderCareerScope, ['monthly_ctc', 'ctc'])->latest('effective_date')->first();
+                    $previousCtc = $priorSalary?->ctc
+                        ?? ($priorSalary?->monthly_ctc === null ? null : $priorSalary->monthly_ctc * 12)
+                        ?? $previousBifurcation?->ctc;
+                    abort_if($previousCtc === null, 422, 'Unable to restore previous salary details.');
                 }
-                if (! is_null($previousBifurcation)) {
-                    if ($needsBasicSalaryFallback && is_null($previousBasicSalary) && ! is_null($previousBifurcation->fixed_salary)) {
-                        $previousBasicSalary = (float) $previousBifurcation->fixed_salary * 12;
-                    }
-                    if ($needsCtcFallback && is_null($previousCtc) && ! is_null($previousBifurcation->ctc)) {
-                        $previousCtc = $previousBifurcation->ctc;
-                    }
-                }
-                if ($needsBasicSalaryFallback && is_null($previousBasicSalary) || $needsCtcFallback && is_null($previousCtc)) {
-                    throw new Exception('Unable to restore previous salary details.', 422);
-                }
-                if ($needsBasicSalaryRestore) {
-                    $employee->basic_salary = $previousBasicSalary;
-                }
-                if ($needsCtcRestore) {
-                    $employee->ctc = $previousCtc;
-                }
+                $employee->ctc = $previousCtc;
                 if (! is_null($previousBifurcation)) {
                     if (! is_null($previousBifurcation->valid_to)) {
                         $previousBifurcation->valid_to = null;

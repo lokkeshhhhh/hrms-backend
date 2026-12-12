@@ -23,7 +23,7 @@ class AdminTimelogService
         if (auth()->user()->hasPermissionTo('timelog_read_all')) {
             $threeMonthsBackDate = Carbon::now()->subMonthsNoOverflow(3);
             $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $start = Carbon::now()->subDays(7)->format('Y-m-d');
             $end = Carbon::now()->format('Y-m-d');
             $role = auth()->user()->roles->first()->name;
@@ -42,7 +42,7 @@ class AdminTimelogService
     public function create()
     {
         if (auth()->user()->hasPermissionTo('timelog_create_all')) {
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $projects = Project::where('status', '1')->where('is_completed', '0')->orderBy('name', 'asc')->get();
 
             return compact('projects', 'employees');
@@ -131,7 +131,7 @@ class AdminTimelogService
             $role = auth()->user()->roles->first()->name;
             $timelog = Timelog::where('id', $id)->first();
             if ($timelog) {
-                $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+                $employees = Employee::working()->orderBy('fname', 'asc')->get();
                 $projectEmployees = ProjectEmployee::where('employee_id', $timelog->employee->id)->get();
                 if (count($projectEmployees) > 0) {
                     foreach ($projectEmployees as $key => $projectEmployee) {
@@ -218,7 +218,7 @@ class AdminTimelogService
     {
         $type = 2;
         $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-        $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get();
         $start = Carbon::now()->subDays(7)->format('Y-m-d');
         $end = Carbon::now()->format('Y-m-d');
         $timeLogDetails = Timelog::where('date', '>=', $start)->where('date', '<=', $end)->get()->groupBy('user_id', 'asc');
@@ -246,7 +246,7 @@ class AdminTimelogService
     {
         if (auth()->user()->hasPermissionTo('timelog_request_update_all')) {
             $timelog = TimelogRequest::where('id', $id)->first();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $projects = [];
             $projectEmployees = ProjectEmployee::where('employee_id', $timelog->employee->id)->get();
             if (count($projectEmployees) > 0) {
@@ -415,7 +415,7 @@ class AdminTimelogService
     public function filterLogs(Request $request)
     {
         $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-        $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get();
         $start = $request->start_date;
         $end = $request->end_date;
         $projectId = $request->project;
@@ -471,7 +471,7 @@ class AdminTimelogService
     {
         $role = auth()->user()->roles->first()->name;
         $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
-        $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get();
         $start = $request->start_date;
         $end = $request->end_date;
         $projectId = $request->project;

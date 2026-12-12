@@ -14,21 +14,41 @@ final class EmployeeResource extends JsonResource
         $user = $request->user();
 
         if ($user->can(Permission::EmployeePersonalDetailsUpdate->value)) {
-            $employee->makeVisible(['personal_email', 'dob', 'address', 'zip_code']);
+            $employee->makeVisible(['contact_details', 'personal_email', 'dob', 'address', 'address_line_one', 'address_line_two', 'address_line_three', 'zip_code']);
         }
         if ($user->can(Permission::EmployeeEmergencyContactsUpdate->value)) {
-            $employee->makeVisible(['emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code']);
+            $employee->makeVisible(['emergency_contact_details', 'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code', 'emergency_contact_relation']);
         }
         if ($user->canAny([Permission::EmployeeBankingView->value, Permission::EmployeeBankingUpdate->value])) {
-            $employee->makeVisible(['account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id', 'pan', 'gst', 'uan_number', 'esic_number']);
+            $employee->makeVisible(['bank_details', 'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id', 'pan', 'gst', 'uan_number', 'esic_number']);
         }
         if ($user->can(Permission::EmployeeSalaryDetailsUpdate->value)) {
             $employee->makeVisible(['basic_salary', 'ctc', 'buyout_amount']);
         }
-        if ($employee->doc_link_expiry_date && $user->can(Permission::EmployeeOnboardingInvitationSend->value)) {
-            $employee->append('document_upload_url');
+        if ($user->can(Permission::EmployeeOnboardingInvitationSend->value)) {
+            $employee->makeVisible('document_details');
+            if ($employee->doc_link_expiry_date) {
+                $employee->append('document_upload_url');
+            }
         }
 
-        return $employee->toArray();
+        $result = $employee->toArray();
+        $payroll = [];
+        if ($user->canAny([Permission::EmployeeBankingView->value, Permission::EmployeeBankingUpdate->value])) {
+            $payroll += ['uan_number' => $employee->uan_number, 'esic_number' => $employee->esic_number];
+        }
+        if ($user->can(Permission::EmployeeSalaryDetailsUpdate->value)) {
+            $result['ctc'] = $employee->ctc === null ? null : (float) $employee->ctc;
+            $payroll['ctc'] = $result['ctc'];
+            $result['basic_salary'] = $employee->basic_salary;
+        }
+        if ($payroll !== []) {
+            $result['payroll_details'] = $payroll;
+        }
+        if ($user->can(Permission::EmployeePersonalDetailsUpdate->value)) {
+            $result['age'] = $employee->age;
+        }
+
+        return $result;
     }
 }

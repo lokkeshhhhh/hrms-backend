@@ -18,7 +18,7 @@ class AssetTypeService
     {
         if (auth()->user()->hasPermissionTo('asset_type_read')) {
             $assetTypes = AssetType::orderBy('category_id', 'asc')->get();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
 
             return compact('assetTypes', 'employees');
         } else {

@@ -26,8 +26,8 @@ class ExpireDocumentLinks extends Command
      */
     public function handle()
     {
-        Employee::where('is_doc_link_expired', false)
-            ->where('doc_link_expiry_date', '<', today()->toDateString())
-            ->update(['is_doc_link_expired' => true]);
+        Employee::where('document_details->is_doc_link_expired', false)
+            ->where('document_details->doc_link_expiry_date', '<', today()->toDateString())
+            ->update(['document_details->is_doc_link_expired' => true]);
     }
 }

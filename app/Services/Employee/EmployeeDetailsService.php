@@ -23,24 +23,24 @@ final class EmployeeDetailsService
     {
         DB::transaction(function () use ($employee, $data) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            $employee->update($data + ['mname' => null, 'sec_country_code' => null, 'sec_phone_number' => null, 'age' => null]);
+            $employee->update($data + ['mname' => null, 'sec_country_code' => null, 'sec_phone_number' => null]);
             $employee->user?->update(['name' => $employee->fullName]);
         });
     }
 
     public function updateEmergencyDetails(Employee $employee, array $data): void
     {
-        $employee->update($data);
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data));
     }
 
     public function updateAddressDetails(Employee $employee, array $data): void
     {
-        $employee->update($data);
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data + ['address_line_two' => null, 'address_line_three' => null]));
     }
 
     public function updateWorkDetails(Employee $employee, array $data): void
     {
-        $employee->update($data + ['sub_manager_id' => null, 'people_manager' => null]);
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data + ['sub_manager_id' => null, 'people_manager' => null]));
     }
 
     public function updateAdditionalWorkDetails(Employee $employee, array $data, User $actor): void
@@ -52,7 +52,7 @@ final class EmployeeDetailsService
             $primary = Headquarter::query()->lockForUpdate()->findOrFail($data['pri_headquarter_id']);
             $remote = (bool) ($data['is_wfh'] ?? false);
             if (! $remote && ($employee->is_wfh || $primary->id !== $employee->pri_hq_id)) {
-                $occupied = $primary->priEmployee()->where('is_wfh', 0)->where('status', EmployeeStatus::Active->value)->count();
+                $occupied = $primary->priEmployee()->where('is_wfh', 0)->working()->count();
                 if ($occupied >= $primary->capacity) {
                     throw ValidationException::withMessages(['headquarters' => 'Selected primary headquarter is already full.']);
                 }
@@ -70,11 +70,21 @@ final class EmployeeDetailsService
             }
 
             $previousRoleId = $employee->role_id;
+            $status = $employee->status;
+            $appointment = $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period']);
+            if ($status->exitType() === null) {
+                if ($data['is_hidden'] ?? false) {
+                    $status = EmployeeStatus::Hidden;
+                } elseif (in_array($status, [EmployeeStatus::Active, EmployeeStatus::Probation], true)
+                    || ($status === EmployeeStatus::Hidden && array_key_exists('is_hidden', $data))) {
+                    $status = ! $employee->user_id && $status === EmployeeStatus::Hidden ? EmployeeStatus::Onboarding
+                        : ($data['probation_period'] > 0 && $appointment > today()->toDateString() ? EmployeeStatus::Probation : EmployeeStatus::Active);
+                }
+            }
             $employee->update(Arr::only($data, ['joining_date', 'probation_period', 'role_id']) + $identity + [
                 'is_probation' => $data['probation_period'] > 0,
-                'appointment_date' => $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period']),
-                'duration' => $data['duration'] ?? null,
-                'is_hidden' => $data['is_hidden'] ?? false,
+                'appointment_date' => $appointment,
+                'status' => $status,
                 'is_wfh' => $remote,
                 'pri_hq_id' => $primary->id,
                 'sec_hq_id' => $data['sec_headquarter_id'] ?? null,
@@ -91,13 +101,13 @@ final class EmployeeDetailsService
 
     public function updateBankDetails(Employee $employee, array $data): void
     {
-        $employee->update($data + array_fill_keys(['account_number', 'upi_id', 'ifsc_code', 'bank_name', 'branch_name', 'uan_number', 'esic_number'], null));
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data + array_fill_keys(['account_number', 'upi_id', 'ifsc_code', 'bank_name', 'branch_name'], null)));
     }
 
     public function updateSalaryDetails(Employee $employee, array $data): void
     {
-        $ctc = $data['ctc'] ?? null;
-        $employee->update(['ctc' => $ctc, 'basic_salary' => $ctc ? $ctc / 12 : null]);
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)
+            ->update(['ctc' => $data['ctc'] ?? null]));
     }
 
     public function convertToEmployee(int $id, User $actor): void

@@ -2,6 +2,7 @@
 
 namespace App\Services\Recruitment;
 
+use App\Enums\Employee\EmployeeStatus;
 use App\Http\Requests\HrResponseRequest;
 use App\Models\Dropdown;
 use App\Models\HrResponse;
@@ -15,7 +16,7 @@ class HrResponseService
     {
         $users = User::where('name', '!=', 'developer')->where('status', 1)->where(function ($query) {
             $query->whereDoesntHave('employee', function ($query) {
-                $query->where('status', 0)->orWhere('is_hidden', 1)->orWhere('is_suspended', 1)->orWhere(function ($query) {
+                $query->whereNotIn('status', EmployeeStatus::working())->orWhere(function ($query) {
                     $query->whereNotNull('resignation_date')->orWhereNotNull('deboarding_date');
                 });
             });

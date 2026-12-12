@@ -59,9 +59,10 @@ class User extends Authenticatable
             return false;
         }
 
-        $employee = $this->employee()->first(['id', 'user_id', 'is_suspended', 'is_hidden', 'status']);
+        $employee = $this->employee()->first(['id', 'user_id', 'status', 'deboarding_date']);
 
-        return $employee === null || (! $employee->is_suspended && ! $employee->is_hidden && $employee->status !== EmployeeStatus::Inactive);
+        return $employee === null || (in_array($employee->status, EmployeeStatus::working(), true)
+            && (! $employee->deboarding_date || $employee->deboarding_date >= today()->toDateString()));
     }
 
     // * Relations

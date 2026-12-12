@@ -38,7 +38,7 @@ class ScheduledInterviewService
         $data['skill_levels'] = SkillResponse::$skillLevels;
         $data['interview_types'] = interviewTypes();
         if (is_null($employeeId)) {
-            $data['employees'] = Employee::where('status', 1)->where('is_hidden', 0)->where('is_suspended', 0)->where(function ($query) {
+            $data['employees'] = Employee::working()->where(function ($query) {
                 $query->whereNull('resignation_date')->whereNull('deboarding_date');
             })->oldest('fname')->select('id', 'fname', 'mname', 'lname')->get();
             $allInterviews = ScheduledInterview::with(['employee:id,fname,mname,lname', 'response:id,name,phone,applied_for,linked_in_url,resume,portfolio,job_vacancy_id,designation_id' => ['designation:id,name', 'jobVacancy:id,job_id' => ['Job:id,title,designation_id']]])->withExists('interviewResponse')->get();

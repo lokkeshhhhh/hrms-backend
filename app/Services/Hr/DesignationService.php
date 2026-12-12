@@ -6,9 +6,11 @@ use App\Http\Requests\DesignationRequest;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Dropdown;
+use App\Models\Employee;
 use App\Models\SubDepartment;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class DesignationService
 {
@@ -80,6 +82,17 @@ class DesignationService
             if ($designation) {
                 $designation->department_id = $request->department_id;
                 $designation->sub_department_id = $request->sub_department_id;
+
+                if ($designation->isDirty(['department_id', 'sub_department_id'])) {
+                    $assignments = Employee::withTrashed()->where('designation_id', $designation->id);
+                    if ((clone $assignments)->where('department_id', '!=', $designation->department_id)->exists()) {
+                        throw ValidationException::withMessages(['department_id' => 'This designation is assigned to employees in a different department.']);
+                    }
+                    if ($designation->sub_department_id !== null && $assignments->where('sub_department_id', '!=', $designation->sub_department_id)->exists()) {
+                        throw ValidationException::withMessages(['sub_department_id' => 'This designation is assigned to employees in a different sub-department.']);
+                    }
+                }
+
                 $designation->name = $request->name;
                 $designation->level = $request->level;
                 $designation->threshold_high_salary = $request->threshold_high_salary;

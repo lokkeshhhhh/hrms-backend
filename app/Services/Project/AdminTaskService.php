@@ -25,7 +25,7 @@ class AdminTaskService
         if (auth()->user()->hasPermissionTo('task_read')) {
             $totalConsumedTime = [];
             $projects = Project::where('status', 1)->where('is_completed', '0')->orderBy('name', 'asc')->get();
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $start = Carbon::now()->subMonthNoOverflow(3)->format('Y-m-d');
             $end = Carbon::now()->addMonthNoOverflow(1)->format('Y-m-d');
             $tasks = [];
@@ -455,7 +455,7 @@ class AdminTaskService
         $employeeId = $request->employee;
         $totalConsumedTime = [];
         $projects = Project::where('status', 1)->where('is_completed', '0')->orderBy('name', 'asc')->get();
-        $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+        $employees = Employee::working()->orderBy('fname', 'asc')->get();
         $tasks = [];
         if (auth()->user()->hasRole('admin')) {
             $role = 'admin';
@@ -579,7 +579,7 @@ class AdminTaskService
             } else {
                 $taskEmployees = [];
             }
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $types = Dropdown::where('key', 'task_type')->where('status', '1')->get();
             $priorities = Dropdown::where('key', 'task_priority')->where('status', '1')->get();
 
@@ -600,7 +600,7 @@ class AdminTaskService
     {
         $date = Carbon::now()->addDays(7)->format('Y-m-d');
         $employeeTasks = TaskEmployee::whereDate('deadline', '>', $date)->orderBy('deadline', 'asc')->get();
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+        $employees = Employee::working()->get();
         $selectedStatus = 'all';
 
         return compact('employeeTasks', 'employees', 'date', 'selectedStatus');
@@ -639,7 +639,7 @@ class AdminTaskService
             $date = Carbon::now()->addDays(7)->format('Y-m-d');
             $employeeTasks = TaskEmployee::whereDate('deadline', '>', $date)->orderBy('deadline', 'asc')->get();
         }
-        $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+        $employees = Employee::working()->get();
         $projects = Project::where('status', 1)->where('is_completed', '0')->orderBy('name', 'asc')->get();
 
         return compact('employeeTasks', 'employees', 'date', 'selectedEmployee', 'selectedStatus');

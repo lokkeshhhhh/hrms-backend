@@ -63,7 +63,7 @@ class ProjectService
             for ($i = 0; $i < 5; $i++) {
                 $years[] = Carbon::now()->subYear($i)->format('Y');
             }
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderby('fname', 'asc')->get();
+            $employees = Employee::working()->orderby('fname', 'asc')->get();
             $types = ExpenseType::where('category_id', config('variable.project_expense_category_id'))->orderBy('name', 'asc')->get();
             $todayDate = Carbon::now()->format('Y-m-d');
             $vendors = Supplier::where('type', '2')->where('status', '1')->orderBy('name', 'asc')->get();
@@ -82,7 +82,7 @@ class ProjectService
     public function create()
     {
         if (auth()->user()->hasPermissionTo('project_create')) {
-            $employees = Employee::where('status', '1')->where('is_hidden', '0')->get();
+            $employees = Employee::working()->get();
             $companies = Company::where('status', 1)->orderBy('company_name', 'desc')->get();
             $reviewDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -201,7 +201,7 @@ class ProjectService
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('project_update')) {
-            $employees = Employee::where('status', 1)->orderBy('fname', 'asc')->get();
+            $employees = Employee::working()->orderBy('fname', 'asc')->get();
             $project = Project::where('id', $id)->first();
             $companies = Company::where('status', 1)->orderBy('company_name', 'desc')->get();
             $projectEmployees = ProjectEmployee::where('project_id', $project->id)->get();
@@ -771,7 +771,7 @@ class ProjectService
             for ($i = 0; $i < 5; $i++) {
                 $years[] = Carbon::now()->subYear($i)->format('Y');
             }
-            $employees = Employee::where('status', 1)->where('is_hidden', '0')->orderby('fname', 'asc')->get();
+            $employees = Employee::working()->orderby('fname', 'asc')->get();
             $types = ExpenseType::where('category_id', config('variable.project_expense_category_id'))->orderBy('name', 'asc')->get();
             $todayDate = Carbon::now()->format('Y-m-d');
             $vendors = Supplier::where('type', '2')->where('status', '1')->orderBy('name', 'asc')->get();

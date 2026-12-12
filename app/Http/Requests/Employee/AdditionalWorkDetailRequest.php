@@ -3,10 +3,9 @@
 namespace App\Http\Requests\Employee;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class AdditionalWorkDetailRequest extends FormRequest
+class AdditionalWorkDetailRequest extends EmployeeDetailsRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -26,11 +25,11 @@ class AdditionalWorkDetailRequest extends FormRequest
         $rules = [
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('guard_name', 'web')],
             'joining_date' => 'required|date',
+            'is_probation' => $this->probationFlagRules(),
             'probation_period' => 'required|integer|between:0,32767',
             'appointment_date' => 'required|date',
             'pri_headquarter_id' => 'required|integer|exists:headquarters,id',
             'sec_headquarter_id' => 'nullable|integer|different:pri_headquarter_id|exists:headquarters,id',
-            'duration' => 'nullable|max:191',
             'is_wfh' => 'sometimes|boolean',
             'is_hidden' => 'sometimes|boolean',
         ];
@@ -73,6 +72,8 @@ class AdditionalWorkDetailRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        parent::prepareForValidation();
+
         $emailAddress = null;
         if (is_string($this->input('email_address')) && $this->input('email_address') !== '') {
             $emailAddress = strpos($this->email_address, '@') ?
