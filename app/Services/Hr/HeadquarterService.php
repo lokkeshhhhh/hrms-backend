@@ -3,183 +3,98 @@
 namespace App\Services\Hr;
 
 use App\Models\Country;
-use App\Models\Employee;
 use App\Models\Headquarter;
-use App\Models\HeadquarterKeyPerson;
-use App\Support\ApiPayload;
-use Illuminate\Http\Request;
+use App\Support\ApiPagination;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class HeadquarterService
 {
-    public function index()
+    public function index(ApiPagination $page): LengthAwarePaginator
     {
-        $headquarters = Headquarter::withCount(['priEmployee as priEmployees' => function ($query) {
-            $query->where('is_wfh', 0)->working();
-        }, 'priEmployee as wfhEmployees' => function ($query) {
-            $query->where('is_wfh', 1)->working();
-        }])->get();
-
-        return compact('headquarters');
+        return Headquarter::withOccupancy()->forListing()->paginate($page->perPage, page: $page->page);
     }
 
-    public function create()
+    public function create(): array
     {
-        $countryPhoneCodes = Country::whereNotNull('phonecode')->distinct()->pluck('phonecode')->sort();
-
-        return compact('countryPhoneCodes');
+        return ['countryPhoneCodes' => Country::whereNotNull('phonecode')->distinct()->orderBy('phonecode')->pluck('phonecode')];
     }
 
-    public function store(Request $request)
+    public function store(array $data): Headquarter
     {
-        $request->validate(['name' => 'required|max:191', 'capacity' => 'required|numeric', 'ipv4' => 'nullable|ipv4', 'address_line_1' => 'required|max:191', 'pin_code' => 'required|numeric', 'hq_area' => 'required', 'city' => 'required', 'state' => 'required', 'country' => 'required', 'names.*' => 'nullable|string|max:191', 'phones.*' => 'nullable|numeric|min_digits:9|max_digits:12', 'emails.*' => 'nullable|email', 'designations.*' => 'nullable|string|max:191']);
-        try {
-            DB::beginTransaction();
-            $headquarter = new Headquarter;
-            $headquarter->name = $request->name;
-            $headquarter->capacity = $request->capacity;
-            $headquarter->ipv4 = $request->ipv4;
-            $headquarter->address_line_1 = $request->address_line_1;
-            $headquarter->address_line_2 = $request->address_line_2;
-            $headquarter->pin = $request->pin_code;
-            $headquarter->area = $request->hq_area;
-            $headquarter->city = $request->city;
-            $headquarter->state = $request->state;
-            $headquarter->country = $request->country;
-            $headquarter->latitude = $request->latitude;
-            $headquarter->longitude = $request->longitude;
-            if (empty($request->names[0]) || empty($request->emails[0]) || empty($request->country_codes[0]) || empty($request->phones[0]) || empty($request->designations[0])) {
-                throw new \Exception('Enter key person 1 properly.');
-            }
-            if ($headquarter->save()) {
-                for ($i = 0; $i < count($request->names); $i++) {
-                    if (! ($request->names[$i] && $request->emails[$i] && $request->country_codes[$i] && $request->phones[$i] && $request->designations[$i])) {
-                        continue;
-                    }
-                    $newHqPerson = new HeadquarterKeyPerson;
-                    $newHqPerson->hq_id = $headquarter->id;
-                    $newHqPerson->name = $request->names[$i];
-                    $newHqPerson->email = $request->emails[$i];
-                    $newHqPerson->country_code = $request->country_codes[$i];
-                    $newHqPerson->phone = $request->phones[$i];
-                    $newHqPerson->designation = $request->designations[$i];
-                    $newHqPerson->save();
-                }
-                DB::commit();
+        return DB::transaction(function () use ($data) {
+            $headquarter = Headquarter::create($this->attributes($data));
+            $this->saveKeyPeople($headquarter, $data);
 
-                return ApiPayload::result('success', 'Success.');
-            }
-        } catch (\Throwable $th) {
-            DB::rollBack();
+            return $headquarter;
+        });
+    }
 
-            return ApiPayload::exception($th);
+    public function edit(Headquarter $headquarter): array
+    {
+        $keyPeople = $headquarter->keyEmployee()->orderBy('id')->limit(3)->get();
+        $keyPersonArray = array_pad($keyPeople->all(), 3, null);
+        [$keyPerson1, $keyPerson2, $keyPerson3] = $keyPersonArray;
+
+        return $this->create() + compact('headquarter', 'keyPersonArray', 'keyPerson1', 'keyPerson2', 'keyPerson3');
+    }
+
+    public function update(Headquarter $headquarter, array $data): Headquarter
+    {
+        return DB::transaction(function () use ($headquarter, $data) {
+            $headquarter = Headquarter::withOccupancy()->lockForUpdate()->findOrFail($headquarter->id);
+            if ($headquarter->priEmployees > $data['capacity']) {
+                throw ValidationException::withMessages(['capacity' => 'The capacity cannot be lower than the number of on-site primary employees.']);
+            }
+
+            $headquarter->update($this->attributes($data));
+            $this->saveKeyPeople($headquarter, $data);
+
+            return $headquarter;
+        });
+    }
+
+    public function fetchFilledEmployees(Headquarter $headquarter, ApiPagination $page): LengthAwarePaginator
+    {
+        return $headquarter->priEmployee()->working()->with('designation:id,name')
+            ->selectEmployeeFields(['id', 'fname', 'lname', 'email_address', 'employee_id', 'pri_country_code', 'pri_phone_number', 'is_wfh', 'sec_hq_id', 'designation_id'])
+            ->orderBy('fname')->orderBy('id')->paginate($page->perPage, page: $page->page);
+    }
+
+    private function attributes(array $data): array
+    {
+        return Arr::only($data, ['name', 'capacity', 'address_line_1', 'city', 'state', 'country']) + [
+            'ipv4' => $data['ipv4'] ?? null,
+            'address_line_2' => $data['address_line_2'] ?? null,
+            'pin' => $data['pin_code'],
+            'area' => $data['hq_area'],
+            'latitude' => $data['latitude'] ?? null,
+            'longitude' => $data['longitude'] ?? null,
+        ];
+    }
+
+    private function saveKeyPeople(Headquarter $headquarter, array $data): void
+    {
+        foreach ($data['names'] as $index => $name) {
+            $person = [
+                'name' => $name,
+                'email' => $data['emails'][$index] ?? null,
+                'country_code' => $data['country_codes'][$index] ?? null,
+                'phone' => $data['phones'][$index] ?? null,
+                'designation' => $data['designations'][$index] ?? null,
+            ];
+            if (in_array(null, $person, true)) {
+                continue;
+            }
+
+            $id = $data['keyperson_ids'][$index] ?? null;
+            if ($id === null) {
+                $headquarter->keyEmployee()->create($person);
+            } else {
+                $headquarter->keyEmployee()->findOrFail($id)->update($person);
+            }
         }
-    }
-
-    public function edit($id)
-    {
-        $countryPhoneCodes = Country::whereNotNull('phonecode')->distinct()->pluck('phonecode')->sort();
-        $headquarter = Headquarter::where('id', $id)->first();
-        $keyPersons = HeadquarterKeyPerson::where('hq_id', $headquarter->id)->get();
-        if (count($keyPersons) === 3) {
-            $keyPerson1 = $keyPersons[0];
-            $keyPerson2 = $keyPersons[1];
-            $keyPerson3 = $keyPersons[2];
-        } elseif (count($keyPersons) === 2) {
-            $keyPerson1 = $keyPersons[0];
-            $keyPerson2 = $keyPersons[1];
-            $keyPerson3 = null;
-        } else {
-            $keyPerson1 = $keyPersons[0];
-            $keyPerson2 = null;
-            $keyPerson3 = null;
-        }
-        $keyPersonArray = [$keyPerson1, $keyPerson2, $keyPerson3];
-
-        return compact('countryPhoneCodes', 'headquarter', 'keyPerson1', 'keyPerson2', 'keyPerson3', 'keyPersonArray');
-    }
-
-    public function update(Request $request, $id)
-    {
-        $request->validate(['name' => 'required|max:191', 'capacity' => 'required|numeric', 'ipv4' => 'nullable|ipv4', 'address_line_1' => 'required|max:191', 'pin_code' => 'required|numeric', 'hq_area' => 'required', 'city' => 'required', 'state' => 'required', 'country' => 'required', 'names.*' => 'nullable|string|max:191', 'phones.*' => 'nullable|numeric|min_digits:9|max_digits:12', 'emails.*' => 'nullable|email', 'designations.*' => 'nullable|string|max:191']);
-        try {
-            DB::beginTransaction();
-            $headquarter = Headquarter::where('id', $id)->withCount(['priEmployee as priEmployees' => function ($query) {
-                $query->where('is_wfh', 0)->working();
-            }])->first();
-            if ($headquarter->priEmployees > $request->capacity) {
-                throw new \Exception('The capacity cannot be less than the current number of primary employees ('.$headquarter->priEmployees.').');
-            }
-            $headquarter->name = $request->name;
-            $headquarter->capacity = $request->capacity;
-            $headquarter->ipv4 = $request->ipv4;
-            $headquarter->address_line_1 = $request->address_line_1;
-            $headquarter->address_line_2 = $request->address_line_2;
-            $headquarter->pin = $request->pin_code;
-            $headquarter->area = $request->hq_area;
-            $headquarter->city = $request->city;
-            $headquarter->state = $request->state;
-            $headquarter->country = $request->country;
-            $headquarter->latitude = $request->latitude;
-            $headquarter->longitude = $request->longitude;
-            $headquarter->update();
-            if (empty($request->names[0]) || empty($request->emails[0]) || empty($request->country_codes[0]) || empty($request->phones[0]) || empty($request->designations[0])) {
-                throw new \Exception('Enter key person 1 properly.');
-            }
-            for ($i = 0; $i < count($request->names); $i++) {
-                if (! ($request->names[$i] && $request->emails[$i] && $request->country_codes[$i] && $request->phones[$i] && $request->designations[$i])) {
-                    continue;
-                }
-                $existingHqPerson = HeadquarterKeyPerson::where('id', $request->keyperson_ids[$i])->first();
-                if ($existingHqPerson) {
-                    $existingHqPerson->hq_id = $headquarter->id;
-                    $existingHqPerson->name = $request->names[$i];
-                    $existingHqPerson->email = $request->emails[$i];
-                    $existingHqPerson->country_code = $request->country_codes[$i];
-                    $existingHqPerson->phone = $request->phones[$i];
-                    $existingHqPerson->designation = $request->designations[$i];
-                    $existingHqPerson->update();
-                } else {
-                    $newHqPerson = new HeadquarterKeyPerson;
-                    $newHqPerson->hq_id = $headquarter->id;
-                    $newHqPerson->name = $request->names[$i];
-                    $newHqPerson->email = $request->emails[$i];
-                    $newHqPerson->country_code = $request->country_codes[$i];
-                    $newHqPerson->phone = $request->phones[$i];
-                    $newHqPerson->designation = $request->designations[$i];
-                    $newHqPerson->save();
-                }
-            }
-            DB::commit();
-
-            return ApiPayload::result('success', 'Success.');
-        } catch (\Throwable $th) {
-            DB::rollBack();
-
-            return ApiPayload::exception($th);
-        }
-    }
-
-    public function destroy(Request $request)
-    {
-        try {
-            DB::transaction(function () use ($request) {
-                $headquarter = Headquarter::query()->lockForUpdate()->findOrFail($request->delete_hq_id);
-                HeadquarterKeyPerson::where('hq_id', $headquarter->id)->delete();
-                $headquarter->delete();
-            });
-
-            return ApiPayload::result('success', 'Success.');
-        } catch (\Throwable $th) {
-            return ApiPayload::result('error', 'An error occurred while delating the HQ. Please try again.');
-        }
-    }
-
-    public function fetchFilledEmployees(Request $request)
-    {
-        $employees = Employee::working()->where('pri_hq_id', $request->hqId)->with('designation:id,name')->selectEmployeeFields(['id', 'fname', 'lname', 'email_address', 'employee_id', 'pri_country_code', 'pri_phone_number', 'is_wfh', 'sec_hq_id', 'designation_id'])->oldest('fname')->get();
-        $headquarter = Headquarter::where('id', $request->hqId)->value('name');
-
-        return response()->json(['employees' => $employees, 'headquarter' => $headquarter]);
     }
 }

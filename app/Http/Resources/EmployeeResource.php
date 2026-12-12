@@ -32,7 +32,7 @@ final class EmployeeResource extends JsonResource
             }
         }
 
-        $result = $employee->toArray();
+        $result = $employee->append('status_label')->toArray();
         $payroll = [];
         if ($user->canAny([Permission::EmployeeBankingView->value, Permission::EmployeeBankingUpdate->value])) {
             $payroll += ['uan_number' => $employee->uan_number, 'esic_number' => $employee->esic_number];

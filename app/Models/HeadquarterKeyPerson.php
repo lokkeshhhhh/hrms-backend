@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HeadquarterKeyPerson extends Model
 {
@@ -20,7 +22,14 @@ class HeadquarterKeyPerson extends Model
         'designation',
     ];
 
-    public function headquarter()
+    protected $casts = ['country_code' => 'integer', 'phone' => 'string'];
+
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (string $value) => strtolower(trim($value)));
+    }
+
+    public function headquarter(): BelongsTo
     {
         return $this->belongsTo(Headquarter::class, 'hq_id', 'id');
     }

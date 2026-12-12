@@ -223,6 +223,11 @@ class Employee extends Model
         return $result;
     }
 
+    protected function statusLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->status?->label());
+    }
+
     protected function formattedAddress(): Attribute
     {
         return Attribute::make(get: fn () => implode(', ', array_filter([

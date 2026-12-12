@@ -52,7 +52,7 @@ final class EmployeeDetailsService
             $primary = Headquarter::query()->lockForUpdate()->findOrFail($data['pri_headquarter_id']);
             $remote = (bool) ($data['is_wfh'] ?? false);
             if (! $remote && ($employee->is_wfh || $primary->id !== $employee->pri_hq_id)) {
-                $occupied = $primary->priEmployee()->where('is_wfh', 0)->working()->count();
+                $occupied = $primary->primaryOnSiteEmployees()->count();
                 if ($occupied >= $primary->capacity) {
                     throw ValidationException::withMessages(['headquarters' => 'Selected primary headquarter is already full.']);
                 }

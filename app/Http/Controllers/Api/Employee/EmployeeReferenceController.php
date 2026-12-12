@@ -9,6 +9,8 @@ use App\Http\Requests\Employee\Reference\EmployeeReferencesRequest;
 use App\Http\Requests\Employee\Reference\VerifyReferenceRequest;
 use App\Models\Employee;
 use App\Services\Employee\ReferenceService;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
 
 final class EmployeeReferenceController extends ApiController
 {
@@ -16,20 +18,22 @@ final class EmployeeReferenceController extends ApiController
 
     public function references(EmployeeReferencesRequest $request)
     {
-        return response()->json(['references' => $this->service->forEmployee(Employee::findOrFail($request->validated('employee_id')))]);
+        $employee = Employee::findOrFail($request->validated('employee_id'));
+
+        return ApiPayload::paginated($this->service->list($employee, ApiPagination::fromRequest($request)));
     }
 
     public function updateReferenceVerification(VerifyReferenceRequest $request)
     {
         $this->service->verify($request->validated('id'), ReferenceStatus::from($request->validated('status')));
 
-        return response()->json(['message' => 'Reference verification status updated successfully.']);
+        return ApiPayload::send(message: 'Reference verification status updated successfully.');
     }
 
     public function hrReferenceAdd(AddReferenceRequest $request, Employee $employee)
     {
         $this->service->add($employee, $request->validated());
 
-        return response()->json(['message' => 'Reference added successfully.']);
+        return ApiPayload::send(message: 'Reference added successfully.');
     }
 }

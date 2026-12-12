@@ -11,11 +11,13 @@ use App\Models\EmployeeDocument;
 use App\Models\EmployeeDocumentRequest;
 use App\Models\EmployeeDocumentType;
 use App\Models\User;
+use App\Support\ApiPagination;
 use App\Support\PrivateMedia;
 use App\Traits\Encrypt;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -29,9 +31,17 @@ final class DocumentService
 
     public function __construct(private readonly ReferenceService $references) {}
 
-    public function documentTypes(): Collection
+    public function documentTypes(ApiPagination $page, ?int $employeeId = null): LengthAwarePaginator
     {
-        return EmployeeDocumentType::orderBy('sort_order')->orderBy('name')->get();
+        $types = EmployeeDocumentType::query();
+        if ($employeeId !== null) {
+            $employee = Employee::findOrFail($employeeId);
+            $types->active()->whereNotIn('id', $employee->documentRequests()
+                ->where('employee_document_type_id', '!=', config('variable.other_employee_document_type_id'))
+                ->select('employee_document_type_id'));
+        }
+
+        return $types->forListing()->paginate($page->perPage, page: $page->page);
     }
 
     public function createType(array $data): EmployeeDocumentType
@@ -246,19 +256,20 @@ final class DocumentService
         return $download;
     }
 
-    public function remarks(int $id): array
+    public function remarks(int $id, ApiPagination $page): LengthAwarePaginator
     {
         $request = $this->findRequest($id);
         $entries = $this->remarkEntries($request, $request->id);
-        foreach ($request->submissions()->get(['id', 'remarks']) as $submission) {
+        foreach ($request->submissions()->select(['id', 'remarks'])->lazyById() as $submission) {
             $entries = array_merge($entries, $this->remarkEntries($submission, $request->id));
         }
-        $actors = User::whereKey(array_filter(array_column($entries, 'action_by')))->get(['id', 'name'])->keyBy('id');
+        $remarks = $page->slice(collect($entries)->sortByDesc('created_at')->values()->all());
+        $actors = User::whereKey(array_values(array_filter(array_column($remarks->items(), 'action_by'))))->get(['id', 'name'])->keyBy('id');
 
-        return collect($entries)->sortByDesc('created_at')->values()->map(fn ($entry) => $entry + [
+        return $remarks->through(fn ($entry) => $entry + [
             'employee_document_id' => $request->id,
             'action_by_user' => $actors->get($entry['action_by'] ?? null),
-        ])->all();
+        ]);
     }
 
     private function remarkEntries(EmployeeDocumentRequest|EmployeeDocument $record, int $requestId): array
@@ -276,41 +287,56 @@ final class DocumentService
         return $entries;
     }
 
-    public function uploadedDocuments(?int $selectedEmployeeID, bool $canDownload): array
+    public function uploadedDocuments(?int $employeeId, bool $canDownload, ApiPagination $page): LengthAwarePaginator
     {
-        $employees = Employee::select(['id', 'fname', 'mname', 'lname'])->get();
-        $singleEmployee = $selectedEmployeeID !== null;
-        $requests = EmployeeDocumentRequest::whereHas('employee')
-            ->when($singleEmployee, fn ($query) => $query->where('employee_id', $selectedEmployeeID))
-            ->with(['employee:id,fname,mname,lname', 'documentType', 'submissions' => fn ($query) => $query->latest('id')])
-            ->orderBy('employee_id')->orderBy('id')->get();
-        $employeeDocuments = $requests->map(function (EmployeeDocumentRequest $request) use ($canDownload) {
-            $latest = $request->submissions->first();
-            if ($request->documentType->is_sensitive && ! $canDownload) {
-                $request->submissions->each->makeHidden(['document_number', 'issuing_authority']);
+        return EmployeeDocumentRequest::whereHas('employee')
+            ->when($employeeId !== null, fn ($query) => $query->where('employee_id', $employeeId))
+            ->with(['employee:id,fname,mname,lname', 'documentType', 'latestSubmission'])
+            ->withCount('submissions')->orderBy('employee_id')->orderBy('id')
+            ->paginate($page->perPage, page: $page->page)
+            ->through(function (EmployeeDocumentRequest $request) use ($canDownload) {
+                $latest = $request->latestSubmission;
+                if ($latest) {
+                    $this->limitSubmissionFields($latest, $request, $canDownload);
+                }
+
+                return $request->only([
+                    'id', 'employee_id', 'employee_document_type_id', 'document_field', 'requested_by',
+                    'created_at', 'updated_at', 'submissions_count',
+                ]) + [
+                    'due_date' => $request->due_date?->toDateString(),
+                    'status' => $request->status->value,
+                    'status_label' => $request->status_label,
+                    'document_status' => $request->status->legacyStatus(),
+                    'document' => $latest ? basename($latest->file_path) : null,
+                    'document_url' => $canDownload ? $latest?->document_url : null,
+                    'is_physically_received' => (int) ($latest?->physically_received_at !== null),
+                    'document_type' => $request->documentType,
+                    'employee' => $request->employee,
+                    'submission_id' => $latest?->id,
+                    'latest_submission' => $latest,
+                ];
+            });
+    }
+
+    public function submissions(int $requestId, bool $canDownload, ApiPagination $page): LengthAwarePaginator
+    {
+        $request = EmployeeDocumentRequest::whereHas('employee')->with('documentType')->findOrFail($requestId);
+
+        return $request->submissions()->latest('id')->paginate($page->perPage, page: $page->page)
+            ->through(fn (EmployeeDocument $document) => $this->limitSubmissionFields($document, $request, $canDownload));
+    }
+
+    private function limitSubmissionFields(EmployeeDocument $document, EmployeeDocumentRequest $request, bool $canDownload): EmployeeDocument
+    {
+        if (! $canDownload) {
+            $document->makeHidden(['document_url']);
+            if ($request->documentType->is_sensitive) {
+                $document->makeHidden(['document_number', 'issuing_authority']);
             }
+        }
 
-            return $request->only([
-                'id', 'employee_id', 'employee_document_type_id', 'document_field', 'requested_by',
-                'created_at', 'updated_at',
-            ]) + [
-                'due_date' => $request->due_date?->toDateString(),
-                'status' => $request->status->value,
-                'document_status' => $request->status->legacyStatus(),
-                'document' => $latest ? basename($latest->file_path) : null,
-                'document_url' => $latest?->document_url,
-                'is_physically_received' => (int) ($latest?->physically_received_at !== null),
-                'document_type' => $request->documentType,
-                'employee' => $request->employee,
-                'submission_id' => $latest?->id,
-                'latest_submission' => $latest,
-                'submissions' => $request->submissions,
-            ];
-        });
-        $usedTypeIds = $requests->where('employee_document_type_id', '!=', config('variable.other_employee_document_type_id'))->pluck('employee_document_type_id');
-        $remainingDocuments = EmployeeDocumentType::active()->whereNotIn('id', $usedTypeIds)->orderBy('sort_order')->get();
-
-        return compact('employeeDocuments', 'singleEmployee', 'employees', 'selectedEmployeeID', 'remainingDocuments');
+        return $document;
     }
 
     public function verify(int $id, DocumentStatus $status, ?string $remarks, int $actor, ?int $expectedSubmission): void

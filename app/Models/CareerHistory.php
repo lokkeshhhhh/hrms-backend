@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CareerHistory extends Model
 {
@@ -16,9 +17,9 @@ class CareerHistory extends Model
         'effective_date',
         'dropdown_id',
         'ctc',
-        'basic_salary',
+        'monthly_ctc',
         'previous_ctc',
-        'previous_basic_salary',
+        'previous_monthly_ctc',
         'designation_id',
         'previous_designation_id',
         'department_id',
@@ -30,32 +31,41 @@ class CareerHistory extends Model
         'managment_remark',
     ];
 
-    public function employee()
+    protected $casts = [
+        'ctc' => 'decimal:2',
+        'monthly_ctc' => 'decimal:2',
+        'previous_ctc' => 'decimal:2',
+        'previous_monthly_ctc' => 'decimal:2',
+        'career_transition' => 'integer',
+        'has_previous_details' => 'integer',
+    ];
+
+    public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class, 'employee_id', 'id');
     }
 
-    public function department()
+    public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id', 'id');
     }
 
-    public function subDepartment()
+    public function subDepartment(): BelongsTo
     {
         return $this->belongsTo(SubDepartment::class, 'sub_department_id', 'id');
     }
 
-    public function designation()
+    public function designation(): BelongsTo
     {
         return $this->belongsTo(Designation::class, 'designation_id', 'id');
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by', 'id');
     }
 
-    public function dropdown()
+    public function dropdown(): BelongsTo
     {
         return $this->belongsTo(Dropdown::class, 'dropdown_id', 'id');
     }

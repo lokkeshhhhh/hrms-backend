@@ -21,7 +21,7 @@ class EmployeeDocument extends Model
 
     protected $hidden = ['file_path', 'remarks', 'deleted_at'];
 
-    protected $appends = ['document_url'];
+    protected $appends = ['document_url', 'status_label'];
 
     protected $casts = [
         'status' => DocumentStatus::class,
@@ -46,6 +46,11 @@ class EmployeeDocument extends Model
     public function physicalReceiver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'physically_received_by');
+    }
+
+    protected function statusLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->status?->label());
     }
 
     protected function documentUrl(): Attribute

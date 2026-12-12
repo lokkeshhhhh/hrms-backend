@@ -2,6 +2,8 @@
 
 namespace App\Enums\Employee;
 
+use Illuminate\Support\Str;
+
 enum EmployeeDocumentCategory: string
 {
     case IdentityProof = 'identity_proof';
@@ -14,4 +16,13 @@ enum EmployeeDocumentCategory: string
     case ProfessionalCertifications = 'professional_certifications';
     case Personal = 'personal';
     case Other = 'other';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::BankingAndFinancial => 'Banking & Financial',
+            self::LegalAndCompliance => 'Legal & Compliance',
+            default => Str::headline($this->value),
+        };
+    }
 }

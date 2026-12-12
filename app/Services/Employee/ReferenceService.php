@@ -4,7 +4,9 @@ namespace App\Services\Employee;
 
 use App\Enums\Employee\ReferenceStatus;
 use App\Models\Employee;
+use App\Support\ApiPagination;
 use Carbon\Carbon;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 final class ReferenceService
@@ -13,11 +15,11 @@ final class ReferenceService
 
     private const MAX_JSON_INTEGER = 9_007_199_254_740_991;
 
-    public function forEmployee(Employee $employee): array
+    public function list(Employee $employee, ApiPagination $page): LengthAwarePaginator
     {
         $identity = $employee->only(['id', 'fname', 'mname', 'lname']);
 
-        return array_map(function (array $reference) use ($employee, $identity) {
+        return $page->slice($employee->references)->through(function (array $reference) use ($employee, $identity) {
             foreach (['created_at', 'updated_at'] as $field) {
                 $reference[$field] = isset($reference[$field]) ? Carbon::parse($reference[$field])->toJSON() : null;
             }
@@ -26,7 +28,7 @@ final class ReferenceService
                 'employee_id' => $employee->id,
                 'employee' => $identity + ['full_name' => $employee->full_name],
             ];
-        }, $employee->references);
+        });
     }
 
     public function add(Employee $employee, array $reference): void

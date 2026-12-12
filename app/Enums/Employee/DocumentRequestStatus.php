@@ -2,6 +2,8 @@
 
 namespace App\Enums\Employee;
 
+use Illuminate\Support\Str;
+
 enum DocumentRequestStatus: int
 {
     case Rejected = 0;
@@ -9,6 +11,11 @@ enum DocumentRequestStatus: int
     case PendingVerification = 2;
     case PendingUpload = 3;
     case PendingPhysicalReceipt = 4;
+
+    public function label(): string
+    {
+        return Str::headline($this->name);
+    }
 
     public function legacyStatus(): int
     {

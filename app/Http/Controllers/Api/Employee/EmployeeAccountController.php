@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ApiController;
 use App\Http\Requests\Employee\EmployeeEmailAddressRequest;
 use App\Models\Employee;
 use App\Services\Employee\EmployeeAccountService;
+use App\Support\ApiPayload;
 use Illuminate\Http\Request;
 
 final class EmployeeAccountController extends ApiController
@@ -17,7 +18,7 @@ final class EmployeeAccountController extends ApiController
         $data = $request->validated();
         $email = $this->service->generateUniqueEmailAddress($data['dob'], $data['fname'], $data['lname']);
 
-        return response()->json(['generatedEmailAddress' => $email]);
+        return ApiPayload::send(['generatedEmailAddress' => $email]);
     }
 
     public function toggleStatus(Request $request, Employee $employee)

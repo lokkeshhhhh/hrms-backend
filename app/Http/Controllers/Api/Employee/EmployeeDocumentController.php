@@ -16,36 +16,43 @@ use App\Http\Requests\Employee\EmployeeDocumentTypeRequest;
 use App\Models\EmployeeDocument;
 use App\Models\EmployeeDocumentType;
 use App\Services\Employee\DocumentService;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class EmployeeDocumentController extends ApiController
 {
     public function __construct(private readonly DocumentService $service) {}
 
-    public function documentTypes()
+    public function documentTypes(Request $request)
     {
-        return $this->respond(['employeeDocumentTypes' => $this->service->documentTypes()]);
+        $data = $request->validate(['available_for_employee' => 'sometimes|required|integer|min:1']);
+        $employeeId = $data['available_for_employee'] ?? null;
+        abort_if($employeeId !== null && ! $request->user()->can(Permission::EmployeeDocumentsView->value), 403);
+
+        return ApiPayload::paginated($this->service->documentTypes(ApiPagination::fromRequest($request), $employeeId));
     }
 
     public function storeDocumentType(EmployeeDocumentTypeRequest $request)
     {
         $documentType = $this->service->createType($request->validated());
 
-        return response()->json(['employee_document_type' => $documentType, 'message' => 'Document type added successfully.'], 201);
+        return ApiPayload::send(['employee_document_type' => $documentType], 'Document type added successfully.', 201);
     }
 
     public function updateDocumentType(EmployeeDocumentTypeRequest $request, EmployeeDocumentType $employeeDocumentType)
     {
         $this->service->updateType($employeeDocumentType, $request->validated());
 
-        return response()->json(['message' => 'Record updated successfully.']);
+        return ApiPayload::send(message: 'Record updated successfully.');
     }
 
     public function toggleDocumentTypeStatus(DocumentTypeStatusRequest $request, EmployeeDocumentType $employeeDocumentType)
     {
         $this->service->setTypeStatus($employeeDocumentType, (bool) $request->validated('status'));
 
-        return response()->json(['message' => 'Status updated successfully.']);
+        return ApiPayload::send(message: 'Status updated successfully.');
     }
 
     public function download(EmployeeDocument $employeeDocument): StreamedResponse
@@ -63,19 +70,29 @@ final class EmployeeDocumentController extends ApiController
         $data = $request->validated();
         $this->service->storeDocumentsAndReferences($data['id'], $data);
 
-        return response()->json(['message' => 'Your form submission was successful, the documents have been uploaded.', 'success' => true]);
+        return ApiPayload::send(message: 'Your form submission was successful, the documents have been uploaded.');
     }
 
     public function fetchEmployeeDocumentRemarks(DocumentRecordRequest $request)
     {
-        return response()->json(['data' => $this->service->remarks($request->validated('id'))]);
+        return ApiPayload::paginated($this->service->remarks($request->validated('id'), ApiPagination::fromRequest($request)));
     }
 
     public function uploadedDocuments(UploadedDocumentsRequest $request)
     {
-        return $this->respond($this->service->uploadedDocuments(
+        return ApiPayload::paginated($this->service->uploadedDocuments(
             $request->validated('employee_id'),
             $request->user()->can(Permission::EmployeeDocumentsDownload->value),
+            ApiPagination::fromRequest($request),
+        ));
+    }
+
+    public function submissions(Request $request, int $documentRequest)
+    {
+        return ApiPayload::paginated($this->service->submissions(
+            $documentRequest,
+            $request->user()->can(Permission::EmployeeDocumentsDownload->value),
+            ApiPagination::fromRequest($request),
         ));
     }
 
@@ -97,27 +114,27 @@ final class EmployeeDocumentController extends ApiController
     {
         $this->service->replace($request->validated('id'), $request->validated(), $request->user()->id);
 
-        return response()->json(['message' => 'Document uploaded successfully.']);
+        return ApiPayload::send(message: 'Document uploaded successfully.');
     }
 
     public function hrAdditionalDocumentUpload(AdditionalDocumentRequest $request)
     {
         $this->service->add($request->validated(), $request->user()->id);
 
-        return response()->json(['message' => 'Document uploaded successfully.']);
+        return ApiPayload::send(message: 'Document uploaded successfully.');
     }
 
     public function markDocumentAsReceived(DocumentRecordRequest $request)
     {
         $this->service->markDocumentAsReceived($request->validated('id'), $request->user()->id, $request->integer('submission_id') ?: null);
 
-        return response()->json(['message' => 'Document marked as received successfully.']);
+        return ApiPayload::send(message: 'Document marked as received successfully.');
     }
 
     public function removeDocumentRecord(DocumentRecordRequest $request)
     {
         $this->service->remove($request->validated('id'), $request->user()->id, $request->integer('submission_id') ?: null);
 
-        return response()->json(['message' => 'Record removed successfully.']);
+        return ApiPayload::send(message: 'Record removed successfully.');
     }
 }

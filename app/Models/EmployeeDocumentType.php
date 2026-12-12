@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Employee\EmployeeDocumentCategory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +24,10 @@ class EmployeeDocumentType extends Model
 
     protected $hidden = ['created_at', 'updated_at', 'deleted_at'];
 
+    protected $appends = ['label', 'category_label'];
+
     protected $casts = [
+        'status' => 'integer',
         'category' => EmployeeDocumentCategory::class,
         'is_mandatory' => 'boolean',
         'is_physically_required' => 'boolean',
@@ -37,6 +41,21 @@ class EmployeeDocumentType extends Model
         'is_sensitive' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    protected function label(): Attribute
+    {
+        return Attribute::get(fn () => $this->name);
+    }
+
+    protected function categoryLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->category?->label());
+    }
+
+    public function scopeForListing(Builder $query): void
+    {
+        $query->orderBy('sort_order')->orderBy('name')->orderBy('id');
+    }
 
     public function documentRequests(): HasMany
     {

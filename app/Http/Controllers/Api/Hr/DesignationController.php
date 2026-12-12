@@ -2,47 +2,63 @@
 
 namespace App\Http\Controllers\Api\Hr;
 
+use App\Actions\DeleteOrganizationRecord;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Requests\DesignationRequest;
+use App\Http\Requests\Employee\Organization\OrganizationStatusRequest;
+use App\Models\Designation;
 use App\Services\Hr\DesignationService;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
 use Illuminate\Http\Request;
 
 final class DesignationController extends ApiController
 {
     public function __construct(private readonly DesignationService $service) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        return $this->respond($this->service->index());
+        $data = $request->validate(['department_id' => 'sometimes|required|integer|min:1']);
+
+        return ApiPayload::paginated($this->service->index(ApiPagination::fromRequest($request), $data['department_id'] ?? null));
     }
 
     public function create()
     {
-        return $this->respond($this->service->create());
+        return ApiPayload::send($this->service->create());
     }
 
     public function store(DesignationRequest $request)
     {
-        return $this->respond($this->service->store($request));
+        return ApiPayload::send(['designation' => $this->service->store($request->validated())], 'Designation added successfully.', 201);
     }
 
-    public function edit($id)
+    public function edit(Designation $designation)
     {
-        return $this->respond($this->service->edit($id));
+        return ApiPayload::send(['designation' => $designation] + $this->service->create());
     }
 
-    public function update(DesignationRequest $request, $id)
+    public function update(DesignationRequest $request, Designation $designation)
     {
-        return $this->respond($this->service->update($request, $id));
+        return ApiPayload::send(['designation' => $this->service->update($designation, $request->validated())], 'Designation updated successfully.');
     }
 
-    public function toggleStatus(Request $request)
+    public function toggleStatus(OrganizationStatusRequest $request)
     {
-        return $this->respond($this->service->toggleStatus($request));
+        Designation::findOrFail($request->validated('id'))->update(['status' => (int) $request->boolean('status')]);
+
+        return ApiPayload::send(message: 'Status changed successfully.');
     }
 
-    public function getSubDepartments(Request $request)
+    public function view(Designation $designation)
     {
-        return $this->respond($this->service->getSubDepartments($request));
+        return ApiPayload::send(['designation' => $designation->load(['department:id,name', 'subDepartment:id,name'])]);
+    }
+
+    public function destroy(Designation $designation, DeleteOrganizationRecord $delete)
+    {
+        $delete($designation);
+
+        return ApiPayload::send(message: 'Designation deleted successfully.');
     }
 }

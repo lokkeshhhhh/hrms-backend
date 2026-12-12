@@ -4,21 +4,21 @@ namespace App\Services\Employee;
 
 use App\Enums\Employee\DocumentRequestStatus;
 use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Permission;
 use App\Http\Resources\EmployeeResource;
 use App\Models\Country;
 use App\Models\Department;
 use App\Models\Designation;
-use App\Models\Dropdown;
 use App\Models\Employee;
-use App\Models\EmployeeDocumentType;
 use App\Models\Headquarter;
 use App\Models\Salary;
 use App\Models\SalaryBifurcation;
 use App\Models\SubDepartment;
 use App\Models\User;
+use App\Support\ApiPagination;
 use App\Support\ApiPayload;
-use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
@@ -28,9 +28,9 @@ final class EmployeeService
 {
     public function __construct(private readonly EmployeeIdService $ids, private readonly EmployeePhotoService $photos) {}
 
-    public function index(bool $isArchiveRoute, User $actor)
+    public function index(string $group, ApiPagination $page): LengthAwarePaginator
     {
-        $employees = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($isArchiveRoute,
+        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
             fn ($query) => $query->whereIn('status', EmployeeStatus::archived()),
             fn ($query) => $query->whereNotIn('status', EmployeeStatus::archived()),
         )->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
@@ -41,31 +41,16 @@ final class EmployeeService
             $query->whereIn('status', [DocumentRequestStatus::Fulfilled->value, DocumentRequestStatus::PendingPhysicalReceipt->value]);
         }, 'documentRequests as total_rejected_documents' => function ($query) {
             $query->where('status', DocumentRequestStatus::Rejected->value);
-        }])->with(['department:id,name', 'subDepartment:id,name', 'role:id,name', 'designation:id,name'])->oldest('fname')->get();
-        if ($isArchiveRoute) {
-            $inactiveEmployees = $employees;
-        } else {
-            $activeEmployees = $employees->filter(fn (Employee $employee) => $employee->status !== EmployeeStatus::Onboarding
-                && $employee->exit_type === null)->values();
-            $exitingEmployees = $employees->filter(fn (Employee $employee) => $employee->exit_type !== null)->values();
-            $newEmployees = $employees->where('status', EmployeeStatus::Onboarding)->values();
-            $departments = Department::where('status', 1)->with(['designations' => function ($query) {
-                $query->where('status', 1)->select('id', 'department_id', 'name', 'status');
-            }, 'subDepartments' => function ($query) {
-                $query->where('status', 1);
-            }])->get();
-            $dropdowns = Dropdown::where('key', 'career_update_type')->get();
-            $employeeDocumentOptions = EmployeeDocumentType::active()->get();
-            $newEmployeeRoles = [config('variable.employee_role_id'), config('variable.intern_role_id'), config('variable.contract_employee_role_id')];
-            $employeeRoles = Role::whereIn('id', $newEmployeeRoles)->oldest('name')->get();
-        }
-        $userRole = $actor->roles->first()?->name;
-        $countryPhoneCodes = Country::whereNotNull('phonecode')->distinct()->pluck('phonecode')->sort();
-        if ($isArchiveRoute) {
-            return compact('inactiveEmployees', 'userRole', 'countryPhoneCodes');
-        }
+        }])->with(['department:id,name', 'subDepartment:id,name', 'role:id,name', 'designation:id,name'])->orderBy('fname')->orderBy('id');
+        match ($group) {
+            'onboarding' => $query->where('status', EmployeeStatus::Onboarding),
+            'exiting' => $query->whereIn('status', EmployeeStatus::separating()),
+            'active' => $query->whereNotIn('status', [EmployeeStatus::Onboarding, ...EmployeeStatus::separating()]),
+            default => null,
+        };
 
-        return compact('newEmployees', 'exitingEmployees', 'activeEmployees', 'departments', 'dropdowns', 'userRole', 'countryPhoneCodes', 'employeeDocumentOptions', 'employeeRoles');
+        return $query->paginate($page->perPage, page: $page->page)
+            ->through(fn (Employee $employee) => $employee->append('status_label')->toArray() + ['directory_group' => $employee->status->directoryGroup()]);
     }
 
     public function view(int $id): array
@@ -84,16 +69,14 @@ final class EmployeeService
         }
         $employee->total_salary_bifurcations = $employee->SalaryBifurcations->count();
         // * Managers
-        $managers = User::whereHas('roles', function ($query) {
-            $query->where('name', 'manager');
-        })->withWhereHas('employee', function ($query) {
+        $managers = User::permission(Permission::EmployeeManageReports->value)->withWhereHas('employee', function ($query) {
             $query->working()->select(['id', 'user_id', 'fname', 'mname', 'lname', 'status']);
         })->get()->map(function (User $user) {
             return $user->employee;
         });
         $subManagers = Employee::selectEmployeeFields(['id', 'user_id', 'fname', 'mname', 'lname', 'status', 'is_hidden'])->working()->orderBy('fname', 'asc')->get();
         // * Departments (with Sub Departments & Designations)
-        $departments = Department::where('status', 1)->with(['designations' => function ($query) {
+        $departments = Department::active()->forListing()->with(['designations' => function ($query) {
             $query->where('status', 1)->select('id', 'department_id', 'name', 'status');
         }, 'subDepartments' => function ($query) {
             $query->where('status', 1);
@@ -108,18 +91,17 @@ final class EmployeeService
         if (is_null($employee->employee_id)) {
             $generatedEmployeeId = $this->ids->preview($employee);
         }
-        $headquarters = Headquarter::get();
+        $headquarters = Headquarter::forListing()->get();
 
         $employee = EmployeeResource::make($employee);
 
         return compact('employee', 'departments', 'managers', 'roles', 'subManagers', 'password', 'statuses', 'countryPhoneCodes', 'generatedEmployeeId', 'headquarters');
     }
 
-    public function fetchActiveBifurcation(int $employeeId)
+    public function fetchActiveBifurcation(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        $salaryBifurcations = SalaryBifurcation::where('employee_id', $employeeId)->latest('valid_from')->get();
-
-        return response()->json(['salaryBifurcations' => $salaryBifurcations]);
+        return SalaryBifurcation::where('employee_id', $employeeId)->latest('valid_from')->latest('id')
+            ->paginate($page->perPage, page: $page->page);
     }
 
     public function pincode(string $pin)
@@ -127,7 +109,9 @@ final class EmployeeService
         $pincode = 'https://api.postalpincode.in/pincode/'.$pin;
         $response = Http::withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Content-Type' => 'application/json'])->get($pincode);
 
-        return response()->json($response->body());
+        $response->throw();
+
+        return ApiPayload::send($response->json());
     }
 
     public function updateProfile(User $actor, UploadedFile $file): void
@@ -160,65 +144,31 @@ final class EmployeeService
         return ApiPayload::result('message', 'Employee deleted successfully.');
     }
 
-    public function wfhStatusUpdate(int $userId, bool $remote)
+    public function wfhStatusUpdate(int $userId, bool $remote): void
     {
-        $employee = Employee::where('user_id', $userId)->first();
-        if ($employee) {
-            if (! $remote && $employee->pri_hq_id) {
-                $priHq = Headquarter::where('id', $employee->pri_hq_id)->withCount(['priEmployee as priEmployees' => function ($query) {
-                    $query->where('is_wfh', 0)->working();
-                }])->first();
-                $priHqEmployees = $priHq->priEmployees;
-                if ($priHqEmployees == $priHq->capacity) {
-                    return response()->json(['error' => 'Cannot restrict from WFH as HQ- '.$priHq->name.' is already full with office only employee.']);
-                }
+        DB::transaction(function () use ($userId, $remote): void {
+            $employee = Employee::where('user_id', $userId)->lockForUpdate()->firstOrFail();
+            if (! $remote && $employee->is_wfh && $employee->pri_hq_id !== null) {
+                $headquarter = Headquarter::query()->lockForUpdate()->findOrFail($employee->pri_hq_id);
+                abort_if($headquarter->primaryOnSiteEmployees()->count() >= $headquarter->capacity, 422, 'This headquarters has no available seats for on-site employees.');
             }
-            $employee->is_wfh = $remote;
-            if ($employee->update()) {
-                return response()->json(['success' => 'Status changed successfully.']);
-            } else {
-                return response()->json(['error' => 'An error occurred. Please try again.']);
-            }
-        } else {
-            return response()->json(['error' => 'An error occurred. Please try again.']);
-        }
+
+            $employee->update(['is_wfh' => $remote]);
+        });
     }
 
-    public function fetchSubDepartmentAndDesignation(int $departmentId)
+    public function organizationOptions(int $departmentId, string $resource, bool $includeInactive, ApiPagination $page): LengthAwarePaginator
     {
-        $subDepartments = SubDepartment::where('department_id', $departmentId)->where('status', 1)->get();
-        $designations = Designation::where('department_id', $departmentId)->where('status', 1)->get();
+        $query = $resource === 'designations' ? Designation::query() : SubDepartment::query();
 
-        return response()->json(['sub_department' => $subDepartments, 'designations' => $designations], 200);
+        return $query->where('department_id', $departmentId)
+            ->when(! $includeInactive, fn ($query) => $query->active())
+            ->forListing()->paginate($page->perPage, page: $page->page);
     }
 
-    public function salaries(int $employeeId)
+    public function salaries(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        $salaryRecords = Salary::where('employee_id', $employeeId)->orderBy('created_at', 'desc')->get();
-        if (count($salaryRecords) > 0) {
-            $data = [];
-        } else {
-            $data[0] = '<tr class="nk-tb-item"><td colspan="5" class="text-center p-2">No Records Found</td></tr>';
-        }
-        foreach ($salaryRecords as $key => $salary) {
-            $item = '';
-            if ($salary->status == 1) {
-                $status = '<span class="badge badge-dim badge-success">Paid</span>';
-                $paidDate = Carbon::parse($salary->updated_at)->format('d-m-Y');
-            } else {
-                $status = ' <span class="badge badge-dim badge-danger">Due</span>';
-                $paidDate = 'N/A';
-            }
-            $item = '<tr class="nk-tb-item">
-            <td class="nk-tb-col"> '.($key + 1).'</td>
-            <td class="nk-tb-col">'.Carbon::parse($salary->salary_date)->format('M - Y').'</td>
-            <td class="nk-tb-col">'.$salary->total_salary.'</td>
-            <td class="nk-tb-col">'.$paidDate.'</td>
-            <td class="nk-tb-col"> '.++$status.'</td></tr>';
-            $data[$key] = $item;
-        }
-        $salaries = implode(' ', $data);
-
-        return response(['salaries' => $salaries], 200);
+        return Salary::where('employee_id', $employeeId)->latest('created_at')->latest('id')
+            ->paginate($page->perPage, ['id', 'salary_date', 'total_salary', 'status', 'paid_date'], page: $page->page);
     }
 }

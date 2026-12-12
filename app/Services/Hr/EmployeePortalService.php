@@ -16,10 +16,12 @@ use App\Models\Salary;
 use App\Models\User;
 use App\Services\Employee\EmployeeEmailService;
 use App\Services\Salaries\SalarySlip;
+use App\Support\ApiPagination;
 use App\Support\ApiPayload;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -241,11 +243,10 @@ class EmployeePortalService
         }
     }
 
-    public function activityLog()
+    public function activityLog(int $userId, ApiPagination $page): LengthAwarePaginator
     {
-        $activities = ActivityLog::where('receiver_id', auth()->user()->id)->where('created_at', '>', Carbon::now()->subDays(30))->orderBy('created_at', 'desc')->get();
-
-        return compact('activities');
+        return ActivityLog::where('receiver_id', $userId)->where('created_at', '>', Carbon::now()->subDays(30))
+            ->latest('created_at')->latest('id')->paginate($page->perPage, page: $page->page);
     }
 
     public function assignedAssets()

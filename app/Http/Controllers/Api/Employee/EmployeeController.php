@@ -2,22 +2,28 @@
 
 namespace App\Http\Controllers\Api\Employee;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Requests\Employee\EmployeeDirectoryRequest;
 use App\Http\Requests\Employee\EmployeePincodeRequest;
 use App\Http\Requests\Employee\EmployeeProfilePhotoRequest;
-use App\Http\Requests\Employee\EmployeeRecordRequest;
 use App\Http\Requests\Employee\EmployeeWorkLocationRequest;
+use App\Http\Requests\Employee\OrganizationOptionsRequest;
 use App\Http\Requests\Employee\Reference\EmployeeReferencesRequest;
 use App\Services\Employee\EmployeeService;
-use Illuminate\Http\Request;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
 
 final class EmployeeController extends ApiController
 {
     public function __construct(private readonly EmployeeService $service) {}
 
-    public function index(Request $request)
+    public function index(EmployeeDirectoryRequest $request)
     {
-        return $this->respond($this->service->index($request->routeIs('employee.archived'), $request->user()));
+        $group = $request->validated('group', 'all');
+        abort_if($group === 'archived' && ! $request->user()->can(Permission::EmployeeArchiveView->value), 403);
+
+        return ApiPayload::paginated($this->service->index($group, ApiPagination::fromRequest($request)), ['group' => $group]);
     }
 
     public function view(int $id)
@@ -32,7 +38,7 @@ final class EmployeeController extends ApiController
 
     public function fetchActiveBifurcation(EmployeeReferencesRequest $request)
     {
-        return $this->respond($this->service->fetchActiveBifurcation($request->validated('employee_id')));
+        return ApiPayload::paginated($this->service->fetchActiveBifurcation($request->validated('employee_id'), ApiPagination::fromRequest($request)));
     }
 
     public function pincode(EmployeePincodeRequest $request)
@@ -42,17 +48,32 @@ final class EmployeeController extends ApiController
 
     public function wfhStatusUpdate(EmployeeWorkLocationRequest $request)
     {
-        return $this->respond($this->service->wfhStatusUpdate($request->validated('id'), (bool) $request->validated('status')));
+        $this->service->wfhStatusUpdate($request->validated('id'), (bool) $request->validated('status'));
+
+        return ApiPayload::send(message: 'Work location updated successfully.');
     }
 
-    public function fetchSubDepartmentAndDesignation(EmployeeRecordRequest $request)
+    public function organizationOptions(OrganizationOptionsRequest $request)
     {
-        return $this->respond($this->service->fetchSubDepartmentAndDesignation($request->validated('id')));
+        $actor = $request->user();
+        $resource = $request->validated('resource', 'sub-departments');
+        $includeInactive = $request->boolean('include_inactive');
+        abort_if($includeInactive && ! $actor->can(Permission::EmployeeCareerLookupsView->value), 403);
+        abort_if($resource === 'designations' && ! $actor->canAny([
+            Permission::EmployeeOrganizationView->value, Permission::EmployeeCareerLookupsView->value,
+        ]), 403);
+
+        return ApiPayload::paginated($this->service->organizationOptions(
+            $request->validated('id'),
+            $resource,
+            $includeInactive,
+            ApiPagination::fromRequest($request),
+        ));
     }
 
     public function salaries(EmployeeReferencesRequest $request)
     {
-        return $this->respond($this->service->salaries($request->validated('employee_id')));
+        return ApiPayload::paginated($this->service->salaries($request->validated('employee_id'), ApiPagination::fromRequest($request)));
     }
 
     public function destroyNew(int $id)
@@ -70,6 +91,6 @@ final class EmployeeController extends ApiController
         abort_if($request->validated('id') && (int) $request->validated('id') !== (int) $request->user()->id, 403);
         $this->service->updateProfile($request->user(), $request->validated('image'));
 
-        return response()->json(['success' => true, 'message' => 'Profile picture updated successfully.']);
+        return ApiPayload::send(message: 'Profile picture updated successfully.');
     }
 }

@@ -6,6 +6,7 @@ enum Permission: string
 {
     // Employee
     case EmployeeAccountCreate = 'employee.account.create';
+    case EmployeeAssignEmploymentRole = 'employee.account.assign_employment_role';
     case EmployeeAccountEmailSuggest = 'employee.account.email.suggest';
     case EmployeeAccountSuspensionUpdate = 'employee.account.suspension.update';
     case EmployeeAcknowledgementLetterGenerate = 'employee.letters.acknowledgement.generate';
@@ -25,11 +26,13 @@ enum Permission: string
     case EmployeeCareerRevokeAccess = 'employee.career.revoke_access';
     case EmployeeCareerUpdate = 'employee.career.update';
     case EmployeeCareerView = 'employee.career.view';
+    case EmployeeCareerViewAll = 'employee.career.view_all';
     case EmployeeCertificateGenerate = 'employee.letters.certificate.generate';
     case EmployeeConsentLetterGenerate = 'employee.letters.consent.generate';
     case EmployeeCreate = 'employee.create';
     case EmployeeDelete = 'employee.delete';
     case EmployeeDirectoryAccess = 'employee.directory.access';
+    case EmployeeManageReports = 'employee.reports.manage';
     case EmployeeDocumentConsent = 'employee.letters.document_consent.generate';
     case EmployeeDocumentRemarksView = 'employee.documents.remarks.view';
     case EmployeeDocumentTypesCreate = 'employee.document_types.create';
@@ -325,6 +328,7 @@ enum Permission: string
     case UserForceDelete = 'user_force_delete';
     case UserRead = 'user_read';
     case UserRole = 'user_role';
+    case UsersAssignAnyRole = 'users.role.assign_any';
     case UserUpdate = 'user_update';
     case UsersPermissionCreate = 'users.permission.create';
     case UsersPermissionEdit = 'users.permission.edit';
@@ -675,11 +679,13 @@ enum Permission: string
     case HrDepartmentUpdate = 'hr.department.update';
     case HrDesignationCreate = 'hr.designation.create';
     case HrDesignationEdit = 'hr.designation.edit';
+    case HrDesignationView = 'hr.designation.view';
     case HrDesignationGetSubDepartments = 'hr.designation.get_sub_departments';
     case HrDesignationIndex = 'hr.designation.index';
     case HrDesignationStore = 'hr.designation.store';
     case HrDesignationToggleStatus = 'hr.designation.toggle_status';
     case HrDesignationUpdate = 'hr.designation.update';
+    case HrDesignationDelete = 'hr.designation.delete';
     case HrDropdownCreate = 'hr.dropdown.create';
     case HrDropdownDestroy = 'hr.dropdown.destroy';
     case HrDropdownEdit = 'hr.dropdown.edit';
@@ -706,6 +712,7 @@ enum Permission: string
     case HrHeadquartersEdit = 'hr.headquarters.edit';
     case HrHeadquartersFetchFilledEmployees = 'hr.headquarters.fetch_filled_employees';
     case HrHeadquartersIndex = 'hr.headquarters.index';
+    case HrHeadquartersView = 'hr.headquarters.view';
     case HrHeadquartersStore = 'hr.headquarters.store';
     case HrHeadquartersUpdate = 'hr.headquarters.update';
     case HrKnowledgeBaseCreate = 'hr.knowledge_base.create';
@@ -748,6 +755,7 @@ enum Permission: string
     case HrSubDepartmentStore = 'hr.sub_department.store';
     case HrSubDepartmentToggleStatus = 'hr.sub_department.toggle_status';
     case HrSubDepartmentUpdate = 'hr.sub_department.update';
+    case HrSubDepartmentDelete = 'hr.sub_department.delete';
     case HrSubDepartmentView = 'hr.sub_department.view';
     case HrTicketAddMember = 'hr.ticket.add_member';
     case HrTicketAssign = 'hr.ticket.assign';

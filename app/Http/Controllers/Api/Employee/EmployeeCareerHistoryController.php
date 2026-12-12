@@ -2,29 +2,37 @@
 
 namespace App\Http\Controllers\Api\Employee;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Requests\Employee\Career\CareerChangeRequest;
+use App\Http\Requests\Employee\Career\CareerListRequest;
 use App\Http\Requests\Employee\EmployeeRecordRequest;
 use App\Services\Employee\EmployeeCareerHistoryService;
-use Illuminate\Http\Request;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
 
 final class EmployeeCareerHistoryController extends ApiController
 {
     public function __construct(private readonly EmployeeCareerHistoryService $service) {}
 
-    public function index(Request $request)
+    public function index(CareerListRequest $request)
     {
-        return $this->respond($this->service->index($request->user(), $request->routeIs('employee.view.career')));
+        $actor = $request->user();
+        $canViewAll = $actor->can(Permission::EmployeeCareerViewAll->value);
+        $scope = $request->validated('scope', $canViewAll ? 'all' : 'mine');
+        abort_if($scope === 'all' && ! $canViewAll, 403);
+
+        return ApiPayload::paginated($this->service->index(
+            $actor,
+            $scope === 'mine',
+            $request->validated('employee_id'),
+            ApiPagination::fromRequest($request),
+        ), ['scope' => $scope]);
     }
 
     public function store(CareerChangeRequest $request)
     {
         return $this->respond($this->service->store($request->validated(), $request->user()));
-    }
-
-    public function fetchSubDepartmentAndDesignation(EmployeeRecordRequest $request)
-    {
-        return $this->respond($this->service->fetchSubDepartmentAndDesignation($request->validated('id')));
     }
 
     public function view($id)

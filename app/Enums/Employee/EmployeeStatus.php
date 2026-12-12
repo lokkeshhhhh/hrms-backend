@@ -2,6 +2,8 @@
 
 namespace App\Enums\Employee;
 
+use Illuminate\Support\Str;
+
 enum EmployeeStatus: int
 {
     case Inactive = 0;
@@ -27,6 +29,26 @@ enum EmployeeStatus: int
     public static function archived(): array
     {
         return [self::Inactive, self::Hidden, self::ResignedSettled, self::TerminatedSettled];
+    }
+
+    public static function separating(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $status) => $status->exitType() !== null));
+    }
+
+    public function directoryGroup(): string
+    {
+        return match (true) {
+            in_array($this, self::archived(), true) => 'archived',
+            $this === self::Onboarding => 'onboarding',
+            $this->exitType() !== null => 'exiting',
+            default => 'active',
+        };
+    }
+
+    public function label(): string
+    {
+        return Str::headline($this->name);
     }
 
     public function exitType(): ?ExitType

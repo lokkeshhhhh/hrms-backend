@@ -2,46 +2,63 @@
 
 namespace App\Http\Controllers\Api\Hr;
 
+use App\Actions\DeleteOrganizationRecord;
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Requests\Employee\Organization\OrganizationStatusRequest;
+use App\Http\Requests\Employee\Organization\SubDepartmentRequest;
+use App\Models\SubDepartment;
 use App\Services\Hr\SubDepartmentService;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
 use Illuminate\Http\Request;
 
 final class SubDepartmentController extends ApiController
 {
     public function __construct(private readonly SubDepartmentService $service) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        return $this->respond($this->service->index());
+        $data = $request->validate(['department_id' => 'sometimes|required|integer|min:1']);
+
+        return ApiPayload::paginated($this->service->index(ApiPagination::fromRequest($request), $data['department_id'] ?? null));
     }
 
     public function create()
     {
-        return $this->respond($this->service->create());
+        return ApiPayload::send($this->service->create());
     }
 
-    public function store(Request $request)
+    public function store(SubDepartmentRequest $request)
     {
-        return $this->respond($this->service->store($request));
+        return ApiPayload::send(['subDepartment' => $this->service->store($request->validated())], 'Sub-department added successfully.', 201);
     }
 
-    public function edit($id)
+    public function edit(SubDepartment $subDepartment)
     {
-        return $this->respond($this->service->edit($id));
+        return ApiPayload::send(['subDepartment' => $subDepartment] + $this->service->create());
     }
 
-    public function update(Request $request, $id)
+    public function update(SubDepartmentRequest $request, SubDepartment $subDepartment)
     {
-        return $this->respond($this->service->update($request, $id));
+        return ApiPayload::send(['subDepartment' => $this->service->update($subDepartment, $request->validated())], 'Sub-department updated successfully.');
     }
 
-    public function toggleStatus(Request $request)
+    public function toggleStatus(OrganizationStatusRequest $request)
     {
-        return $this->respond($this->service->toggleStatus($request));
+        SubDepartment::findOrFail($request->validated('id'))->update(['status' => (int) $request->boolean('status')]);
+
+        return ApiPayload::send(message: 'Status changed successfully.');
     }
 
-    public function view(int $id)
+    public function view(SubDepartment $subDepartment)
     {
-        return $this->respond($this->service->view($id));
+        return ApiPayload::send(['subDepartment' => $subDepartment]);
+    }
+
+    public function destroy(SubDepartment $subDepartment, DeleteOrganizationRecord $delete)
+    {
+        $delete($subDepartment);
+
+        return ApiPayload::send(message: 'Sub-department deleted successfully.');
     }
 }

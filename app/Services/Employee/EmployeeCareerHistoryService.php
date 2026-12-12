@@ -12,29 +12,26 @@ use App\Models\SalaryBifurcation;
 use App\Models\SubDepartment;
 use App\Models\User;
 use App\Services\SalaryCalculationService;
+use App\Support\ApiPagination;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 class EmployeeCareerHistoryService
 {
-    public function index(User $actor, bool $ownCareer): array
+    public function index(User $actor, bool $ownCareer, ?int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        if (! $ownCareer && $actor->hasAnyRole(['admin', 'hr'])) {
-            $employeesCareer = CareerHistory::whereHas('employee')->with([
-                'employee:id,employee_id,fname,mname,lname', 'dropdown:id,value',
+        return CareerHistory::whereHas('employee', fn ($query) => $query->when($ownCareer, fn ($query) => $query->where('user_id', $actor->id)))
+            ->when($employeeId, fn ($query) => $query->where('employee_id', $employeeId))
+            ->with(['employee:id,employee_id,fname,mname,lname', 'dropdown:id,value',
                 'department:id,name', 'designation:id,name', 'user:id,name',
-            ])->orderBy('employee_id')->orderBy('effective_date')->orderBy('id')->get()->groupBy('employee_id');
-
-            return compact('employeesCareer');
-        }
-
-        $myCareer = CareerHistory::whereHas('employee', fn ($query) => $query->where('user_id', $actor->id))->get();
-
-        return compact('myCareer');
+            ])
+            ->orderByDesc('effective_date')->orderByDesc('id')
+            ->paginate($page->perPage, page: $page->page);
     }
 
     public function store(array $data, User $actor)
@@ -109,26 +106,15 @@ class EmployeeCareerHistoryService
         });
     }
 
-    // Fetch designation by department
-
-    public function fetchSubDepartmentAndDesignation(int $departmentId)
-    {
-        $subDepartments = SubDepartment::where('department_id', $departmentId)->get();
-        $designations = Designation::where('department_id', $departmentId)->get();
-
-        return response()->json(['sub_department' => $subDepartments, 'designations' => $designations], 200);
-    }
-
     public function view($id)
     {
-        $userRole = auth()->user()->roles->first()->name;
         $employeeCareer = CareerHistory::whereHas('employee')->findOrFail($id);
         $departments = Department::all();
         $subDepartments = SubDepartment::where('department_id', $employeeCareer->department_id)->get();
         $designations = Designation::where('department_id', $employeeCareer->department_id)->get();
         $dropdowns = Dropdown::where('key', 'career_update_type')->get();
 
-        return compact('employeeCareer', 'departments', 'dropdowns', 'userRole', 'subDepartments', 'designations');
+        return compact('employeeCareer', 'departments', 'dropdowns', 'subDepartments', 'designations');
     }
 
     public function edit(array $data, User $actor, $id)
@@ -231,9 +217,9 @@ class EmployeeCareerHistoryService
             $data = ['employee_name' => $employeeCareer->employee->full_name, 'new_designation' => $employeeCareer->designation ? $employeeCareer->designation->name : 'N/A', 'effective_cycle' => $employeeCareer->effective_date, 'department' => $employeeCareer->department ? $employeeCareer->department->name : 'N/A', 'sub_department' => $employeeCareer->subDepartment ? $employeeCareer->subDepartment->name : 'N/A', 'basic_salary' => $employeeCareer->monthly_ctc, 'ctc' => $employeeCareer->ctc, 'additional_details' => null, 'signatory_name' => config('variable.signatory_name'), 'signatory_title' => config('variable.signatory_title'), 'subject' => 'Kudos '.$employeeCareer->employee->full_name.'✌️ You have been Promoted to '.$employeeCareer->designation->name.' Role 🚀'];
             Mail::to($employeeCareer->employee->email_address)->send(new SendCareerUpdate($data));
 
-            return sendResponse([], 'Career update information shared successfully.', 200);
+            return ApiPayload::send(message: 'Career update information shared successfully.');
         } catch (Throwable $th) {
-            return sendResponse([], $th->getMessage(), $th->getCode());
+            ApiPayload::exception($th);
         }
     }
 
@@ -364,13 +350,17 @@ class EmployeeCareerHistoryService
             $careerHistory->delete();
             DB::commit();
 
-            return sendResponse([], 'Career update invalidated successfully.', 200);
+            return ApiPayload::send(message: 'Career update invalidated successfully.');
         } catch (Throwable $th) {
             DB::rollBack();
             $errorCode = (int) $th->getCode();
             $statusCode = $errorCode >= 100 && $errorCode <= 599 ? $errorCode : 500;
 
-            return sendResponse([], $th->getMessage(), $statusCode);
+            if ($statusCode >= 500) {
+                ApiPayload::exception($th);
+            }
+
+            return ApiPayload::send(message: $th->getMessage(), code: $statusCode);
         }
     }
 

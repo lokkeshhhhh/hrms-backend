@@ -3,13 +3,65 @@
 namespace App\Support;
 
 use Illuminate\Contracts\Support\MessageProvider;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 final class ApiPayload
 {
+    public static function send(mixed $data = null, ?string $message = null, int $code = 200, array $meta = []): JsonResponse
+    {
+        $payload = ['code' => $code, 'data' => $data, 'message' => $message];
+        if ($meta !== []) {
+            $payload['meta'] = $meta;
+        }
+
+        return response()->json($payload, $code);
+    }
+
+    public static function paginated(LengthAwarePaginator $page, array $meta = []): JsonResponse
+    {
+        return self::send($page->items(), meta: ['pagination' => [
+            'current_page' => $page->currentPage(),
+            'per_page' => $page->perPage(),
+            'last_page' => $page->lastPage(),
+            'total' => $page->total(),
+        ]] + $meta);
+    }
+
+    public static function format(Response $response): Response
+    {
+        if (! $response instanceof JsonResponse || $response->isEmpty()) {
+            return $response;
+        }
+
+        $payload = json_decode((string) $response->getContent(), true);
+        $code = $response->getStatusCode();
+        if (is_array($payload) && ($payload['code'] ?? null) === $code
+            && array_key_exists('data', $payload) && array_key_exists('message', $payload)) {
+            return $response;
+        }
+
+        $fields = is_array($payload) && ! array_is_list($payload) ? $payload : ['data' => $payload];
+        $message = $fields['message'] ?? $fields['error'] ?? (is_string($fields['success'] ?? null) ? $fields['success'] : null);
+        $data = array_key_exists('data', $fields)
+            ? $fields['data']
+            : (array_diff_key($fields, array_flip(['code', 'message', 'error', 'success', 'errors'])) ?: null);
+        $body = [
+            'code' => $code,
+            'data' => $code >= 400 ? null : $data,
+            'message' => $code >= 500 ? 'The operation could not be completed.' : $message,
+        ];
+        if (isset($fields['errors'])) {
+            $body['errors'] = $fields['errors'];
+        }
+
+        return $response->setData($body);
+    }
+
     public static function result(string $type, mixed $message): JsonResponse
     {
         $text = is_string($message) ? $message : '';

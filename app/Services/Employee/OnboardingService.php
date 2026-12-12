@@ -34,8 +34,8 @@ final class OnboardingService
     public function create()
     {
         $managers = User::role('manager')->withWhereHas('employee')->get()->pluck('employee')->all();
-        $departments = Department::where('status', 1)->orderBy('name', 'asc')->get();
-        $designations = Designation::where('status', 1)->orderBy('name', 'asc')->get();
+        $departments = Department::active()->forListing()->get();
+        $designations = Designation::active()->forListing()->get();
         $countries = Country::all();
         $employees = Employee::working()->get();
         $newEmployeeRoles = [config('variable.employee_role_id'), config('variable.intern_role_id'), config('variable.contract_employee_role_id')];

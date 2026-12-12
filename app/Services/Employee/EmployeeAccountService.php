@@ -151,7 +151,7 @@ final class EmployeeAccountService
 
             $password = generatePassword(16);
             if (! $this->provisionMailbox($employee, $password)) {
-                return response()->json(['success' => false, 'message' => 'An error occurred while creating the email account, please contact administration.']);
+                return response()->json(['message' => 'The work mailbox provider could not complete the request.'], 502);
             }
             DB::afterCommit(fn () => Mail::to($employee->personal_email)->queue(
                 new WebmailAccountCreated($employee, $password, 'https://webmail.lancersglobal.co.in/')

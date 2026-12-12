@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Hr;
 
 use App\Http\Controllers\Api\ApiController;
 use App\Services\Hr\EmployeePortalService;
+use App\Support\ApiPagination;
+use App\Support\ApiPayload;
 use Illuminate\Http\Request;
 
 final class EmployeePortalController extends ApiController
@@ -70,9 +72,9 @@ final class EmployeePortalController extends ApiController
         return $this->respond($this->service->printSalaryPdf($id));
     }
 
-    public function activityLog()
+    public function activityLog(Request $request)
     {
-        return $this->respond($this->service->activityLog());
+        return ApiPayload::paginated($this->service->activityLog($request->user()->id, ApiPagination::fromRequest($request)));
     }
 
     public function assignedAssets()

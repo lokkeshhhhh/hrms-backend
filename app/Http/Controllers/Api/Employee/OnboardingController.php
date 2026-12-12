@@ -9,6 +9,7 @@ use App\Http\Requests\Employee\InitialEmployeeCreationRequest;
 use App\Http\Requests\Employee\JoiningConfirmationRequest;
 use App\Models\Employee;
 use App\Services\Employee\OnboardingService;
+use App\Support\ApiPayload;
 
 final class OnboardingController extends ApiController
 {
@@ -23,41 +24,41 @@ final class OnboardingController extends ApiController
     {
         $this->service->store($request->validated(), $request->user());
 
-        return response()->json(['success' => true, 'message' => 'Employee added successfully']);
+        return ApiPayload::send(message: 'Employee added successfully');
     }
 
     public function storeInitialData(InitialEmployeeCreationRequest $request)
     {
         $employee = $this->service->storeInitialData($request->validated(), $request->user());
 
-        return response()->json(['employee' => $employee, 'message' => 'Employee added successfully.'], 201);
+        return ApiPayload::send(['employee' => $employee], 'Employee added successfully.', 201);
     }
 
     public function sendJoiningConfirmationEmail(JoiningConfirmationRequest $request)
     {
         $url = $this->service->sendJoiningConfirmationEmail($request->validated(), $request->user()->id);
 
-        return response()->json(['success' => true, 'message' => 'Onboarding email queued successfully.', 'document_upload_url' => $url]);
+        return ApiPayload::send(['document_upload_url' => $url], 'Onboarding email queued successfully.');
     }
 
     public function resendExpiredLink(EmployeeRecordRequest $request)
     {
         $this->service->resendExpiredLink($request->validated('id'));
 
-        return response()->json(['message' => 'Link sent successfully.']);
+        return ApiPayload::send(message: 'Link sent successfully.');
     }
 
     public function resendForRejectedDocuments(EmployeeRecordRequest $request)
     {
         $sent = $this->service->resendForRejectedDocuments($request->validated('id'), $request->user()->id);
 
-        return response()->json(['message' => $sent ? 'Document reupload mail sent successfully.' : 'No rejected documents found.']);
+        return ApiPayload::send(message: $sent ? 'Document reupload mail sent successfully.' : 'No rejected documents found.');
     }
 
     public function activateEmployee(Employee $employee)
     {
         $this->service->activateEmployee($employee);
 
-        return response()->json(['message' => 'Employee status updated successfully.']);
+        return ApiPayload::send(message: 'Employee status updated successfully.');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Employee\DocumentRequestStatus;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,11 @@ class EmployeeDocumentRequest extends Model
         'due_date' => 'date:Y-m-d',
         'remarks' => 'array',
     ];
+
+    protected function statusLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->status?->label());
+    }
 
     public function employee(): BelongsTo
     {
