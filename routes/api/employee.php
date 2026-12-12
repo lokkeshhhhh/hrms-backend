@@ -10,86 +10,177 @@ use App\Http\Controllers\Api\Employee\EmployeeReferenceController;
 use App\Http\Controllers\Api\Employee\EmploymentLetterController;
 use App\Http\Controllers\Api\Employee\OffboardingController;
 use App\Http\Controllers\Api\Employee\OnboardingController;
+use App\Http\Controllers\Api\Hr\EmployeePortalController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('upload-documents-and-references/{hashedID}', [EmployeeDocumentController::class, 'uploadDocumentsReferences'])->name('employee.uploadDocumentsReferences')->middleware('throttle:15,1');
-Route::post('store-uploaded-documents-and-references', [EmployeeDocumentController::class, 'storeDocumentsAndReferences'])->name('employee.storeDocumentsAndReferences')->middleware('throttle:15,1');
+// Public candidate document submission
+Route::controller(EmployeeDocumentController::class)->middleware('throttle:15,1')->group(function () {
+    Route::prefix('employee-onboarding')->group(function () {
+        Route::get('{hashedID}', 'uploadDocumentsReferences')->name('employee.uploadDocumentsReferences');
+        Route::post('submissions', 'storeDocumentsAndReferences')->name('employee.storeDocumentsAndReferences');
+    });
 
-Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
-    Route::get('employee-documents/{employeeDocument}/download', [EmployeeDocumentController::class, 'download'])->name('employee.documents.download')->whereNumber('employeeDocument')->middleware(Permission::EmployeeDocumentsDownload->middleware());
-    Route::delete('employee/{id}/new', [EmployeeController::class, 'destroyNew'])->name('employee.destroyNew')->whereNumber('id')->middleware([Permission::EmployeeDestroyNew->middleware(), Permission::EmployeeDelete->middleware()]);
-    Route::delete('employee/{id}', [EmployeeController::class, 'destroy'])->name('employee.destroy')->whereNumber('id')->middleware([Permission::EmployeeDestroy->middleware(), Permission::EmployeeDelete->middleware()]);
-    Route::get('employees', [EmployeeController::class, 'index'])->name('employee.index')->middleware([Permission::EmployeeIndex->middleware(), Permission::EmployeeRead->middleware()]);
-    Route::get('employees/archived', [EmployeeController::class, 'index'])->name('employee.archived')->middleware([Permission::EmployeeArchived->middleware(), Permission::EmployeeRead->middleware()]);
-    Route::post('employees/uploaded-documents', [EmployeeDocumentController::class, 'uploadedDocuments'])->name('employee.documentsIndex')->middleware(Permission::EmployeeDocumentsIndex->middleware());
-    Route::post('employees/references', [EmployeeReferenceController::class, 'references'])->name('employee.referencesIndex')->middleware(Permission::EmployeeReferencesIndex->middleware());
-    Route::post('employees/references/update-verification-status', [EmployeeReferenceController::class, 'updateReferenceVerification'])->name('employee.updateReferenceVerification')->middleware(Permission::EmployeeUpdateReferenceVerification->middleware());
-    Route::post('employees/toggle-document-verification-status', [EmployeeDocumentController::class, 'toggleDocVerificationStatus'])->name('employee.toggleDocVerificationStatus')->middleware(Permission::EmployeeToggleDocVerificationStatus->middleware());
-    Route::post('employee/remove-document', [EmployeeDocumentController::class, 'removeDocumentRecord'])->name('employee.removeDocumentRecord')->middleware([Permission::EmployeeRemoveDocumentRecord->middleware(), Permission::EmployeeRemoveDocument->middleware()]);
-    Route::get('employee/{id}', [EmployeeController::class, 'view'])->name('employee.view')->whereNumber('id')->middleware([Permission::EmployeeView->middleware(), Permission::EmployeeRead->middleware()]);
-    Route::get('employee/create', [OnboardingController::class, 'create'])->name('employee.create')->middleware([Permission::EmployeeCreateOptions->middleware(), Permission::EmployeeCreate->middleware()]);
-    Route::post('employee/store', [OnboardingController::class, 'store'])->name('employee.store')->middleware([Permission::EmployeeStore->middleware(), Permission::EmployeeCreate->middleware()]);
-    Route::get('employee/{id}/edit', [EmployeeController::class, 'edit'])->name('employee.edit')->whereNumber('id')->middleware([Permission::EmployeeEdit->middleware(), Permission::EmployeeUpdate->middleware()]);
-    Route::post('employee/{employee}/personal-details', [EmployeeDetailsController::class, 'personalDetails'])->name('employee.personalDetails')->whereNumber('employee')->middleware(Permission::EmployeePersonalDetails->middleware());
-    Route::post('employee/{employee}/emergency-details', [EmployeeDetailsController::class, 'emergencyDetails'])->name('employee.emergencyDetails')->whereNumber('employee')->middleware(Permission::EmployeeEmergencyDetails->middleware());
-    Route::post('employee/{employee}/address-details', [EmployeeDetailsController::class, 'addressDetails'])->name('employee.addressDetails')->whereNumber('employee')->middleware(Permission::EmployeeAddressDetails->middleware());
-    Route::post('employee/{employee}/work-details', [EmployeeDetailsController::class, 'workDetails'])->name('employee.workDetails')->whereNumber('employee')->middleware(Permission::EmployeeWorkDetails->middleware());
-    Route::post('employee/{employee}/additional-work-details', [EmployeeDetailsController::class, 'additionalWorkDetails'])->name('employee.additionalWorkDetails')->whereNumber('employee')->middleware(Permission::EmployeeAdditionalWorkDetails->middleware());
-    Route::post('employee/{employee}/banking-details', [EmployeeDetailsController::class, 'bankingDetails'])->name('employee.bankingDetails')->whereNumber('employee')->middleware(Permission::EmployeeBankingDetails->middleware());
-    Route::post('employee/{employee}/salary-details', [EmployeeDetailsController::class, 'salaryDetails'])->name('employee.salaryDetails')->whereNumber('employee')->middleware(Permission::EmployeeSalaryDetails->middleware());
-    Route::post('employee/generate-email-address', [EmployeeAccountController::class, 'generateEmailAddress'])->name('employee.generateEmailAddress')->middleware(Permission::EmployeeGenerateEmailAddress->middleware());
-    Route::post('employee/pincode', [EmployeeController::class, 'pincode'])->name('employee.pincode')->middleware(Permission::EmployeePincode->middleware());
-    Route::post('employee/fetch-active-bifurcation', [EmployeeController::class, 'fetchActiveBifurcation'])->name('employee.fetchActiveBifurcation')->middleware(Permission::EmployeeFetchActiveBifurcation->middleware());
-    Route::post('employee/status/{employee}', [EmployeeAccountController::class, 'toggleStatus'])->name('employee.toggleStatus')->whereNumber('employee')->middleware([Permission::EmployeeToggleStatus->middleware(), Permission::EmployeeUpdate->middleware()]);
-    Route::post('employee/resignation/process', [OffboardingController::class, 'resignationProcess'])->name('employee.resignationProcess')->middleware(Permission::EmployeeResignationProcess->middleware());
-    Route::post('employee/revoke-resignation', [OffboardingController::class, 'revokeResignation'])->name('employee.revokeResignation')->middleware(Permission::EmployeeRevokeResignation->middleware());
-    Route::post('employee/wfh/status/update', [EmployeeController::class, 'wfhStatusUpdate'])->name('employee.wfhStatusUpdate')->middleware(Permission::EmployeeWfhStatusUpdate->middleware());
-    Route::post('employee/convert', [EmployeeDetailsController::class, 'convertToEmployee'])->name('employee.convertToEmployee')->middleware([Permission::EmployeeConvertToEmployee->middleware(), Permission::EmployeeUpdate->middleware()]);
-    Route::post('employees/store', [OnboardingController::class, 'storeInitialData'])->name('adminemployee.store')->middleware([Permission::EmployeeAdminemployeeStore->middleware(), Permission::EmployeeCreate->middleware()]);
-    Route::post('employees/joining-confirmation-email', [OnboardingController::class, 'sendJoiningConfirmationEmail'])->name('employee.sendJoiningConfirmationEmail')->middleware(Permission::EmployeeSendJoiningConfirmationEmail->middleware());
-    Route::post('employees/resend-expired-link', [OnboardingController::class, 'resendExpiredLink'])->name('employee.resendExpiredLink')->middleware(Permission::EmployeeResendExpiredLink->middleware());
-    Route::post('employee/create-new-user/{employee}', [EmployeeAccountController::class, 'createNewUser'])->name('employee.createNewUser')->whereNumber('employee')->middleware([Permission::EmployeeCreateNewUser->middleware(), Permission::EmployeeCreate->middleware()]);
-    Route::post('employee/activate/{employee}', [OnboardingController::class, 'activateEmployee'])->name('employee.activate')->whereNumber('employee')->middleware(Permission::EmployeeActivate->middleware());
-    Route::post('employee/{employee}/create-mail-account', [EmployeeAccountController::class, 'createMailAccount'])->name('employee.createEmail')->whereNumber('employee')->middleware(Permission::EmployeeCreateEmail->middleware());
-    Route::post('employee-document-remarks', [EmployeeDocumentController::class, 'fetchEmployeeDocumentRemarks'])->name('employee.viewDocumentRemarks')->middleware(Permission::EmployeeViewDocumentRemarks->middleware());
-    Route::post('employee/hr-document-upload', [EmployeeDocumentController::class, 'hrDocumentUpload'])->name('employee.hrDocumentUpload')->middleware(Permission::EmployeeHrDocumentUpload->middleware());
-    Route::post('employee/hr-additional-document-upload', [EmployeeDocumentController::class, 'hrAdditionalDocumentUpload'])->name('employee.hrAdditionalDocumentUpload')->middleware(Permission::EmployeeHrAdditionalDocumentUpload->middleware());
-    Route::post('employee/hr-reference-add/{employee}', [EmployeeReferenceController::class, 'hrReferenceAdd'])->name('employee.hrReferenceAdd')->whereNumber('employee')->middleware(Permission::EmployeeHrReferenceAdd->middleware());
-    Route::post('employee/update-resignation-details', [OffboardingController::class, 'updateResignationDetails'])->name('employee.updateResignationDetails')->middleware(Permission::EmployeeUpdateResignationDetails->middleware());
-    Route::post('employee/{employee}/extend-notice-period', [OffboardingController::class, 'extendNoticePeriod'])->name('employee.extendNoticePeriod')->whereNumber('employee')->middleware(Permission::EmployeeExtendNoticePeriod->middleware());
-    Route::post('employee/finish-deboarding', [OffboardingController::class, 'finishDeboard'])->name('employee.finishDeboarding')->middleware(Permission::EmployeeFinishDeboarding->middleware());
-    Route::get('employee/{employee}/dues-data', [OffboardingController::class, 'duesData'])->name('employee.duesData')->whereNumber('employee')->middleware(Permission::EmployeeDuesData->middleware());
-    Route::post('employee/{employee}/complete-fnf', [OffboardingController::class, 'completeFnf'])->name('employee.completeFnf')->whereNumber('employee')->middleware(Permission::EmployeeCompleteFnf->middleware());
-    Route::post('employee/mark-doc-as-received', [EmployeeDocumentController::class, 'markDocumentAsReceived'])->name('employee.markDocumentAsReceived')->middleware(Permission::EmployeeMarkDocumentAsReceived->middleware());
-    Route::post('employee/resend-for-rejected-documents', [OnboardingController::class, 'resendForRejectedDocuments'])->name('employee.resendForRejectedDocuments')->middleware(Permission::EmployeeResendForRejectedDocuments->middleware());
-    Route::post('employee/fetch/subdepartments/designation', [EmployeeController::class, 'fetchSubDepartmentAndDesignation'])->name('employee.fetchSubDepartmentAndDesignation')->middleware(Permission::EmployeeFetchSubDepartmentAndDesignation->middleware());
-    Route::post('employee/fetch/salaries', [EmployeeController::class, 'salaries'])->name('employee.salaries')->middleware(Permission::EmployeeSalaries->middleware());
-    Route::get('employee/{id}/print/asset/policy', [EmploymentLetterController::class, 'printAssetPolicy'])->name('employee.printAssetPolicy')->whereNumber('id')->middleware(Permission::EmployeePrintAssetPolicy->middleware());
-    Route::get('employee/{id}/print/agreement', [EmploymentLetterController::class, 'printAgreementV2'])->name('employee.printAgreement')->whereNumber('id')->middleware(Permission::EmployeePrintAgreement->middleware());
-    Route::get('employee/{id}/print/appointment/letter', [EmploymentLetterController::class, 'printAppointmentLetter'])->name('employee.printAppointmentLetter')->whereNumber('id')->middleware(Permission::EmployeePrintAppointmentLetter->middleware());
-    Route::post('employee/print/experience/letter', [EmploymentLetterController::class, 'printExperienceLetter'])->name('employee.printExperienceLetter')->middleware(Permission::EmployeePrintExperienceLetter->middleware());
-    Route::post('employee/print/relieving/letter', [EmploymentLetterController::class, 'printRelievingLetter'])->name('employee.printRelievingLetter')->middleware(Permission::EmployeePrintRelievingLetter->middleware());
-    Route::get('employee/{id}/print/relieving/letter', [EmploymentLetterController::class, 'relievingLetter'])->name('employee.relievingLetter')->whereNumber('id')->middleware(Permission::EmployeeRelievingLetter->middleware());
-    Route::get('employee/{id}/print/intern/certificate', [EmploymentLetterController::class, 'printInternCertificate'])->name('employee.printInternCertificate')->whereNumber('id')->middleware(Permission::EmployeePrintInternCertificate->middleware());
-    Route::get('employee/{id}/print/consent', [EmploymentLetterController::class, 'printConsent'])->name('employee.printConsent')->whereNumber('id')->middleware(Permission::EmployeePrintConsent->middleware());
-    Route::get('employee/{id}/print/documentConsent', [EmploymentLetterController::class, 'printDocumentConsent'])->name('employee.documentConsent')->whereNumber('id')->middleware(Permission::EmployeeDocumentConsent->middleware());
-    Route::get('employee/{id}/print/certificate', [EmploymentLetterController::class, 'printCertificate'])->name('employee.printCertificate')->whereNumber('id')->middleware(Permission::EmployeePrintCertificate->middleware());
-    Route::get('employee/{id}/print/fnfSettlement', [EmploymentLetterController::class, 'printFnfSettlement'])->name('employee.printFnfSettlement')->whereNumber('id')->middleware(Permission::EmployeePrintFnfSettlement->middleware());
-    Route::get('employee/{id}/print/acknowledgementLetter', [EmploymentLetterController::class, 'printAcknowledgementLetter'])->name('employee.printAcknowledgementLetter')->whereNumber('id')->middleware(Permission::EmployeePrintAcknowledgementLetter->middleware());
-    Route::get('employee/{id}/print/intern/acknowledgementLetter', [EmploymentLetterController::class, 'printInternAcknowledgementLetter'])->name('employee.printInternAcknowledgementLetter')->whereNumber('id')->middleware(Permission::EmployeePrintInternAcknowledgementLetter->middleware());
-    Route::get('employee/{id}/print/exitInterview', [EmploymentLetterController::class, 'printExitInterview'])->name('employee.printExitInterview')->whereNumber('id')->middleware(Permission::EmployeePrintExitInterview->middleware());
-    Route::post('employee/offer-letter', [EmploymentLetterController::class, 'generateOfferLetter'])->name('employee.generateOfferLetter')->middleware(Permission::EmployeeGenerateOfferLetter->middleware());
-    Route::get('employees/career', [EmployeeCareerHistoryController::class, 'index'])->name('employees.career.index')->middleware(Permission::EmployeeEmployeesCareerIndex->middleware());
-    Route::post('employee/career/update', [EmployeeCareerHistoryController::class, 'store'])->name('employee.career.store')->middleware(Permission::EmployeeCareerStore->middleware());
-    Route::get('employee/career/{id}/view', [EmployeeCareerHistoryController::class, 'view'])->name('employee.career.view')->whereNumber('id')->middleware(Permission::EmployeeCareerView->middleware());
-    Route::post('employee/career/{id}/edit', [EmployeeCareerHistoryController::class, 'edit'])->name('employee.career.edit')->whereNumber('id')->middleware(Permission::EmployeeCareerEdit->middleware());
-    Route::post('employee/career/mail', [EmployeeCareerHistoryController::class, 'mail'])->name('employee.career.mail')->middleware(Permission::EmployeeCareerMail->middleware());
-    Route::post('employee/fetch/designation/and/departments', [EmployeeCareerHistoryController::class, 'fetchSubDepartmentAndDesignation'])->name('employee.fetch.designationAndDepartments')->middleware(Permission::EmployeeFetchDesignationAndDepartments->middleware());
-    Route::post('employee/career/revoke', [EmployeeCareerHistoryController::class, 'revokeCareer'])->name('employee.career.revoke')->middleware([Permission::EmployeeCareerRevoke->middleware(), Permission::CareerInvalidate->middleware()]);
-    Route::get('employeeDocumentTypes', [EmployeeDocumentController::class, 'documentTypes'])->name('employeeDocumentTypes.index')->middleware(Permission::EmployeeEmployeeDocumentTypesIndex->middleware());
-    Route::post('employeeDocumentTypes', [EmployeeDocumentController::class, 'storeDocumentType'])->name('employeeDocumentTypes.store')->middleware(Permission::EmployeeEmployeeDocumentTypesStore->middleware());
-    Route::post('employeeDocumentTypes/{employeeDocumentType}', [EmployeeDocumentController::class, 'updateDocumentType'])->name('employeeDocumentTypes.update')->whereNumber('employeeDocumentType')->middleware(Permission::EmployeeEmployeeDocumentTypesUpdate->middleware());
-    Route::patch('employeeDocumentTypes/{employeeDocumentType}', [EmployeeDocumentController::class, 'toggleDocumentTypeStatus'])->name('employeeDocumentTypes.toggleStatus')->whereNumber('employeeDocumentType')->middleware(Permission::EmployeeEmployeeDocumentTypesToggleStatus->middleware());
-    Route::get('my/career', [EmployeeCareerHistoryController::class, 'index'])->name('employee.view.career')->middleware(Permission::EmployeeViewOwnCareer->middleware());
-    Route::post('employee/profile', [EmployeeController::class, 'updateProfile'])->name('employee.updateProfile')->middleware(Permission::EmployeeUpdateProfile->middleware());
+    // Keep previously issued candidate links and their upload endpoint usable until they expire.
+    Route::get('upload-documents-and-references/{hashedID}', 'uploadDocumentsReferences');
+    Route::post('store-uploaded-documents-and-references', 'storeDocumentsAndReferences');
+});
+
+Route::prefix('employees')->middleware(['auth:sanctum', 'active.user'])->group(function () {
+    // Employee directory
+    Route::controller(EmployeeController::class)->name('employee.')->group(function () {
+        Route::get('/', 'index')->name('index')->middleware([Permission::EmployeeView->middleware(), Permission::EmployeeDirectoryAccess->middleware()]);
+        Route::get('archived', 'index')->name('archived')->middleware([Permission::EmployeeArchiveView->middleware(), Permission::EmployeeDirectoryAccess->middleware()]);
+        Route::get('{id}', 'view')->name('view')->whereNumber('id')->middleware([Permission::EmployeeProfileView->middleware(), Permission::EmployeeDirectoryAccess->middleware()]);
+        Route::get('{id}/edit', 'edit')->name('edit')->whereNumber('id')->middleware([Permission::EmployeeProfileEditView->middleware(), Permission::EmployeeUpdate->middleware()]);
+        Route::delete('{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware([Permission::EmployeeRecordDelete->middleware(), Permission::EmployeeDelete->middleware()]);
+    });
+
+    // Onboarding
+    Route::controller(OnboardingController::class)->group(function () {
+        Route::post('/', 'storeInitialData')->name('adminemployee.store')->middleware([Permission::EmployeeOnboardingCreate->middleware(), Permission::EmployeeCreate->middleware()]);
+        Route::get('onboarding/options', 'create')->name('employee.create')->middleware([Permission::EmployeeOnboardingOptionsView->middleware(), Permission::EmployeeCreate->middleware()]);
+        Route::post('onboarding/direct', 'store')->name('employee.store')->middleware([Permission::EmployeeOnboardingCreateWithAccount->middleware(), Permission::EmployeeCreate->middleware()]);
+        Route::post('onboarding/invitations', 'sendJoiningConfirmationEmail')->name('employee.sendJoiningConfirmationEmail')->middleware(Permission::EmployeeOnboardingInvitationSend->middleware());
+        Route::post('onboarding/invitations/resend', 'resendExpiredLink')->name('employee.resendExpiredLink')->middleware(Permission::EmployeeOnboardingInvitationResend->middleware());
+        Route::post('{employee}/onboarding/activate', 'activateEmployee')->name('employee.activate')->whereNumber('employee')->middleware(Permission::EmployeeActivate->middleware());
+    });
+
+    // Onboarding record removal
+    Route::controller(EmployeeController::class)->name('employee.')->group(function () {
+        Route::delete('{id}/onboarding', 'destroyNew')->name('destroyNew')->whereNumber('id')->middleware([Permission::EmployeeOnboardingDelete->middleware(), Permission::EmployeeDelete->middleware()]);
+    });
+
+    // Document types
+    Route::controller(EmployeeDocumentController::class)->prefix('document-types')->name('employeeDocumentTypes.')->group(function () {
+        Route::get('/', 'documentTypes')->name('index')->middleware(Permission::EmployeeDocumentTypesView->middleware());
+        Route::post('/', 'storeDocumentType')->name('store')->middleware(Permission::EmployeeDocumentTypesCreate->middleware());
+        Route::post('{employeeDocumentType}', 'updateDocumentType')->name('update')->whereNumber('employeeDocumentType')->middleware(Permission::EmployeeDocumentTypesUpdate->middleware());
+        Route::patch('{employeeDocumentType}/status', 'toggleDocumentTypeStatus')->name('toggleStatus')->whereNumber('employeeDocumentType')->middleware(Permission::EmployeeDocumentTypesStatusUpdate->middleware());
+    });
+
+    // Employee documents
+    Route::controller(EmployeeDocumentController::class)->prefix('documents')->name('employee.')->group(function () {
+        Route::post('search', 'uploadedDocuments')->name('documentsIndex')->middleware(Permission::EmployeeDocumentsView->middleware());
+        Route::get('{employeeDocument}/download', 'download')->name('documents.download')->whereNumber('employeeDocument')->middleware(Permission::EmployeeDocumentsDownload->middleware());
+        Route::post('remarks', 'fetchEmployeeDocumentRemarks')->name('viewDocumentRemarks')->middleware(Permission::EmployeeDocumentRemarksView->middleware());
+        Route::post('upload', 'hrDocumentUpload')->name('hrDocumentUpload')->middleware(Permission::EmployeeDocumentsUpload->middleware());
+        Route::post('additional-uploads', 'hrAdditionalDocumentUpload')->name('hrAdditionalDocumentUpload')->middleware(Permission::EmployeeDocumentsAdd->middleware());
+        Route::post('verify', 'toggleDocVerificationStatus')->name('toggleDocVerificationStatus')->middleware(Permission::EmployeeDocumentsVerify->middleware());
+        Route::post('physical-receipt', 'markDocumentAsReceived')->name('markDocumentAsReceived')->middleware(Permission::EmployeeDocumentsReceive->middleware());
+        Route::post('remove', 'removeDocumentRecord')->name('removeDocumentRecord')->middleware([Permission::EmployeeDocumentsDelete->middleware(), Permission::EmployeeDocumentsDeleteAccess->middleware()]);
+    });
+
+    // Replacement document invitations
+    Route::controller(OnboardingController::class)->prefix('documents')->name('employee.')->group(function () {
+        Route::post('replacement-invitations', 'resendForRejectedDocuments')->name('resendForRejectedDocuments')->middleware(Permission::EmployeeDocumentsRequestReplacement->middleware());
+    });
+
+    // Employee references
+    Route::controller(EmployeeReferenceController::class)->name('employee.')->group(function () {
+        Route::post('references/search', 'references')->name('referencesIndex')->middleware(Permission::EmployeeReferencesView->middleware());
+        Route::post('{employee}/references', 'hrReferenceAdd')->name('hrReferenceAdd')->whereNumber('employee')->middleware(Permission::EmployeeReferencesCreate->middleware());
+        Route::post('references/verify', 'updateReferenceVerification')->name('updateReferenceVerification')->middleware(Permission::EmployeeReferencesVerify->middleware());
+    });
+
+    // Employee details
+    Route::controller(EmployeeDetailsController::class)->prefix('{employee}')->name('employee.')->where(['employee' => '[0-9]+'])->group(function () {
+        Route::post('personal-details', 'personalDetails')->name('personalDetails')->middleware(Permission::EmployeePersonalDetailsUpdate->middleware());
+        Route::post('emergency-details', 'emergencyDetails')->name('emergencyDetails')->middleware(Permission::EmployeeEmergencyContactsUpdate->middleware());
+        Route::post('address-details', 'addressDetails')->name('addressDetails')->middleware(Permission::EmployeeAddressUpdate->middleware());
+        Route::post('work-details', 'workDetails')->name('workDetails')->middleware(Permission::EmployeeWorkDetailsUpdate->middleware());
+        Route::post('work-settings', 'additionalWorkDetails')->name('additionalWorkDetails')->middleware(Permission::EmployeeWorkSettingsUpdate->middleware());
+        Route::post('banking-details', 'bankingDetails')->name('bankingDetails')->middleware(Permission::EmployeeBankingUpdate->middleware());
+        Route::post('salary-details', 'salaryDetails')->name('salaryDetails')->middleware(Permission::EmployeeSalaryDetailsUpdate->middleware());
+    });
+
+    // Employee lookups
+    Route::controller(EmployeeController::class)->prefix('lookups')->name('employee.')->group(function () {
+        Route::post('pincode', 'pincode')->name('pincode')->middleware(Permission::EmployeePincodeLookup->middleware());
+        Route::post('organization', 'fetchSubDepartmentAndDesignation')->name('fetchSubDepartmentAndDesignation')->middleware(Permission::EmployeeOrganizationView->middleware());
+        Route::post('salary-bifurcation', 'fetchActiveBifurcation')->name('fetchActiveBifurcation')->middleware(Permission::EmployeeSalaryBifurcationView->middleware());
+        Route::post('salaries', 'salaries')->name('salaries')->middleware(Permission::EmployeeSalariesView->middleware());
+    });
+
+    // Work location
+    Route::controller(EmployeeController::class)->name('employee.')->group(function () {
+        Route::post('work-location', 'wfhStatusUpdate')->name('wfhStatusUpdate')->middleware(Permission::EmployeeWorkLocationUpdate->middleware());
+    });
+
+    // Accounts and mailboxes
+    Route::controller(EmployeeAccountController::class)->name('employee.')->group(function () {
+        Route::post('accounts/email-suggestions', 'generateEmailAddress')->name('generateEmailAddress')->middleware(Permission::EmployeeAccountEmailSuggest->middleware());
+        Route::post('{employee}/account', 'createNewUser')->name('createNewUser')->whereNumber('employee')->middleware([Permission::EmployeeAccountCreate->middleware(), Permission::EmployeeCreate->middleware()]);
+        Route::post('{employee}/account/suspension', 'toggleStatus')->name('toggleStatus')->whereNumber('employee')->middleware([Permission::EmployeeAccountSuspensionUpdate->middleware(), Permission::EmployeeUpdate->middleware()]);
+        Route::post('{employee}/mailbox', 'createMailAccount')->name('createEmail')->whereNumber('employee')->middleware(Permission::EmployeeMailboxCreate->middleware());
+    });
+
+    // Employee self-service
+    Route::controller(EmployeePortalController::class)->prefix('me')->group(function () {
+        Route::get('profile', 'profile')->name('profile')->middleware(Permission::EmployeeOwnProfileView->middleware());
+        Route::post('preferences', 'configUpdate')->name('user.configUpdate')->middleware(Permission::EmployeeOwnPreferencesUpdate->middleware());
+        Route::post('password', 'changePassword')->name('user.changePassword')->middleware(Permission::EmployeeOwnPasswordUpdate->middleware());
+        Route::post('mailbox/password', 'changeMailPassword')->name('user.changeMailPassword')->middleware(Permission::EmployeeOwnMailboxPasswordUpdate->middleware());
+        Route::get('activity', 'activityLog')->name('activityLog')->middleware(Permission::EmployeeOwnActivityView->middleware());
+    });
+
+    // Employee profile photo
+    Route::controller(EmployeeController::class)->prefix('me')->name('employee.')->group(function () {
+        Route::post('profile/photo', 'updateProfile')->name('updateProfile')->middleware(Permission::EmployeeOwnProfileUpdate->middleware());
+    });
+
+    // Career history
+    Route::controller(EmployeeCareerHistoryController::class)->prefix('career')->group(function () {
+        Route::get('/', 'index')->name('employees.career.index')->middleware(Permission::EmployeeCareerView->middleware());
+        Route::post('/', 'store')->name('employee.career.store')->middleware(Permission::EmployeeCareerCreate->middleware());
+        Route::get('{id}', 'view')->name('employee.career.view')->whereNumber('id')->middleware(Permission::EmployeeCareerRecordView->middleware());
+        Route::post('{id}', 'edit')->name('employee.career.edit')->whereNumber('id')->middleware(Permission::EmployeeCareerUpdate->middleware());
+        Route::post('notifications', 'mail')->name('employee.career.mail')->middleware(Permission::EmployeeCareerNotify->middleware());
+        Route::post('revoke', 'revokeCareer')->name('employee.career.revoke')->middleware([Permission::EmployeeCareerRevoke->middleware(), Permission::EmployeeCareerRevokeAccess->middleware()]);
+        Route::post('lookups/organization', 'fetchSubDepartmentAndDesignation')->name('employee.fetch.designationAndDepartments')->middleware(Permission::EmployeeCareerLookupsView->middleware());
+    });
+
+    // Personal career history
+    Route::controller(EmployeeCareerHistoryController::class)->prefix('me')->name('employee.')->group(function () {
+        Route::get('career', 'index')->name('view.career')->middleware(Permission::EmployeeOwnCareerView->middleware());
+    });
+
+    Route::post('employment/convert', [EmployeeDetailsController::class, 'convertToEmployee'])->name('employee.convertToEmployee')->middleware([Permission::EmployeeEmploymentConvert->middleware(), Permission::EmployeeUpdate->middleware()]);
+
+    // Offboarding requests
+    Route::controller(OffboardingController::class)->prefix('offboarding')->name('employee.')->group(function () {
+        Route::post('resignations', 'resignationProcess')->name('resignationProcess')->middleware(Permission::EmployeeResignationCreate->middleware());
+        Route::post('resignations/update', 'updateResignationDetails')->name('updateResignationDetails')->middleware(Permission::EmployeeResignationUpdate->middleware());
+        Route::post('resignations/revoke', 'revokeResignation')->name('revokeResignation')->middleware(Permission::EmployeeResignationRevoke->middleware());
+        Route::post('complete', 'finishDeboard')->name('finishDeboarding')->middleware(Permission::EmployeeOffboardingComplete->middleware());
+    });
+
+    // Notice and settlement
+    Route::controller(OffboardingController::class)->prefix('{employee}/offboarding')->name('employee.')->where(['employee' => '[0-9]+'])->group(function () {
+        Route::post('notice-period', 'extendNoticePeriod')->name('extendNoticePeriod')->middleware(Permission::EmployeeNoticePeriodExtend->middleware());
+        Route::get('dues', 'duesData')->name('duesData')->middleware(Permission::EmployeeDuesView->middleware());
+        Route::post('settlement', 'completeFnf')->name('completeFnf')->middleware(Permission::EmployeeSettlementComplete->middleware());
+    });
+
+    // Letter requests
+    Route::controller(EmploymentLetterController::class)->prefix('letters')->name('employee.')->group(function () {
+        Route::post('offer', 'generateOfferLetter')->name('generateOfferLetter')->middleware(Permission::EmployeeOfferLetterGenerate->middleware());
+        Route::post('experience', 'printExperienceLetter')->name('printExperienceLetter')->middleware(Permission::EmployeeExperienceLetterGenerate->middleware());
+        Route::post('relieving', 'printRelievingLetter')->name('printRelievingLetter')->middleware(Permission::EmployeeRelievingLetterGenerate->middleware());
+    });
+
+    // Employee letters and forms
+    Route::controller(EmploymentLetterController::class)->prefix('{id}/letters')->name('employee.')->where(['id' => '[0-9]+'])->group(function () {
+        Route::get('appointment', 'printAppointmentLetter')->name('printAppointmentLetter')->middleware(Permission::EmployeeAppointmentLetterGenerate->middleware());
+        Route::get('agreement', 'printAgreementV2')->name('printAgreement')->middleware(Permission::EmployeeAgreementGenerate->middleware());
+        Route::get('asset-policy', 'printAssetPolicy')->name('printAssetPolicy')->middleware(Permission::EmployeeAssetPolicyGenerate->middleware());
+        Route::get('relieving', 'relievingLetter')->name('relievingLetter')->middleware(Permission::EmployeeRelievingLetterView->middleware());
+        Route::get('intern-certificate', 'printInternCertificate')->name('printInternCertificate')->middleware(Permission::EmployeeInternCertificateGenerate->middleware());
+        Route::get('certificate', 'printCertificate')->name('printCertificate')->middleware(Permission::EmployeeCertificateGenerate->middleware());
+        Route::get('consent', 'printConsent')->name('printConsent')->middleware(Permission::EmployeeConsentLetterGenerate->middleware());
+        Route::get('document-consent', 'printDocumentConsent')->name('documentConsent')->middleware(Permission::EmployeeDocumentConsent->middleware());
+        Route::get('settlement', 'printFnfSettlement')->name('printFnfSettlement')->middleware(Permission::EmployeeSettlementLetterGenerate->middleware());
+        Route::get('acknowledgement', 'printAcknowledgementLetter')->name('printAcknowledgementLetter')->middleware(Permission::EmployeeAcknowledgementLetterGenerate->middleware());
+        Route::get('intern-acknowledgement', 'printInternAcknowledgementLetter')->name('printInternAcknowledgementLetter')->middleware(Permission::EmployeeInternAcknowledgementGenerate->middleware());
+        Route::get('exit-interview', 'printExitInterview')->name('printExitInterview')->middleware(Permission::EmployeeExitInterviewGenerate->middleware());
+    });
 });

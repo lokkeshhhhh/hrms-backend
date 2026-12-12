@@ -37,4 +37,21 @@ class ApiModulesTest extends TestCase
             }
         }
     }
+
+    public function test_employee_routes_use_canonical_urls_and_permissions(): void
+    {
+        $routes = app('router')->getRoutes();
+        $directory = $routes->getByName('employee.index');
+
+        $this->assertSame('api/employees', $directory->uri());
+        $this->assertContains('permission:employee.view', $directory->gatherMiddleware());
+        $this->assertSame('api/employees/{employee}/account', $routes->getByName('employee.createNewUser')->uri());
+        $this->assertSame('api/employee-onboarding/{hashedID}', $routes->getByName('employee.uploadDocumentsReferences')->uri());
+        $this->assertSame('api/employee-onboarding/submissions', $routes->getByName('employee.storeDocumentsAndReferences')->uri());
+
+        foreach (array_keys(config('hrms-permissions.employee')) as $key) {
+            $this->assertStringStartsWith('employee.', $key);
+            $this->assertDoesNotMatchRegularExpression('/(?:^|\.)(?:employee[s]?\.|index$)/', substr($key, strlen('employee.')));
+        }
+    }
 }

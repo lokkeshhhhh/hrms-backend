@@ -32,6 +32,23 @@ php artisan serve
 
 Routes are grouped in `routes/api/` by feature. Use `php artisan route:list --path=api` to see paths, HTTP methods, and names. Permissions are defined by module in `config/hrms-permissions.php` and maintained by `PermissionSeeder`. The health endpoint is `GET /api/health`.
 
+Employee management and self-service routes are under `/api/employees`. The HTTP methods and request fields remain the same when moving to the new paths.
+
+| Action | Endpoint |
+| --- | --- |
+| View the directory | `GET /api/employees` |
+| Start onboarding | `POST /api/employees` |
+| Create an employee with an account | `POST /api/employees/onboarding/direct` |
+| Send a joining invitation | `POST /api/employees/onboarding/invitations` |
+| Manage document types | `/api/employees/document-types` |
+| Download an employee document | `GET /api/employees/documents/{employeeDocument}/download` |
+| Create an HRMS account | `POST /api/employees/{employee}/account` |
+| View the signed-in employee profile | `GET /api/employees/me/profile` |
+| Open a candidate upload link | `GET /api/employee-onboarding/{hashedID}` |
+| Submit candidate documents | `POST /api/employee-onboarding/submissions` |
+
+Previously issued candidate links can still use the original public upload paths.
+
 The templates under `resources/views` generate documents, spreadsheets, and email. Employee onboarding documents and recruitment attachments uploaded through the API use private storage.
 
 ## Deployment configuration

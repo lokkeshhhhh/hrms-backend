@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\Permission;
-use App\Http\Controllers\Api\Hr\EmployeePortalController;
 use App\Http\Controllers\Api\Users\AuthenticationController;
 use App\Http\Controllers\Api\Users\PermissionController;
 use App\Http\Controllers\Api\Users\RoleController;
@@ -34,8 +33,4 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::post('permission/store', [PermissionController::class, 'store'])->name('permission.store')->middleware(Permission::UsersPermissionStore->middleware());
     Route::get('permission/{id}/edit', [PermissionController::class, 'edit'])->name('permission.edit')->whereNumber('id')->middleware(Permission::UsersPermissionEdit->middleware());
     Route::patch('permission/{id}', [PermissionController::class, 'update'])->name('permission.update')->whereNumber('id')->middleware(Permission::UsersPermissionUpdate->middleware());
-    Route::get('profile', [EmployeePortalController::class, 'profile'])->name('profile')->middleware(Permission::UsersProfile->middleware());
-    Route::post('user-config/update', [EmployeePortalController::class, 'configUpdate'])->name('user.configUpdate')->middleware(Permission::UsersUserConfigUpdate->middleware());
-    Route::post('user/change/password', [EmployeePortalController::class, 'changePassword'])->name('user.changePassword')->middleware(Permission::UsersUserChangePassword->middleware());
-    Route::post('user/update-mail-password', [EmployeePortalController::class, 'changeMailPassword'])->name('user.changeMailPassword')->middleware(Permission::UsersUserChangeMailPassword->middleware());
 });
