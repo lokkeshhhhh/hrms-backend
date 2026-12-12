@@ -35,7 +35,7 @@ final class OnboardingController extends ApiController
 
     public function sendJoiningConfirmationEmail(JoiningConfirmationRequest $request)
     {
-        $url = $this->service->sendJoiningConfirmationEmail($request->validated());
+        $url = $this->service->sendJoiningConfirmationEmail($request->validated(), $request->user()->id);
 
         return response()->json(['success' => true, 'message' => 'Onboarding email queued successfully.', 'document_upload_url' => $url]);
     }
@@ -49,7 +49,7 @@ final class OnboardingController extends ApiController
 
     public function resendForRejectedDocuments(EmployeeRecordRequest $request)
     {
-        $sent = $this->service->resendForRejectedDocuments($request->validated('id'));
+        $sent = $this->service->resendForRejectedDocuments($request->validated('id'), $request->user()->id);
 
         return response()->json(['message' => $sent ? 'Document reupload mail sent successfully.' : 'No rejected documents found.']);
     }

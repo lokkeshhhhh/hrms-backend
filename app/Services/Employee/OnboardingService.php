@@ -2,8 +2,8 @@
 
 namespace App\Services\Employee;
 
+use App\Enums\Employee\DocumentRequestStatus;
 use App\Enums\Employee\EmployeeStatus;
-use App\Events\DocumentReuploadMailSent;
 use App\Mail\EmployeeJoiningConfirmed;
 use App\Mail\ExpiredLinkRequested;
 use App\Mail\RejectedDocumentsReupload;
@@ -11,7 +11,7 @@ use App\Models\Country;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
-use App\Models\EmployeeDocument;
+use App\Models\EmployeeDocumentRequest;
 use App\Models\User;
 use App\Support\RoleAssignment;
 use Illuminate\Support\Arr;
@@ -63,12 +63,12 @@ final class OnboardingService
                 $employee = Employee::create(Arr::except($data, ['image', 'password', 'probation_period', 'received_documents']) + [
                     'status' => EmployeeStatus::Active,
                     'user_id' => $user->id,
+                    'mailbox_pending' => true,
                     'image' => $image,
                     'probation_period' => $probationDays,
                     'appointment_date' => $this->setup->appointmentDate($data['joining_date'], $probationDays),
                     'received_documents' => isset($data['received_documents']) ? implode(', ', $data['received_documents']) : null,
                 ]);
-                $employee->employeeWithoutEmail()->firstOrCreate();
                 $this->setup->initialize($employee);
 
                 return $employee;
@@ -82,7 +82,7 @@ final class OnboardingService
 
         DB::transaction(function () use ($employee, $data) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            if ($employee->employeeWithoutEmail()->exists()) {
+            if ($employee->mailbox_pending) {
                 $this->accounts->provisionMailbox($employee, $data['password']);
             }
         });
@@ -102,16 +102,22 @@ final class OnboardingService
         ]);
     }
 
-    public function sendJoiningConfirmationEmail(array $data): string
+    public function sendJoiningConfirmationEmail(array $data, int $actor): string
     {
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $actor) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($data['id']);
             if ($employee->personal_email && strcasecmp($employee->personal_email, $data['email']) !== 0) {
                 throw ValidationException::withMessages(['email' => 'Use the employee’s personal email.']);
             }
             $employee->personal_email ??= $data['email'];
             $this->openUploadLink($employee);
-            $this->documents->requestDocuments($employee, $data['document_fields'] ?? [], $data['other_document_fields'] ?? []);
+            $this->documents->requestDocuments(
+                $employee,
+                $data['document_fields'] ?? [],
+                $data['other_document_fields'] ?? [],
+                $data['document_requests'] ?? [],
+                $actor,
+            );
 
             $url = $employee->document_upload_url;
             $body = $data['body']."\n\n".$url."\n\nBest Regards,\n\n".config('variable.hr_name')."\nHR Manager\nGlobal Lancers";
@@ -131,18 +137,21 @@ final class OnboardingService
         });
     }
 
-    public function resendForRejectedDocuments(int $id): bool
+    public function resendForRejectedDocuments(int $id, int $actor): bool
     {
-        return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id, $actor) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($id);
-            $documents = $employee->employeeDocuments()->rejected()->get();
-            if ($documents->isEmpty()) {
+            $requests = $employee->documentRequests()->where('status', DocumentRequestStatus::Rejected->value)
+                ->with('documentType')->lockForUpdate()->get();
+            if ($requests->isEmpty()) {
                 return false;
             }
             abort_unless($employee->personal_email, 422, 'Set the employee’s personal email first.');
             $this->openUploadLink($employee);
-            $list = $documents->map(fn (EmployeeDocument $document) => $document->document_field ?? $document->documentType->name)->implode("\n- ");
-            $documents->each(fn (EmployeeDocument $document) => DocumentReuploadMailSent::dispatch($document));
+            $list = $requests->map(fn (EmployeeDocumentRequest $request) => $request->document_field ?? $request->documentType->name)->implode("\n- ");
+            foreach ($requests as $request) {
+                $this->documents->recordRemark($request, 'reupload_invitation', 'Document reupload mail sent.', $actor);
+            }
             DB::afterCommit(fn () => Mail::to($employee->personal_email)->queue(new RejectedDocumentsReupload($employee->fullName, $employee->document_upload_url, "\n- ".$list)));
 
             return true;

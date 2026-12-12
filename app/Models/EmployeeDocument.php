@@ -3,109 +3,53 @@
 namespace App\Models;
 
 use App\Enums\Employee\DocumentStatus;
-use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EmployeeDocument extends Model
 {
-    use HasFactory;
-
-    public static $options = [
-        'Aadhaar Card',
-        'PAN Card',
-        '10th Marksheet',
-        '3 months Salary Slips',
-        'Experience Letter',
-        'Bank Document (Cancelled Cheque or First page of Bank Passbook)',
-        'Other Document 1',
-        'Other Document 2',
-        'Other Document 3',
-    ];
-
-    protected $table = 'employee_documents';
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'employee_id',
-        'employee_document_type_id',
-        'document_field',
-        'document',
-        'is_physically_received',
-        'document_status',
+        'file_name', 'file_path', 'mime_type', 'file_size', 'document_number', 'issue_date', 'expiry_date',
+        'issuing_authority', 'status', 'actioned_by', 'actioned_at', 'action_reason',
+        'physically_received_by', 'physically_received_at', 'remarks',
     ];
 
-    protected $with = [
-        'employee',
-        'documentType',
+    protected $hidden = ['file_path', 'remarks', 'deleted_at'];
+
+    protected $appends = ['document_url'];
+
+    protected $casts = [
+        'status' => DocumentStatus::class,
+        'file_size' => 'integer',
+        'issue_date' => 'date:Y-m-d',
+        'expiry_date' => 'date:Y-m-d',
+        'actioned_at' => 'datetime',
+        'physically_received_at' => 'datetime',
+        'remarks' => 'array',
     ];
 
-    protected $appends = [
-        'document_url',
-    ];
-
-    protected $casts = ['document_status' => DocumentStatus::class];
-
-    // * Relations
-    public function employee(): BelongsTo
+    public function documentRequest(): BelongsTo
     {
-        return $this->belongsTo(Employee::class, 'employee_id', 'id');
+        return $this->belongsTo(EmployeeDocumentRequest::class, 'employee_document_request_id');
     }
 
-    public function remarks(): HasMany
+    public function actionedBy(): BelongsTo
     {
-        return $this->hasMany(EmployeeDocumentRemark::class, 'employee_document_id', 'id');
+        return $this->belongsTo(User::class, 'actioned_by');
     }
 
-    public function latestRemark(): HasOne
+    public function physicalReceiver(): BelongsTo
     {
-        return $this->remarks()->one()->ofMany('created_at')->where('is_visible', true);
+        return $this->belongsTo(User::class, 'physically_received_by');
     }
 
-    public function documentType(): BelongsTo
-    {
-        return $this->belongsTo(EmployeeDocumentType::class, 'employee_document_type_id', 'id');
-    }
-
-    // * Attributes
     protected function documentUrl(): Attribute
     {
-        return Attribute::make(
-            get: fn () => $this->document ? route('employee.documents.download', $this) : null,
-        );
-    }
-
-    // * Scopes
-    public function scopeType(Builder $query, int $type): void
-    {
-        $query->where('type', $type);
-    }
-
-    public function scopeFor(Builder $query, int $employeeId): void
-    {
-        $query->where('employee_id', $employeeId);
-    }
-
-    public function scopePendingVerification(Builder $query): void
-    {
-        $query->where('document_status', DocumentStatus::PendingVerification->value);
-    }
-
-    public function scopeApproved(Builder $query): void
-    {
-        $query->where('document_status', DocumentStatus::Verified->value);
-    }
-
-    public function scopeRejected(Builder $query): void
-    {
-        $query->where('document_status', DocumentStatus::Rejected->value);
-    }
-
-    public function scopePendingUpload(Builder $query): void
-    {
-        $query->where('document_status', DocumentStatus::PendingUpload->value);
+        return Attribute::make(get: fn () => route('employee.documents.download', $this));
     }
 }

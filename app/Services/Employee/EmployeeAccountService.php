@@ -70,8 +70,12 @@ final class EmployeeAccountService
             $role = Role::where('guard_name', 'web')->findOrFail($employee->role_id);
             $password = generatePassword(16);
             $user = $this->createAccount($actor, $role, $employee->fullName, $employee->email_address, $password);
-            $employee->update(['user_id' => $user->id, 'is_suspended' => false, 'status' => EmployeeStatus::Active]);
-            $employee->employeeWithoutEmail()->firstOrCreate();
+            $employee->update([
+                'user_id' => $user->id,
+                'is_suspended' => false,
+                'status' => EmployeeStatus::Active,
+                'mailbox_pending' => true,
+            ]);
             $this->setup->initialize($employee);
 
             DB::afterCommit(fn () => Mail::to($employee->personal_email)->queue(
@@ -126,7 +130,7 @@ final class EmployeeAccountService
     {
         return DB::transaction(function () use ($employee) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            if (! $employee->employeeWithoutEmail()->exists()) {
+            if (! $employee->mailbox_pending) {
                 return response()->json(['success' => false, 'message' => 'Employee already has an email account.'], 400);
             }
             if (! $employee->email_address || ! $employee->personal_email) {
@@ -160,7 +164,7 @@ final class EmployeeAccountService
 
             return false;
         }
-        $employee->employeeWithoutEmail()->delete();
+        $employee->update(['mailbox_pending' => false]);
 
         return true;
     }

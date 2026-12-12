@@ -10,6 +10,7 @@ final class DocumentRecordRequest extends FormRequest
     {
         return [
             'id' => 'required|integer|min:1',
+            'submission_id' => 'sometimes|integer|min:1',
         ];
     }
 }

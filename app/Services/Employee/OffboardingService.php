@@ -17,24 +17,21 @@ final class OffboardingService
         private readonly EmployeeAccountService $accounts,
     ) {}
 
-    public function finishDeboard(int $id, array $files): void
+    public function finishDeboard(int $id, array $files, int $actor, array $metadata): void
     {
         $paths = [];
         try {
-            DB::transaction(function () use ($id, $files, &$paths) {
+            DB::transaction(function () use ($id, $files, $actor, $metadata, &$paths) {
                 $employee = Employee::query()->lockForUpdate()->findOrFail($id);
                 if ($employee->exit_status !== ExitStatus::Pending) {
                     return;
                 }
                 if ($files !== []) {
-                    $type = EmployeeDocumentType::active()->find((int) config('variable.other_employee_document_type_id'));
+                    $type = EmployeeDocumentType::active()->sharedLock()->find((int) config('variable.other_employee_document_type_id'));
                     abort_unless($type, 422, 'Configure the other document type before storing offboarding documents.');
                     foreach ($files as $key => $file) {
-                        $document = $employee->employeeDocuments()->make([
-                            'employee_document_type_id' => $type->id,
-                            'document_field' => str_replace('_', ' ', $key),
-                        ]);
-                        $this->documents->saveUpload($document, $file, $paths);
+                        $request = $this->documents->requestDocument($employee, $type, str_replace('_', ' ', $key), $actor);
+                        $this->documents->saveUpload($request, $file, $paths, $actor, $metadata[$key] ?? []);
                     }
                 }
                 $employee->update(['exit_status' => ExitStatus::Deboarded]);

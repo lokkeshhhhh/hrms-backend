@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Permission\Models\Role;
 
@@ -36,6 +35,7 @@ class Employee extends Model
         'is_doc_link_expired',
         'reporting_manager_id',
         'email_address',
+        'mailbox_pending',
         'pri_country_code',
         'pri_phone_number',
         'sec_country_code',
@@ -97,6 +97,7 @@ class Employee extends Model
         'exit_status' => ExitStatus::class,
         'exit_type' => ExitType::class,
         'is_suspended' => 'boolean',
+        'mailbox_pending' => 'boolean',
         'references' => 'array',
     ];
 
@@ -104,7 +105,7 @@ class Employee extends Model
         'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id',
         'pan', 'gst', 'uan_number', 'esic_number',
         'basic_salary', 'ctc', 'buyout_amount', 'received_documents', 'references',
-        'personal_email', 'dob', 'address', 'zip_code',
+        'personal_email', 'dob', 'address', 'zip_code', 'mailbox_pending',
         'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code',
     ];
 
@@ -219,19 +220,19 @@ class Employee extends Model
         return $this->hasMany(Expense::class, 'employee_user_id', 'user_id');
     }
 
-    public function employeeDocuments(): HasMany
+    public function documentRequests(): HasMany
     {
-        return $this->hasMany(EmployeeDocument::class, 'employee_id', 'id');
+        return $this->hasMany(EmployeeDocumentRequest::class);
+    }
+
+    public function employeeDocuments(): HasManyThrough
+    {
+        return $this->hasManyThrough(EmployeeDocument::class, EmployeeDocumentRequest::class);
     }
 
     public function projectEmployees(): HasMany
     {
         return $this->hasMany(ProjectEmployee::class, 'employee_id', 'id');
-    }
-
-    public function employeeWithoutEmail(): HasOne
-    {
-        return $this->hasOne(EmployeesWithoutEmail::class);
     }
 
     public function primaryHeadquarter()

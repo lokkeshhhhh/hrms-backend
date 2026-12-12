@@ -32,7 +32,12 @@ final class PrivateMedia
     public static function download(string $directory, ?string $filename): StreamedResponse
     {
         abort_unless($filename, 404);
-        $path = self::path($directory, $filename);
+
+        return self::downloadPath(self::path($directory, $filename), $filename);
+    }
+
+    public static function downloadPath(string $path, string $filename): StreamedResponse
+    {
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
 

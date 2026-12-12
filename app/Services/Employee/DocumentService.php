@@ -2,16 +2,15 @@
 
 namespace App\Services\Employee;
 
+use App\Enums\Employee\DocumentRequestStatus;
 use App\Enums\Employee\DocumentStatus;
-use App\Events\DocumentReceivedPhysically;
-use App\Events\DocumentRecordCreated;
-use App\Events\DocumentUploaded;
-use App\Events\DocumentVerificationStatusUpdated;
 use App\Events\EmployeeDocumentAccessed;
 use App\Models\Country;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
+use App\Models\EmployeeDocumentRequest;
 use App\Models\EmployeeDocumentType;
+use App\Models\User;
 use App\Support\PrivateMedia;
 use App\Traits\Encrypt;
 use Carbon\Carbon;
@@ -19,6 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -31,28 +31,41 @@ final class DocumentService
 
     public function documentTypes(): Collection
     {
-        return EmployeeDocumentType::latest('name')->oldest('status')->get();
+        return EmployeeDocumentType::orderBy('sort_order')->orderBy('name')->get();
     }
 
     public function createType(array $data): EmployeeDocumentType
     {
+        $prefix = Str::limit(Str::slug($data['name']) ?: 'document', 70, '');
+        $data['code'] ??= rtrim($prefix, '-').'-'.Str::lower((string) Str::ulid());
         $type = new EmployeeDocumentType;
         $this->updateType($type, $data);
 
-        return $type;
+        return $type->refresh();
     }
 
     public function updateType(EmployeeDocumentType $type, array $data): void
     {
-        $type->name = ucwords($data['name']);
-        $type->description = $data['description'] ?? null;
-        $type->is_physically_receivable = $data['is_physically_receivable'] ?? false;
-        $type->save();
+        DB::transaction(function () use ($type, $data) {
+            if ($type->exists) {
+                $type = EmployeeDocumentType::query()->lockForUpdate()->findOrFail($type->id);
+            }
+            if ($data['is_physically_required'] ?? $type->is_physically_required) {
+                $data['is_physically_receivable'] = true;
+            }
+            $type->fill($data)->save();
+
+            if ($type->wasChanged('is_physically_required') && ! $type->is_physically_required) {
+                $type->documentRequests()
+                    ->where('status', DocumentRequestStatus::PendingPhysicalReceipt->value)
+                    ->update(['status' => DocumentRequestStatus::Fulfilled->value]);
+            }
+        });
     }
 
     public function setTypeStatus(EmployeeDocumentType $type, bool $status): void
     {
-        $type->status = $status;
+        $type->status = (int) $status;
         $type->save();
     }
 
@@ -81,9 +94,16 @@ final class DocumentService
             default => '',
         };
         $employeeDocuments = $canAccess
-            ? $this->uploadableDocuments($employee)->map(fn (EmployeeDocument $document) => $document->only([
-                'id', 'employee_document_type_id', 'document_field', 'document_status',
-            ]) + ['document_url' => null, 'document_type' => $document->documentType])->all()
+            ? $this->requestedUploads($employee)->map(fn (EmployeeDocumentRequest $request) => $request->only([
+                'id', 'employee_document_type_id', 'document_field',
+            ]) + [
+                'due_date' => $request->due_date?->toDateString(),
+                'status' => $request->status->value,
+                'document_status' => $request->status->legacyStatus(),
+                'document_url' => null,
+                'document_type' => $request->documentType,
+                'upload_key' => 'documents['.$request->id.']',
+            ])->all()
             : [];
         $countryPhoneCodes = Country::whereNotNull('phonecode')->pluck('phonecode');
         $totalReferences = count($employee->references);
@@ -96,164 +116,247 @@ final class DocumentService
         return ! $employee->doc_link_expiry_date || Carbon::parse($employee->doc_link_expiry_date)->endOfDay()->isPast();
     }
 
-    public function uploadField(EmployeeDocument $document): string
+    public function uploadField(EmployeeDocumentRequest $request): string
     {
-        // PHP normalizes spaces and periods in multipart field names.
-        return str_replace([' ', '.'], '_', $document->document_field ?? $document->documentType->name);
+        // PHP normalizes spaces and periods in legacy multipart field names.
+        return str_replace([' ', '.'], '_', $request->document_field ?? $request->documentType->name);
+    }
+
+    public function legacyCandidateField(EmployeeDocumentRequest $request): string
+    {
+        return $this->uploadField($request).'_'.$request->employee_document_type_id;
     }
 
     public function requestedUploads(Employee $employee, bool $lock = false): Collection
     {
-        return $this->uploadableDocuments($employee, $lock)
-            ->groupBy(fn (EmployeeDocument $document) => $this->uploadField($document).'_'.$document->employee_document_type_id);
-    }
-
-    private function uploadableDocuments(Employee $employee, bool $lock = false): Collection
-    {
-        return $employee->employeeDocuments()->without('employee')
-            ->whereIn('document_status', [DocumentStatus::Rejected->value, DocumentStatus::PendingUpload->value])
+        return $employee->documentRequests()->with('documentType')
+            ->whereIn('status', [DocumentRequestStatus::PendingUpload->value, DocumentRequestStatus::Rejected->value])
             ->when($lock, fn ($query) => $query->lockForUpdate())->oldest('id')->get();
     }
 
-    public function storeDocumentsAndReferences(string $token, array $files, array $references): void
+    public function storeDocumentsAndReferences(string $token, array $data): void
     {
         $newPaths = [];
-        $oldPaths = [];
         try {
-            DB::transaction(function () use ($token, $files, $references, &$newPaths, &$oldPaths) {
+            DB::transaction(function () use ($token, $data, &$newPaths) {
                 $employee = $this->employeeForToken($token, lock: true);
                 $this->assertUploadOpen($employee);
-                $documents = $this->requestedUploads($employee, lock: true);
-
-                // HR can change the requested documents between validation and submission.
-                if ($documents->keys()->diff(array_keys($files))->isNotEmpty()) {
+                // Lock the employee's document policies before taking any request locks.
+                EmployeeDocumentType::withTrashed()
+                    ->whereIn('id', $employee->documentRequests()->select('employee_document_type_id'))
+                    ->orderBy('id')->sharedLock()->get(['id']);
+                $requests = $this->requestedUploads($employee, lock: true);
+                $files = $data['documents'] ?? [];
+                if (array_diff_key($files, $requests->keyBy('id')->all()) !== []) {
                     throw ValidationException::withMessages(['documents' => 'Requested documents changed. Reload the upload form.']);
                 }
-                foreach ($documents as $key => $matchingDocuments) {
-                    // Legacy records can share the same upload field for a repeated request.
-                    foreach ($matchingDocuments as $document) {
-                        if ($document->document) {
-                            $oldPaths[] = $this->path($document);
+
+                foreach ($requests->groupBy($this->legacyCandidateField(...)) as $key => $matchingRequests) {
+                    $legacyFile = $data[$key] ?? null;
+                    if ($legacyFile && $matchingRequests->count() !== 1) {
+                        throw ValidationException::withMessages(['documents' => 'Use the request ID upload fields for documents that share a name.']);
+                    }
+                    foreach ($matchingRequests as $request) {
+                        $file = $files[$request->id] ?? $legacyFile;
+                        if ($legacyFile && isset($files[$request->id])) {
+                            throw ValidationException::withMessages(['documents' => 'Submit one file per document request.']);
                         }
-                        $this->saveUpload($document, $files[$key], $newPaths, false);
+                        if (! $file instanceof UploadedFile) {
+                            if ($request->documentType->is_mandatory || isset($data['document_metadata'][$request->id])) {
+                                throw ValidationException::withMessages(['documents' => 'A requested file is missing. Reload the upload form.']);
+                            }
+
+                            continue;
+                        }
+                        $this->saveUpload($request, $file, $newPaths, metadata: $data['document_metadata'][$request->id] ?? []);
                     }
                 }
-                if ($employee->references === [] && $references !== []) {
-                    $this->references->append($employee, $references);
+                if ($employee->references === [] && ! empty($data['references'])) {
+                    $this->references->append($employee, $data['references']);
                 }
-                $employee->is_doc_link_expired = true;
-                $employee->save();
+                $employee->update(['is_doc_link_expired' => true]);
             });
         } catch (Throwable $error) {
             $this->discardUploads($newPaths);
             throw $error;
         }
-        $this->discardUploads($oldPaths);
     }
 
-    public function requestDocuments(Employee $employee, array $typeIds, array $otherLabels): void
+    public function requestDocuments(Employee $employee, array $typeIds, array $otherLabels, array $requests, int $actor): void
     {
         $otherType = (int) config('variable.other_employee_document_type_id');
-        if ($otherLabels !== [] && ! EmployeeDocumentType::active()->whereKey($otherType)->exists()) {
-            throw ValidationException::withMessages(['other_document_fields' => 'Configure the other document type before requesting custom documents.']);
-        }
-
         foreach ($typeIds as $typeId) {
-            $this->requestDocument($employee, ['employee_document_type_id' => $typeId, 'document_field' => null]);
+            $requests[] = ['employee_document_type_id' => $typeId];
         }
         foreach ($otherLabels as $label) {
-            $this->requestDocument($employee, ['employee_document_type_id' => $otherType, 'document_field' => $label]);
+            $requests[] = ['employee_document_type_id' => $otherType, 'document_field' => $label];
+        }
+
+        $types = EmployeeDocumentType::active()->whereKey(array_column($requests, 'employee_document_type_id'))->sharedLock()->get()->keyBy('id');
+        foreach ($requests as $attributes) {
+            $type = $types->get($attributes['employee_document_type_id']);
+            if (! $type) {
+                throw ValidationException::withMessages(['document_requests' => 'Select an active document type or configure the custom document type.']);
+            }
+            $this->requestDocument($employee, $type, $attributes['document_field'] ?? null, $actor, $attributes);
         }
     }
 
-    private function requestDocument(Employee $employee, array $attributes): void
+    public function requestDocument(Employee $employee, EmployeeDocumentType $type, ?string $label, int $actor, array $options = []): EmployeeDocumentRequest
     {
-        $document = $employee->employeeDocuments()->firstOrCreate($attributes);
-        if ($document->wasRecentlyCreated) {
-            DocumentRecordCreated::dispatch($document);
+        // All callers lock the employee before creating or reusing a request.
+        $request = $employee->documentRequests()->firstOrNew([
+            'employee_document_type_id' => $type->id,
+            'document_field' => $label,
+        ]);
+        if (! $request->exists) {
+            $request->fill([
+                'requested_by' => $actor,
+                'due_date' => $options['due_date'] ?? null,
+                'status' => DocumentRequestStatus::PendingUpload,
+            ]);
+            $this->recordRemark($request, 'requested', $options['remarks'] ?? 'Document requested.', $actor);
         }
+
+        return $request->setRelation('documentType', $type);
     }
 
-    public function find(int $id, bool $lock = false): EmployeeDocument
+    public function findRequest(int $id, bool $lock = false): EmployeeDocumentRequest
     {
-        return EmployeeDocument::query()->whereHas('employee')
-            ->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail($id);
+        $requests = EmployeeDocumentRequest::whereHas('employee');
+        if (! $lock) {
+            return $requests->with('documentType')->findOrFail($id);
+        }
+
+        // Take locks in the same order as a policy update to keep fulfillment consistent.
+        $typeId = (clone $requests)->findOrFail($id, ['employee_document_type_id'])->employee_document_type_id;
+        $type = EmployeeDocumentType::withTrashed()->sharedLock()->findOrFail($typeId);
+
+        return $requests->lockForUpdate()->findOrFail($id)->setRelation('documentType', $type);
     }
 
     public function download(EmployeeDocument $document): StreamedResponse
     {
-        $employee = $document->employee;
+        $employee = $document->documentRequest?->employee;
         abort_unless($employee, 404);
 
-        $download = PrivateMedia::download('employee-documents/'.$document->employee_id, $document->document);
+        $download = PrivateMedia::downloadPath($document->file_path, $document->file_name);
         EmployeeDocumentAccessed::dispatch($employee, 'Employee document downloaded.');
 
         return $download;
     }
 
-    public function remarks(int $id): Collection
+    public function remarks(int $id): array
     {
-        return $this->find($id)->remarks()->with('actionByUser:id,name')->latest()->get();
+        $request = $this->findRequest($id);
+        $entries = $this->remarkEntries($request, $request->id);
+        foreach ($request->submissions()->get(['id', 'remarks']) as $submission) {
+            $entries = array_merge($entries, $this->remarkEntries($submission, $request->id));
+        }
+        $actors = User::whereKey(array_filter(array_column($entries, 'action_by')))->get(['id', 'name'])->keyBy('id');
+
+        return collect($entries)->sortByDesc('created_at')->values()->map(fn ($entry) => $entry + [
+            'employee_document_id' => $request->id,
+            'action_by_user' => $actors->get($entry['action_by'] ?? null),
+        ])->all();
     }
 
-    public function uploadedDocuments(?int $selectedEmployeeID): array
+    private function remarkEntries(EmployeeDocumentRequest|EmployeeDocument $record, int $requestId): array
+    {
+        $entries = [];
+        $source = $record instanceof EmployeeDocument ? 'submission' : 'request';
+        foreach ($record->remarks ?? [] as $index => $entry) {
+            $entries[] = $entry + [
+                'id' => "$source-{$record->id}-$index",
+                'employee_document_request_id' => $requestId,
+                'submission_id' => $record instanceof EmployeeDocument ? $record->id : null,
+            ];
+        }
+
+        return $entries;
+    }
+
+    public function uploadedDocuments(?int $selectedEmployeeID, bool $canDownload): array
     {
         $employees = Employee::select(['id', 'fname', 'mname', 'lname'])->get();
         $singleEmployee = $selectedEmployeeID !== null;
-        $employeeDocuments = EmployeeDocument::query()->whereHas('employee')
+        $requests = EmployeeDocumentRequest::whereHas('employee')
             ->when($singleEmployee, fn ($query) => $query->where('employee_id', $selectedEmployeeID))
-            ->with('employee:id,fname,mname,lname')->oldest('employee_id')->get();
-        $uploadedDocumentIds = $employeeDocuments->where('employee_document_type_id', '!=', config('variable.other_employee_document_type_id'))->pluck('employee_document_type_id');
-        $remainingDocuments = EmployeeDocumentType::active()->whereNotIn('id', $uploadedDocumentIds)->get();
+            ->with(['employee:id,fname,mname,lname', 'documentType', 'submissions' => fn ($query) => $query->latest('id')])
+            ->orderBy('employee_id')->orderBy('id')->get();
+        $employeeDocuments = $requests->map(function (EmployeeDocumentRequest $request) use ($canDownload) {
+            $latest = $request->submissions->first();
+            if ($request->documentType->is_sensitive && ! $canDownload) {
+                $request->submissions->each->makeHidden(['document_number', 'issuing_authority']);
+            }
+
+            return $request->only([
+                'id', 'employee_id', 'employee_document_type_id', 'document_field', 'requested_by',
+                'created_at', 'updated_at',
+            ]) + [
+                'due_date' => $request->due_date?->toDateString(),
+                'status' => $request->status->value,
+                'document_status' => $request->status->legacyStatus(),
+                'document' => $latest ? basename($latest->file_path) : null,
+                'document_url' => $latest?->document_url,
+                'is_physically_received' => (int) ($latest?->physically_received_at !== null),
+                'document_type' => $request->documentType,
+                'employee' => $request->employee,
+                'submission_id' => $latest?->id,
+                'latest_submission' => $latest,
+                'submissions' => $request->submissions,
+            ];
+        });
+        $usedTypeIds = $requests->where('employee_document_type_id', '!=', config('variable.other_employee_document_type_id'))->pluck('employee_document_type_id');
+        $remainingDocuments = EmployeeDocumentType::active()->whereNotIn('id', $usedTypeIds)->orderBy('sort_order')->get();
 
         return compact('employeeDocuments', 'singleEmployee', 'employees', 'selectedEmployeeID', 'remainingDocuments');
     }
 
-    public function verify(int $id, DocumentStatus $status, ?string $remarks): void
+    public function verify(int $id, DocumentStatus $status, ?string $remarks, int $actor, ?int $expectedSubmission): void
     {
-        DB::transaction(function () use ($id, $status, $remarks) {
-            $document = $this->find($id, lock: true);
-            abort_if(! $document->document, 422, 'Upload the document before verifying it.');
-
-            $document->document_status = $status;
-            $document->save();
-            DocumentVerificationStatusUpdated::dispatch($document, $remarks ?? 'Marked as verified.');
+        DB::transaction(function () use ($id, $status, $remarks, $actor, $expectedSubmission) {
+            $request = $this->findRequest($id, lock: true);
+            $document = $this->latestSubmission($request, $expectedSubmission);
+            $document->fill([
+                'status' => $status,
+                'actioned_by' => $actor,
+                'actioned_at' => now(),
+                'action_reason' => $remarks,
+            ]);
+            $this->recordRemark($document, 'reviewed', $remarks ?? 'Marked as verified.', $actor, visible: true);
+            $this->updateRequestStatus($request, $document);
         });
     }
 
-    public function replace(int $id, array $files): void
+    public function replace(int $id, array $data, int $actor): void
     {
         $newPaths = [];
         try {
-            $oldPath = DB::transaction(function () use ($id, $files, &$newPaths) {
-                $document = $this->find($id, lock: true);
-                $file = $files[$this->uploadField($document)] ?? null;
+            DB::transaction(function () use ($id, $data, $actor, &$newPaths) {
+                $request = $this->findRequest($id, lock: true);
+                if (isset($data['submission_id'])) {
+                    $this->latestSubmission($request, (int) $data['submission_id']);
+                }
+                $file = $data['document'] ?? $data[$this->uploadField($request)] ?? null;
                 abort_unless($file instanceof UploadedFile, 422, 'The requested document field has changed.');
-                $oldPath = $document->document ? $this->path($document) : null;
-                $this->saveUpload($document, $file, $newPaths);
-
-                return $oldPath;
+                $this->saveUpload($request, $file, $newPaths, $actor, $data['metadata'] ?? []);
             });
         } catch (Throwable $error) {
             $this->discardUploads($newPaths);
             throw $error;
         }
-        if ($oldPath) {
-            $this->discardUploads([$oldPath]);
-        }
     }
 
-    public function add(array $data): void
+    public function add(array $data, int $actor): void
     {
         $newPaths = [];
         try {
-            DB::transaction(function () use ($data, &$newPaths) {
+            DB::transaction(function () use ($data, $actor, &$newPaths) {
                 $employee = Employee::query()->lockForUpdate()->findOrFail($data['id']);
-                $document = $employee->employeeDocuments()->make([
-                    'employee_document_type_id' => $data['employee_document_type_id'],
-                    'document_field' => $data['document_field'] ?? null,
-                ]);
-                $this->saveUpload($document, $data['document'], $newPaths, remarks: $data['remarks']);
+                $type = EmployeeDocumentType::active()->sharedLock()->findOrFail($data['employee_document_type_id']);
+                $request = $this->requestDocument($employee, $type, $data['document_field'] ?? null, $actor);
+                $this->saveUpload($request, $data['document'], $newPaths, $actor, $data['metadata'] ?? [], $data['remarks']);
             });
         } catch (Throwable $error) {
             $this->discardUploads($newPaths);
@@ -261,40 +364,88 @@ final class DocumentService
         }
     }
 
-    public function markDocumentAsReceived(int $id): void
+    public function markDocumentAsReceived(int $id, int $actor, ?int $expectedSubmission): void
     {
-        DB::transaction(function () use ($id) {
-            $document = $this->find($id, lock: true);
-            if ($document->is_physically_received) {
+        DB::transaction(function () use ($id, $actor, $expectedSubmission) {
+            $request = $this->findRequest($id, lock: true);
+            abort_unless($request->documentType->is_physically_required || $request->documentType->is_physically_receivable, 422, 'This document does not accept a physical copy.');
+            $document = $this->latestSubmission($request, $expectedSubmission);
+            if ($document->physically_received_at) {
                 return;
             }
-            $document->is_physically_received = true;
-            $document->save();
-            DocumentReceivedPhysically::dispatch($document);
+            $document->fill(['physically_received_by' => $actor, 'physically_received_at' => now()]);
+            $this->recordRemark($document, 'physical_receipt', 'Document was received physically.', $actor);
+            $this->updateRequestStatus($request, $document);
         });
     }
 
-    public function remove(int $id): void
+    public function remove(int $id, int $actor, ?int $expectedSubmission): void
     {
-        $path = DB::transaction(function () use ($id) {
-            $document = $this->find($id, lock: true);
-            $path = $document->document ? $this->path($document) : null;
-            $document->delete();
-
-            return $path;
+        DB::transaction(function () use ($id, $actor, $expectedSubmission) {
+            $request = $this->findRequest($id, lock: true);
+            if ($expectedSubmission !== null) {
+                $this->latestSubmission($request, $expectedSubmission);
+            }
+            $this->recordRemark($request, 'removed', 'Document request removed.', $actor);
+            $request->submissions()->delete();
+            $request->delete();
         });
-        if ($path) {
-            $this->discardUploads([$path]);
-        }
     }
 
-    public function saveUpload(EmployeeDocument $document, UploadedFile $file, array &$newPaths, bool $admin = true, ?string $remarks = null): void
+    public function saveUpload(EmployeeDocumentRequest $request, UploadedFile $file, array &$newPaths, ?int $actor = null, array $metadata = [], ?string $remarks = null): void
     {
-        $document->document = PrivateMedia::store($file, $this->uploadField($document), 'employee-documents/'.$document->employee_id);
-        $newPaths[] = $this->path($document);
-        $document->document_status = DocumentStatus::PendingVerification;
-        $document->save();
-        DocumentUploaded::dispatch($document, $admin, $remarks);
+        $request = $this->findRequest($request->id, lock: true);
+        $metadata = DocumentUploadPolicy::validate($request->documentType, $file, $metadata);
+        $directory = 'employee-documents/'.$request->employee_id;
+        $filename = PrivateMedia::store($file, $this->uploadField($request), $directory);
+        $newPaths[] = $path = PrivateMedia::path($directory, $filename);
+
+        $document = $request->submissions()->make($metadata + [
+            'file_name' => Str::limit($file->getClientOriginalName(), 191, ''),
+            'file_path' => $path,
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'status' => $request->documentType->requires_verification ? DocumentStatus::PendingVerification : DocumentStatus::Verified,
+        ]);
+        $message = $actor === null ? 'Document uploaded by hiree.' : 'Document uploaded by admin team.';
+        $this->recordRemark($document, 'uploaded', $remarks ? $message.' '.$remarks : $message, $actor);
+        $this->updateRequestStatus($request, $document);
+    }
+
+    private function latestSubmission(EmployeeDocumentRequest $request, ?int $expectedSubmission): EmployeeDocument
+    {
+        $document = $request->latestSubmission()->first();
+        abort_if($expectedSubmission !== null && $expectedSubmission !== $document?->id, 409, 'This document has a newer submission. Reload the document list.');
+        abort_unless($document, 422, 'Upload a document first.');
+
+        return $document;
+    }
+
+    private function updateRequestStatus(EmployeeDocumentRequest $request, EmployeeDocument $document): void
+    {
+        $status = match ($document->status) {
+            DocumentStatus::Rejected => DocumentRequestStatus::Rejected,
+            DocumentStatus::PendingVerification => DocumentRequestStatus::PendingVerification,
+            DocumentStatus::Verified => $request->documentType->is_physically_required && ! $document->physically_received_at
+                ? DocumentRequestStatus::PendingPhysicalReceipt : DocumentRequestStatus::Fulfilled,
+        };
+        $request->update(['status' => $status]);
+    }
+
+    public function recordRemark(EmployeeDocumentRequest|EmployeeDocument $record, string $event, string $message, ?int $actor, bool $visible = false): void
+    {
+        $remarks = $record->remarks ?? [];
+        $timestamp = now()->toDateTimeString();
+        $remarks[] = [
+            'event' => $event,
+            'action_by' => $actor,
+            'remarks' => $message,
+            'is_visible' => $visible,
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ];
+        $record->remarks = $remarks;
+        $record->save();
     }
 
     public function discardUploads(array $paths): void
@@ -302,10 +453,5 @@ final class DocumentService
         if ($paths !== []) {
             Storage::disk('local')->delete($paths);
         }
-    }
-
-    private function path(EmployeeDocument $document): string
-    {
-        return PrivateMedia::path('employee-documents/'.$document->employee_id, $document->document);
     }
 }

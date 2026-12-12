@@ -12,6 +12,7 @@ final class VerifyDocumentRequest extends FormRequest
     {
         return [
             'id' => 'required|integer|min:1',
+            'submission_id' => 'sometimes|integer|min:1',
             'status' => ['required', Rule::enum(DocumentStatus::class)->only([DocumentStatus::Rejected, DocumentStatus::Verified])],
             'remarks' => 'required_if:status,0|nullable|string|max:2000',
         ];

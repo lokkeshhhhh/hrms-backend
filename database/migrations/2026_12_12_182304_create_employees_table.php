@@ -10,9 +10,8 @@ return new class extends Migration
     {
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('user_id')->nullable();
-            $table->string('employee_id', 191)->nullable()->unique()
-                ->comment('Issued employee identifier retained after soft deletion');
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('employee_id', 191)->nullable()->unique()->comment('Issued employee identifier retained after soft deletion');
             $table->string('fname', 191);
             $table->string('mname', 191)->nullable();
             $table->string('lname', 191);
@@ -21,11 +20,10 @@ return new class extends Migration
             $table->bigInteger('role_id')->nullable();
             $table->string('image', 191)->nullable();
             $table->date('joining_date');
-            $table->date('doc_link_expiry_date')->nullable()
-                ->comment('Last date the candidate can use the document submission link');
-            $table->smallInteger('is_doc_link_expired')->nullable()
-                ->comment('1 when closed for review or expired, 0 when open');
+            $table->date('doc_link_expiry_date')->nullable()->comment('Last date the candidate can use the document submission link');
+            $table->smallInteger('is_doc_link_expired')->nullable()->comment('1 when closed for review or expired, 0 when open');
             $table->string('email_address', 191)->nullable();
+            $table->boolean('mailbox_pending')->default(false)->comment('Work mailbox provisioning is pending');
             $table->integer('pri_country_code');
             $table->string('pri_phone_number', 191);
             $table->integer('sec_country_code')->nullable();
@@ -43,8 +41,7 @@ return new class extends Migration
             $table->decimal('basic_salary', 12, 2)->nullable();
             $table->string('uan_number', 191)->nullable();
             $table->string('esic_number', 191)->nullable();
-            $table->enum('status', ['0', '1', '2'])->default('1')
-                ->comment('0 inactive, 1 active, 2 onboarding');
+            $table->enum('status', ['0', '1', '2'])->default('1')->comment('0 inactive, 1 active, 2 onboarding');
             $table->smallInteger('is_suspended')->default(1);
             $table->string('blood_group', 191)->nullable();
             $table->string('emergency_contact_name', 191)->nullable();
@@ -53,13 +50,11 @@ return new class extends Migration
             $table->string('emergency_contact_relation', 191)->nullable();
             $table->string('bank_name', 191)->nullable()->comment('Bank used for payroll disbursement');
             $table->string('branch_name', 191)->nullable()->comment('Payroll bank branch');
-            $table->string('account_number', 191)->nullable()
-                ->comment('Payroll account number stored as text to preserve leading zeroes');
+            $table->string('account_number', 191)->nullable()->comment('Payroll account number stored as text to preserve leading zeroes');
             $table->string('ifsc_code', 191)->nullable()->comment('Indian Financial System Code of the payroll branch');
             $table->string('upi_id', 191)->nullable()->comment('Optional payment address');
 
-            $table->jsonb('references')->default('[]')
-                ->comment('Ordered reference objects with numeric IDs, contact details and nullable verification results');
+            $table->jsonb('references')->default('[]')->comment('Ordered reference objects with numeric IDs, contact details and nullable verification results');
             $table->timestamps();
             $table->text('received_documents')->nullable();
             $table->smallInteger('is_hidden')->default(0);
@@ -72,8 +67,7 @@ return new class extends Migration
             $table->decimal('ctc', 12, 2)->nullable();
             $table->string('guardian_name', 191)->nullable();
             $table->string('duration', 191)->nullable();
-            $table->enum('exit_type', ['0', '1'])->nullable()
-                ->comment('0 termination, 1 resignation, NULL before an exit is recorded');
+            $table->enum('exit_type', ['0', '1'])->nullable()->comment('0 termination, 1 resignation, NULL before an exit is recorded');
             $table->date('resignation_date')->nullable();
             $table->smallInteger('opted_for_buyout')->nullable();
             $table->decimal('buyout_amount', 10, 2)->nullable();
@@ -81,8 +75,7 @@ return new class extends Migration
             $table->smallInteger('notice_period_duration')->nullable();
             $table->date('fnf_date')->nullable();
             $table->date('deboarding_date')->nullable()->comment('Last working day');
-            $table->enum('exit_status', ['0', '1', '2'])->default('0')
-                ->comment('0 pending, 1 deboarded, 2 final settlement complete');
+            $table->enum('exit_status', ['0', '1', '2'])->default('0')->comment('0 pending, 1 deboarded, 2 final settlement complete');
             $table->smallInteger('is_wfh')->default(0);
             $table->bigInteger('sub_department_id')->nullable();
             $table->bigInteger('people_manager')->nullable();
@@ -90,7 +83,7 @@ return new class extends Migration
             $table->bigInteger('pri_hq_id')->nullable();
             $table->bigInteger('sec_hq_id')->nullable();
 
-            // Shared modules will add foreign keys for these indexed relationship IDs.
+            // Shared modules will add foreign keys for the remaining relationship IDs.
             $table->unique('user_id', 'employees_user_id_unique');
             $table->index('department_id');
             $table->index('designation_id');

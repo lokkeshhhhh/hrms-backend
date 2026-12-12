@@ -18,9 +18,10 @@ final class OffboardingController extends ApiController
     {
         $data = $request->validated();
         $id = $data['id'];
-        unset($data['id']);
+        $metadata = $data['document_metadata'] ?? [];
+        unset($data['id'], $data['document_metadata']);
 
-        $this->service->finishDeboard($id, $data);
+        $this->service->finishDeboard($id, $data, $request->user()->id, $metadata);
 
         return response()->json(['message' => 'Employee deboarded successfully successfully.']);
     }

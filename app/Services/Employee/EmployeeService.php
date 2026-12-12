@@ -2,7 +2,7 @@
 
 namespace App\Services\Employee;
 
-use App\Enums\Employee\DocumentStatus;
+use App\Enums\Employee\DocumentRequestStatus;
 use App\Enums\Employee\EmployeeStatus;
 use App\Http\Resources\EmployeeResource;
 use App\Models\Country;
@@ -30,20 +30,20 @@ final class EmployeeService
 
     public function index(bool $isArchiveRoute, User $actor)
     {
-        $employees = Employee::select(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status'])->when($isArchiveRoute, function ($query) {
+        $employees = Employee::select(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($isArchiveRoute, function ($query) {
             $query->where('status', EmployeeStatus::Inactive->value)->orWhere('is_hidden', 1);
         }, function ($query) {
             $query->where(function ($query) {
                 $query->whereIn('status', [EmployeeStatus::Active->value, EmployeeStatus::Onboarding->value]);
             })->where('is_hidden', 0);
-        })->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['employeeWithoutEmail as pending_email_creation', 'employeeDocuments as total_documents', 'employeeDocuments as total_asked_documents' => function ($query) {
-            $query->where('document_status', DocumentStatus::PendingUpload->value);
-        }, 'employeeDocuments as total_uploaded_documents' => function ($query) {
-            $query->where('document_status', DocumentStatus::PendingVerification->value);
-        }, 'employeeDocuments as total_verified_documents' => function ($query) {
-            $query->where('document_status', DocumentStatus::Verified->value);
-        }, 'employeeDocuments as total_rejected_documents' => function ($query) {
-            $query->where('document_status', DocumentStatus::Rejected->value);
+        })->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
+            $query->where('status', DocumentRequestStatus::PendingUpload->value);
+        }, 'documentRequests as total_uploaded_documents' => function ($query) {
+            $query->where('status', DocumentRequestStatus::PendingVerification->value);
+        }, 'documentRequests as total_verified_documents' => function ($query) {
+            $query->whereIn('status', [DocumentRequestStatus::Fulfilled->value, DocumentRequestStatus::PendingPhysicalReceipt->value]);
+        }, 'documentRequests as total_rejected_documents' => function ($query) {
+            $query->where('status', DocumentRequestStatus::Rejected->value);
         }])->with(['department:id,name', 'subDepartment:id,name', 'role:id,name', 'designation:id,name'])->oldest('fname')->get();
         if ($isArchiveRoute) {
             $inactiveEmployees = $employees;

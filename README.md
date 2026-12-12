@@ -12,13 +12,13 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The active migrations create the employee lifecycle tables and Laravel's cache and job batch tables. The consolidated source schema is available in `database/migrations/Legacy`. Employee relationship IDs stay in the lifecycle tables, with foreign keys to shared tables deferred until their modules have migrations.
+Create a fresh PostgreSQL database named `hrms_backend` and enter its connection details in `.env`. The active migrations create `users` first, then the employee lifecycle, document access audit, and Laravel cache and job batch tables. The consolidated source schema is available in `database/migrations/Legacy`. Employee document requests reference employee records and user accounts, and each submitted file is stored under its request.
 
 ```sh
 php artisan migrate
 ```
 
-Full API setup and seeding require the shared schema, including users, permissions, country data, and document access auditing. Once that schema is installed, run:
+The revised create migrations apply to fresh databases. Existing databases retain their original layout and records. Full API setup and seeding also require the shared permissions and country data. Once that schema is installed, run:
 
 ```sh
 php artisan db:seed
@@ -47,7 +47,7 @@ Employee management and self-service routes are under `/api/employees`. The HTTP
 | Open a candidate upload link | `GET /api/employee-onboarding/{hashedID}` |
 | Submit candidate documents | `POST /api/employee-onboarding/submissions` |
 
-Previously issued candidate links can still use the original public upload paths.
+Previously issued candidate links can still use the original public upload paths. See the [employee API reference](docs/employee-api.md) for request IDs, file and metadata fields, and document review states.
 
 The templates under `resources/views` generate documents, spreadsheets, and email. Employee onboarding documents and recruitment attachments uploaded through the API use private storage.
 

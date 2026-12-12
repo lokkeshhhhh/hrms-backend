@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Employee;
 
 use App\Enums\Employee\DocumentStatus;
+use App\Enums\Permission;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Requests\Employee\Document\AdditionalDocumentRequest;
 use App\Http\Requests\Employee\Document\DocumentRecordRequest;
@@ -60,7 +61,7 @@ final class EmployeeDocumentController extends ApiController
     public function storeDocumentsAndReferences(OnboardingSubmissionRequest $request)
     {
         $data = $request->validated();
-        $this->service->storeDocumentsAndReferences($data['id'], $data, $data['references'] ?? []);
+        $this->service->storeDocumentsAndReferences($data['id'], $data);
 
         return response()->json(['message' => 'Your form submission was successful, the documents have been uploaded.', 'success' => true]);
     }
@@ -72,41 +73,50 @@ final class EmployeeDocumentController extends ApiController
 
     public function uploadedDocuments(UploadedDocumentsRequest $request)
     {
-        return $this->respond($this->service->uploadedDocuments($request->validated('employee_id')));
+        return $this->respond($this->service->uploadedDocuments(
+            $request->validated('employee_id'),
+            $request->user()->can(Permission::EmployeeDocumentsDownload->value),
+        ));
     }
 
     public function toggleDocVerificationStatus(VerifyDocumentRequest $request)
     {
         $data = $request->validated();
-        $this->service->verify($data['id'], DocumentStatus::from($data['status']), $data['remarks'] ?? null);
+        $this->service->verify(
+            $data['id'],
+            DocumentStatus::from($data['status']),
+            $data['remarks'] ?? null,
+            $request->user()->id,
+            $request->integer('submission_id') ?: null,
+        );
 
         return response()->noContent();
     }
 
     public function hrDocumentUpload(ReplaceDocumentRequest $request)
     {
-        $this->service->replace($request->validated('id'), $request->validated());
+        $this->service->replace($request->validated('id'), $request->validated(), $request->user()->id);
 
         return response()->json(['message' => 'Document uploaded successfully.']);
     }
 
     public function hrAdditionalDocumentUpload(AdditionalDocumentRequest $request)
     {
-        $this->service->add($request->validated());
+        $this->service->add($request->validated(), $request->user()->id);
 
         return response()->json(['message' => 'Document uploaded successfully.']);
     }
 
     public function markDocumentAsReceived(DocumentRecordRequest $request)
     {
-        $this->service->markDocumentAsReceived($request->validated('id'));
+        $this->service->markDocumentAsReceived($request->validated('id'), $request->user()->id, $request->integer('submission_id') ?: null);
 
         return response()->json(['message' => 'Document marked as received successfully.']);
     }
 
     public function removeDocumentRecord(DocumentRecordRequest $request)
     {
-        $this->service->remove($request->validated('id'));
+        $this->service->remove($request->validated('id'), $request->user()->id, $request->integer('submission_id') ?: null);
 
         return response()->json(['message' => 'Record removed successfully.']);
     }
