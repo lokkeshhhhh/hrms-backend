@@ -16,14 +16,6 @@ class PermissionService
         return ['permissions' => Permission::where('guard_name', 'web')->with('roles')->orderBy('name')->get()->groupBy('module')];
     }
 
-    public function create(): array
-    {
-        return [
-            'roles' => Role::where('guard_name', 'web')->orderBy('name')->get(),
-            'modules' => PermissionKey::modules(),
-        ];
-    }
-
     public function store(PermissionRequest $request)
     {
         abort_unless($request->user()->hasRole('admin'), 403);
@@ -35,14 +27,6 @@ class PermissionService
         });
 
         return response()->json(['data' => $permission], 201);
-    }
-
-    public function edit(int $id): array
-    {
-        return [
-            'permission' => Permission::where('guard_name', 'web')->with('roles')->findOrFail($id),
-            ...$this->create(),
-        ];
     }
 
     public function update(PermissionRequest $request, int $id): array

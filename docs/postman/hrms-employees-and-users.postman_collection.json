@@ -1,0 +1,4932 @@
+{
+  "info": {
+    "name": "HRMS API v1 – Employees and Users",
+    "description": "Requests from routes/api/employee.php and routes/api/users.php. Set base_url, login_email, and login_password, then send Authentication → Sign in and save bearer token. Protected requests inherit the saved bearer token. Candidate endpoints use the encrypted onboarding token. Set IDs in collection variables or send the corresponding create request to save the returned ID. GET filters and pagination are query parameters. Write inputs are in the JSON or multipart body. Select files locally in Postman. Password templates are JSON-encoded from the named variables by a pre-request script. Example values are for development, and individual mutation requests should target test records.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Sign in and save bearer token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Provide the email and password for an existing HRMS user. Admins use the same endpoint.\n\nPublic endpoint.\n\nLaravel route `auth.login`.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{login_email}}\",\n  \"password\": {{login_password_json}},\n  \"device_name\": \"{{device_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"login_password_json\", JSON.stringify(pm.variables.get(\"login_password\") ?? \"\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (result.token) pm.collectionVariables.set(\"access_token\", result.token);",
+                  "    if (result.user?.id) pm.collectionVariables.set(\"authenticated_user_id\", String(result.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get signed-in user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Requires a bearer token.\n\nLaravel route `auth.me`."
+          }
+        },
+        {
+          "name": "Sign out and clear bearer token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revokes the token used for this request.\n\nRequires a bearer token.\n\nLaravel route `auth.logout`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 204) {",
+                  "    pm.collectionVariables.set(\"access_token\", \"\");",
+                  "    pm.collectionVariables.set(\"authenticated_user_id\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users and Access",
+      "item": [
+        {
+          "name": "User Accounts",
+          "item": [
+            {
+              "name": "List users",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user"
+                  ]
+                },
+                "description": "Requires `users.user.index` and `user_read`.\n\nLaravel route `user.index`."
+              }
+            },
+            {
+              "name": "Create user",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user"
+                  ]
+                },
+                "description": "Requires `users.user.store` and `user_read`.\n\nLaravel route `user.store`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Example User\",\n  \"email\": \"{{user_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"password_confirmation\": {{new_account_password_json}},\n  \"role\": \"{{user_role_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set(\"new_account_password_json\", JSON.stringify(pm.variables.get(\"new_account_password\") ?? \"\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                      "    const response = pm.response.json();",
+                      "    const value = response?.data?.id;",
+                      "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"user_id\", String(value));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get user",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user/{{user_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user",
+                    "{{user_id}}"
+                  ]
+                },
+                "description": "Requires `users.user.show` and `user_read`.\n\nLaravel route `user.show`."
+              }
+            },
+            {
+              "name": "Update user",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user/{{user_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user",
+                    "{{user_id}}"
+                  ]
+                },
+                "description": "To change the password, also send password and password_confirmation.\n\nRequires `users.user.update` and `user_read`.\n\nLaravel route `user.update`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Example User\",\n  \"email\": \"{{user_email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Assign role to user",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user/assign-role",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user",
+                    "assign-role"
+                  ]
+                },
+                "description": "Requires `users.user.assignrole` and `user_read`.\n\nLaravel route `user.assignrole`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{user_id}}\",\n  \"role\": \"{{user_role_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Revoke role from user",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user/revoke-role",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user",
+                    "revoke-role"
+                  ]
+                },
+                "description": "Requires `users.user.revokerole` and `user_read`.\n\nLaravel route `user.revokerole`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{user_id}}\",\n  \"role\": \"{{user_role_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Delete user",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user/{{user_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user",
+                    "{{user_id}}"
+                  ]
+                },
+                "description": "Soft-deletes the selected test user.\n\nRequires `users.user.destroy` and `user_read`.\n\nLaravel route `user.destroy`."
+              }
+            },
+            {
+              "name": "Permanently delete user",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/user/{{user_id}}/force-delete",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "user",
+                    "{{user_id}}",
+                    "force-delete"
+                  ]
+                },
+                "description": "Targets a soft-deleted user. Use a disposable account.\n\nRequires `users.user.force_delete` and `user_read`.\n\nLaravel route `user.forceDelete`."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Roles",
+          "item": [
+            {
+              "name": "List roles",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/roles",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "roles"
+                  ]
+                },
+                "description": "Requires `users.role.index`.\n\nLaravel route `role.index`."
+              }
+            },
+            {
+              "name": "Create role",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/role/store",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "role",
+                    "store"
+                  ]
+                },
+                "description": "Pass existing permission IDs, or an empty permission array to start without grants.\n\nRequires `users.role.store`.\n\nLaravel route `role.store`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{role_name}}\",\n  \"guard_name\": \"web\",\n  \"permission\": [\n    \"{{permission_id}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                      "    const response = pm.response.json();",
+                      "    const value = response?.data?.id;",
+                      "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"role_id\", String(value));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update role",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/role/{{role_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "role",
+                    "{{role_id}}"
+                  ]
+                },
+                "description": "When permission is supplied, it replaces the role’s permission list.\n\nRequires `users.role.update`.\n\nLaravel route `role.update`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{role_name}}\",\n  \"guard_name\": \"web\",\n  \"permission\": [\n    \"{{permission_id}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Get permissions with role selections",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/role/fetchPermission",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "role",
+                    "fetchPermission"
+                  ]
+                },
+                "description": "Set keep_permissions_selected to false to fetch the catalog without role selections.\n\nRequires `users.role.fetch_permission`.\n\nLaravel route `role.fetchPermission`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role_id\": \"{{role_id}}\",\n  \"keep_permissions_selected\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Permissions",
+          "item": [
+            {
+              "name": "List permissions by module",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/permissions",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "permissions"
+                  ]
+                },
+                "description": "Requires `users.permission.index`.\n\nLaravel route `permission.index`."
+              }
+            },
+            {
+              "name": "Create custom permission",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/permission/store",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "permission",
+                    "store"
+                  ]
+                },
+                "description": "Requires `users.permission.store`.\n\nLaravel route `permission.store`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{permission_key}}\",\n  \"guard_name\": \"web\",\n  \"module\": \"employee\",\n  \"label\": \"View Postman example\",\n  \"description\": \"Read example data for Postman development.\",\n  \"role\": [\n    \"{{user_role_name}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                      "    const response = pm.response.json();",
+                      "    const value = response?.data?.id;",
+                      "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"permission_id\", String(value));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update permission",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/permission/{{permission_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "permission",
+                    "{{permission_id}}"
+                  ]
+                },
+                "description": "Keep the existing key when updating a built-in permission.\n\nRequires `users.permission.update`.\n\nLaravel route `permission.update`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{permission_key}}\",\n  \"guard_name\": \"web\",\n  \"module\": \"employee\",\n  \"label\": \"View Postman example\",\n  \"description\": \"Read example data for Postman development.\",\n  \"role\": [\n    \"{{user_role_name}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Directory",
+          "item": [
+            {
+              "name": "List employees",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees?page={{page}}&per_page={{per_page}}&group={{employee_group}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "{{page}}",
+                      "description": "Page number."
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "{{per_page}}",
+                      "description": "Page size from 1 to 100."
+                    },
+                    {
+                      "key": "group",
+                      "value": "{{employee_group}}",
+                      "description": "Directory group. Archived requires archive access."
+                    }
+                  ]
+                },
+                "description": "Requires `employee.view` and `employee.directory.access`.\n\nLaravel route `employee.index`."
+              }
+            },
+            {
+              "name": "Get employee profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}"
+                  ]
+                },
+                "description": "Requires `employee.profile.view` and `employee.directory.access`.\n\nLaravel route `employee.view`."
+              }
+            },
+            {
+              "name": "Delete employee",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}"
+                  ]
+                },
+                "description": "Soft-deletes the selected employee record.\n\nRequires `employee.record.delete` and `employee.delete`.\n\nLaravel route `employee.destroy`."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Onboarding",
+          "item": [
+            {
+              "name": "Create onboarding record",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees"
+                  ]
+                },
+                "description": "Requires `employee.onboarding.create` and `employee.create`.\n\nLaravel route `adminemployee.store`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": 91,\n      \"mobile_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period\": 0\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                      "    const response = pm.response.json();",
+                      "    const value = response?.data?.employee?.id;",
+                      "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"employee_id\", String(value));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create employee and user account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/onboarding/direct",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "onboarding",
+                    "direct"
+                  ]
+                },
+                "description": "The JSON example omits the optional photo. For an image, use multipart form-data with the same inputs and an image file.\n\nRequires `employee.onboarding.create_with_account` and `employee.create`.\n\nLaravel route `employee.store`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_id\": \"{{employee_code}}\",\n  \"email_address\": \"{{employee_work_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": 91,\n      \"mobile_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_one\": \"100 Example Road\",\n    \"address_line_two\": null,\n    \"address_line_three\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"zip_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period\": 0\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\",\n  \"pan\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"status\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set(\"new_account_password_json\", JSON.stringify(pm.variables.get(\"new_account_password\") ?? \"\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Send onboarding invitation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/onboarding/invitations",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "onboarding",
+                    "invitations"
+                  ]
+                },
+                "description": "Use the personal email stored on the employee record. This request queues an email.\n\nRequires `employee.onboarding.invitation.send`.\n\nLaravel route `employee.sendJoiningConfirmationEmail`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"email\": \"{{employee_personal_email}}\",\n  \"mail_subject\": \"Your onboarding documents\",\n  \"body\": \"Please open your onboarding link to submit the requested documents.\",\n  \"document_requests\": [\n    {\n      \"employee_document_type_id\": \"{{document_type_id}}\",\n      \"due_date\": \"2027-01-20\",\n      \"remarks\": \"Provide a clear copy.\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                      "    const url = pm.response.json().data?.document_upload_url;",
+                      "    if (url) pm.collectionVariables.set(\"candidate_token\", url.split(/[?#]/)[0].split(\"/\").pop());",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Resend onboarding invitation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/onboarding/invitations/resend",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "onboarding",
+                    "invitations",
+                    "resend"
+                  ]
+                },
+                "description": "Reopens an eligible onboarding link and queues an email.\n\nRequires `employee.onboarding.invitation.resend`.\n\nLaravel route `employee.resendExpiredLink`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Activate onboarded employee",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding/activate",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "onboarding",
+                    "activate"
+                  ]
+                },
+                "description": "Requires `employee.onboarding.activate`.\n\nLaravel route `employee.activate`."
+              }
+            },
+            {
+              "name": "Permanently delete unused onboarding record",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "onboarding"
+                  ]
+                },
+                "description": "Targets an onboarding record without an attached account.\n\nRequires `employee.onboarding.delete` and `employee.delete`.\n\nLaravel route `employee.destroyNew`."
+              }
+            },
+            {
+              "name": "Candidate Uploads",
+              "item": [
+                {
+                  "name": "Open candidate document form",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employee-onboarding/{{candidate_token}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employee-onboarding",
+                        "{{candidate_token}}"
+                      ]
+                    },
+                    "description": "Read document request IDs and upload policy from the response.\n\nPublic endpoint.\n\nLaravel route `employee.uploadDocumentsReferences`.",
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  }
+                },
+                {
+                  "name": "Submit candidate documents and references",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employee-onboarding/submissions",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employee-onboarding",
+                        "submissions"
+                      ]
+                    },
+                    "description": "Enable the metadata required by each document policy and select local files in Postman.\n\nPublic endpoint.\n\nLaravel route `employee.storeDocumentsAndReferences`.",
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "id",
+                          "value": "{{candidate_token}}",
+                          "type": "text",
+                          "description": "Encrypted candidate token."
+                        },
+                        {
+                          "key": "g-recaptcha-response",
+                          "value": "{{recaptcha_response}}",
+                          "type": "text",
+                          "description": "Fresh reCAPTCHA response from the candidate form."
+                        },
+                        {
+                          "key": "documents[{{document_request_id}}]",
+                          "type": "file",
+                          "src": null,
+                          "description": "Select one permitted local file for this request. Add one file field for each required request."
+                        },
+                        {
+                          "key": "document_metadata[{{document_request_id}}][document_number]",
+                          "value": "EXAMPLE-001",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "document_metadata[{{document_request_id}}][issue_date]",
+                          "value": "2025-01-01",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "document_metadata[{{document_request_id}}][expiry_date]",
+                          "value": "2035-01-01",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "document_metadata[{{document_request_id}}][issuing_authority]",
+                          "value": "Example Authority",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "references[0][name]",
+                          "value": "Riley Example",
+                          "type": "text",
+                          "description": "Optional reference. Enable the name, email, organization, and designation together.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "references[0][email]",
+                          "value": "reference@example.test",
+                          "type": "text",
+                          "description": "Optional reference. Enable the name, email, organization, and designation together.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "references[0][organization]",
+                          "value": "Example Company",
+                          "type": "text",
+                          "description": "Optional reference. Enable the name, email, organization, and designation together.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "references[0][designation]",
+                          "value": "Team Lead",
+                          "type": "text",
+                          "description": "Optional reference. Enable the name, email, organization, and designation together.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "references[0][phone]",
+                          "value": "9000000002",
+                          "type": "text",
+                          "description": "Optional reference. Enable the name, email, organization, and designation together.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "references[0][country_code]",
+                          "value": "91",
+                          "type": "text",
+                          "description": "Optional reference. Enable the name, email, organization, and designation together.",
+                          "disabled": true
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "description": "Uses the encrypted onboarding token from the invitation."
+            }
+          ]
+        },
+        {
+          "name": "Employee Details",
+          "item": [
+            {
+              "name": "Update personal details",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/personal-details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "personal-details"
+                  ]
+                },
+                "description": "Requires `employee.personal_details.update`.\n\nLaravel route `employee.personalDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"gender\": \"Other\",\n  \"dob\": \"1995-05-15\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": 91,\n      \"mobile_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update emergency contacts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/emergency-details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "emergency-details"
+                  ]
+                },
+                "description": "Requires `employee.emergency_contacts.update`.\n\nLaravel route `employee.emergencyDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emergency_contact_details\": {\n    \"blood_group\": \"O+\",\n    \"contacts\": [\n      {\n        \"name\": \"Jamie Example\",\n        \"country_code\": \"91\",\n        \"phone_number\": \"9000000003\",\n        \"relation\": \"Sibling\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update address",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/address-details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "address-details"
+                  ]
+                },
+                "description": "Requires `employee.address.update`.\n\nLaravel route `employee.addressDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"address\": {\n    \"address_line_one\": \"100 Example Road\",\n    \"address_line_two\": null,\n    \"address_line_three\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"zip_code\": \"302001\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update organization assignment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/work-details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "work-details"
+                  ]
+                },
+                "description": "Manager fields accept user IDs.\n\nRequires `employee.work_details.update`.\n\nLaravel route `employee.workDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\",\n    \"reporting_manager_id\": \"{{reporting_manager_user_id}}\",\n    \"people_manager_id\": null,\n    \"sub_manager_id\": null\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update work settings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/work-settings",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "work-settings"
+                  ]
+                },
+                "description": "Use the suggested employee code and work email for an onboarding record with no user. Omit those fields for an employee who already has a user.\n\nRequires `employee.work_settings.update`.\n\nLaravel route `employee.additionalWorkDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role_id\": \"{{employee_role_id}}\",\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period\": 0\n  },\n  \"organization_details\": {\n    \"pri_hq_id\": \"{{headquarter_id}}\",\n    \"sec_hq_id\": null\n  },\n  \"is_wfh\": false,\n  \"is_hidden\": false,\n  \"employee_id\": \"{{employee_code}}\",\n  \"email_address\": \"{{employee_work_email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update banking details",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/banking-details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "banking-details"
+                  ]
+                },
+                "description": "Requires `employee.banking.update`.\n\nLaravel route `employee.bankingDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pan\": \"EXAMP1234L\",\n  \"bank_details\": {\n    \"bank_name\": \"Example Bank\",\n    \"branch_name\": \"Jaipur\",\n    \"account_number\": \"000000123456\",\n    \"ifsc_code\": \"EXAM0000001\",\n    \"upi_id\": null\n  },\n  \"payroll_details\": {\n    \"uan_number\": \"000000123456\",\n    \"esic_number\": \"00000000000123456\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update annual CTC",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/salary-details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "salary-details"
+                  ]
+                },
+                "description": "Requires `employee.salary_details.update`.\n\nLaravel route `employee.salaryDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"payroll_details\": {\n    \"ctc\": 600000\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update work location",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/work-location",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "work-location"
+                  ]
+                },
+                "description": "The ID is the employee’s user ID. Set status to true for remote work.\n\nRequires `employee.work_location.update`.\n\nLaravel route `employee.wfhStatusUpdate`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_user_id}}\",\n  \"status\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Convert to employee",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/employment/convert",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "employment",
+                    "convert"
+                  ]
+                },
+                "description": "Requires `employee.employment.convert` and `employee.update`.\n\nLaravel route `employee.convertToEmployee`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Documents",
+          "item": [
+            {
+              "name": "Document Types",
+              "item": [
+                {
+                  "name": "List document types",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/document-types?page={{page}}&per_page={{per_page}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "document-types"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "{{page}}",
+                          "description": "Page number."
+                        },
+                        {
+                          "key": "per_page",
+                          "value": "{{per_page}}",
+                          "description": "Page size from 1 to 100."
+                        },
+                        {
+                          "key": "available_for_employee",
+                          "value": "{{employee_id}}",
+                          "description": "Return types available to request for this employee.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "Requires `employee.document_types.view`.\n\nLaravel route `employeeDocumentTypes.index`."
+                  }
+                },
+                {
+                  "name": "Create document type",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/document-types",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "document-types"
+                      ]
+                    },
+                    "description": "Requires `employee.document_types.create`.\n\nLaravel route `employeeDocumentTypes.store`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Identity Proof\",\n  \"code\": \"postman-identity-proof\",\n  \"category\": \"identity_proof\",\n  \"description\": \"Example onboarding document type.\",\n  \"instructions\": \"Upload a clear PDF copy.\",\n  \"is_mandatory\": true,\n  \"is_physically_required\": false,\n  \"requires_verification\": true,\n  \"requires_document_number\": true,\n  \"requires_issue_date\": false,\n  \"requires_expiry_date\": false,\n  \"requires_issuing_authority\": false,\n  \"allowed_file_types\": [\n    \"pdf\"\n  ],\n  \"max_file_size_kb\": 2048,\n  \"is_sensitive\": true,\n  \"sort_order\": 10\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                          "    const response = pm.response.json();",
+                          "    const value = response?.data?.employee_document_type?.id;",
+                          "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"document_type_id\", String(value));",
+                          "}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Update document type",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/document-types/{{document_type_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "document-types",
+                        "{{document_type_id}}"
+                      ]
+                    },
+                    "description": "Requires `employee.document_types.update`.\n\nLaravel route `employeeDocumentTypes.update`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Identity Proof\",\n  \"code\": \"postman-identity-proof\",\n  \"category\": \"identity_proof\",\n  \"description\": \"Example onboarding document type.\",\n  \"instructions\": \"Upload a clear PDF copy.\",\n  \"is_mandatory\": true,\n  \"is_physically_required\": false,\n  \"requires_verification\": true,\n  \"requires_document_number\": true,\n  \"requires_issue_date\": false,\n  \"requires_expiry_date\": false,\n  \"requires_issuing_authority\": false,\n  \"allowed_file_types\": [\n    \"pdf\"\n  ],\n  \"max_file_size_kb\": 2048,\n  \"is_sensitive\": true,\n  \"sort_order\": 10\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Set document type status",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/document-types/{{document_type_id}}/status",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "document-types",
+                        "{{document_type_id}}",
+                        "status"
+                      ]
+                    },
+                    "description": "Requires `employee.document_types.status.update`.\n\nLaravel route `employeeDocumentTypes.toggleStatus`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"status\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Requests and Submissions",
+              "item": [
+                {
+                  "name": "Search document requests",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/search",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "search"
+                      ]
+                    },
+                    "description": "Omit employee_id to list requests across employees.\n\nRequires `employee.documents.view`.\n\nLaravel route `employee.documentsIndex`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"employee_id\": \"{{employee_id}}\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "List submissions for a request",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/requests/{{document_request_id}}/submissions?page={{page}}&per_page={{per_page}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "requests",
+                        "{{document_request_id}}",
+                        "submissions"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "{{page}}",
+                          "description": "Page number."
+                        },
+                        {
+                          "key": "per_page",
+                          "value": "{{per_page}}",
+                          "description": "Page size from 1 to 100."
+                        }
+                      ]
+                    },
+                    "description": "Requires `employee.documents.view`.\n\nLaravel route `employee.documents.submissions`."
+                  }
+                },
+                {
+                  "name": "Download a submission",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/{{document_submission_id}}/download",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "{{document_submission_id}}",
+                        "download"
+                      ]
+                    },
+                    "description": "The path uses a submission ID. Postman can save the streamed file from the response.\n\nRequires `employee.documents.download`.\n\nLaravel route `employee.documents.download`."
+                  }
+                },
+                {
+                  "name": "List document remarks",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/remarks",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "remarks"
+                      ]
+                    },
+                    "description": "Requires `employee.documents.remarks.view`.\n\nLaravel route `employee.viewDocumentRemarks`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{document_request_id}}\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Replace a document submission",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/upload",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "upload"
+                      ]
+                    },
+                    "description": "Requires `employee.documents.upload`.\n\nLaravel route `employee.hrDocumentUpload`.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "id",
+                          "value": "{{document_request_id}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "submission_id",
+                          "value": "{{document_submission_id}}",
+                          "type": "text",
+                          "description": "Optional concurrency check.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "document",
+                          "type": "file",
+                          "src": null,
+                          "description": "Select the replacement file."
+                        },
+                        {
+                          "key": "metadata[document_number]",
+                          "value": "EXAMPLE-001",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        },
+                        {
+                          "key": "metadata[issue_date]",
+                          "value": "2025-01-01",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        },
+                        {
+                          "key": "metadata[expiry_date]",
+                          "value": "2035-01-01",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        },
+                        {
+                          "key": "metadata[issuing_authority]",
+                          "value": "Example Authority",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "Upload an additional document",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/additional-uploads",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "additional-uploads"
+                      ]
+                    },
+                    "description": "Requires `employee.documents.add`.\n\nLaravel route `employee.hrAdditionalDocumentUpload`.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "id",
+                          "value": "{{employee_id}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "employee_document_type_id",
+                          "value": "{{document_type_id}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "document_field",
+                          "value": "Additional supporting document",
+                          "type": "text",
+                          "description": "Required for the Other document type.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "remarks",
+                          "value": "Uploaded on behalf of the employee.",
+                          "type": "text"
+                        },
+                        {
+                          "key": "document",
+                          "type": "file",
+                          "src": null,
+                          "description": "Select a file allowed by the policy."
+                        },
+                        {
+                          "key": "metadata[document_number]",
+                          "value": "EXAMPLE-001",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        },
+                        {
+                          "key": "metadata[issue_date]",
+                          "value": "2025-01-01",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        },
+                        {
+                          "key": "metadata[expiry_date]",
+                          "value": "2035-01-01",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        },
+                        {
+                          "key": "metadata[issuing_authority]",
+                          "value": "Example Authority",
+                          "type": "text",
+                          "description": "Enable if the document type requires this field."
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "Verify or reject a submission",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/verify",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "verify"
+                      ]
+                    },
+                    "description": "Use status 1 to verify or 0 to reject. Rejection requires remarks. A successful review returns HTTP 204.\n\nRequires `employee.documents.verify`.\n\nLaravel route `employee.toggleDocVerificationStatus`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{document_request_id}}\",\n  \"submission_id\": \"{{document_submission_id}}\",\n  \"status\": 1,\n  \"remarks\": \"Document reviewed.\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Mark physical document received",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/physical-receipt",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "physical-receipt"
+                      ]
+                    },
+                    "description": "Use the document request ID and optionally the latest submission ID.\n\nRequires `employee.documents.receive`.\n\nLaravel route `employee.markDocumentAsReceived`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{document_request_id}}\",\n  \"submission_id\": \"{{document_submission_id}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Remove a document record",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/remove",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "remove"
+                      ]
+                    },
+                    "description": "Use the document request ID and optionally the latest submission ID.\n\nRequires `employee.documents.delete` and `employee.documents.delete_access`.\n\nLaravel route `employee.removeDocumentRecord`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{document_request_id}}\",\n  \"submission_id\": \"{{document_submission_id}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Send replacement document invitation",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/employees/documents/replacement-invitations",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "employees",
+                        "documents",
+                        "replacement-invitations"
+                      ]
+                    },
+                    "description": "Queues a replacement invitation when rejected documents exist.\n\nRequires `employee.documents.request_replacement`.\n\nLaravel route `employee.resendForRejectedDocuments`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{employee_id}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "References",
+          "item": [
+            {
+              "name": "List employee references",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/references/search",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "references",
+                    "search"
+                  ]
+                },
+                "description": "Requires `employee.references.view`.\n\nLaravel route `employee.referencesIndex`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employee_id\": \"{{employee_id}}\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Add employee reference",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/references",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "references"
+                  ]
+                },
+                "description": "Requires `employee.references.create`.\n\nLaravel route `employee.hrReferenceAdd`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Riley Example\",\n  \"email\": \"reference@example.test\",\n  \"organization\": \"Example Company\",\n  \"designation\": \"Team Lead\",\n  \"phone\": \"9000000002\",\n  \"country_code\": \"91\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Verify an employee reference",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/references/verify",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "references",
+                    "verify"
+                  ]
+                },
+                "description": "Use status 1 for verified or 0 for failed.\n\nRequires `employee.references.verify`.\n\nLaravel route `employee.updateReferenceVerification`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{reference_id}}\",\n  \"status\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee Accounts and Mailboxes",
+          "item": [
+            {
+              "name": "Suggest a work email address",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/accounts/email-suggestions",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "accounts",
+                    "email-suggestions"
+                  ]
+                },
+                "description": "Requires `employee.account.email.suggest`.\n\nLaravel route `employee.generateEmailAddress`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"lname\": \"Example\",\n  \"dob\": \"1995-05-15\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create HRMS account for employee",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/account",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "account"
+                  ]
+                },
+                "description": "Requires `employee.account.create` and `employee.create`.\n\nLaravel route `employee.createNewUser`."
+              }
+            },
+            {
+              "name": "Toggle employee account suspension",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/account/suspension",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "account",
+                    "suspension"
+                  ]
+                },
+                "description": "Requires `employee.account.suspension.update` and `employee.update`.\n\nLaravel route `employee.toggleStatus`."
+              }
+            },
+            {
+              "name": "Provision employee mailbox",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/mailbox",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "mailbox"
+                  ]
+                },
+                "description": "Requires `employee.mailbox.create`.\n\nLaravel route `employee.createEmail`."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Self-Service",
+          "item": [
+            {
+              "name": "Get own employee profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/me/profile",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "me",
+                    "profile"
+                  ]
+                },
+                "description": "Requires `employee.self.profile.view`.\n\nLaravel route `profile`."
+              }
+            },
+            {
+              "name": "List own activity",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/me/activity?page={{page}}&per_page={{per_page}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "me",
+                    "activity"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "{{page}}",
+                      "description": "Page number."
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "{{per_page}}",
+                      "description": "Page size from 1 to 100."
+                    }
+                  ]
+                },
+                "description": "Requires `employee.self.activity.view`.\n\nLaravel route `activityLog`."
+              }
+            },
+            {
+              "name": "Update own preferences",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/me/preferences",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "me",
+                    "preferences"
+                  ]
+                },
+                "description": "Requires `employee.self.preferences.update`.\n\nLaravel route `user.configUpdate`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"key\": \"dark_mode\",\n  \"status\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Change own HRMS password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/me/password",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "me",
+                    "password"
+                  ]
+                },
+                "description": "Use a disposable account. The endpoint currently tries to invalidate a web session after saving the password, so an API-only request may fail after the password has changed.\n\nRequires `employee.self.password.update`.\n\nLaravel route `user.changePassword`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"current_password\": {{login_password_json}},\n  \"new_password\": {{new_profile_password_json}},\n  \"confirm_password\": {{new_profile_password_json}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set(\"login_password_json\", JSON.stringify(pm.variables.get(\"login_password\") ?? \"\"));",
+                      "pm.variables.set(\"new_profile_password_json\", JSON.stringify(pm.variables.get(\"new_profile_password\") ?? \"\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Change own mailbox password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/me/mailbox/password",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "me",
+                    "mailbox",
+                    "password"
+                  ]
+                },
+                "description": "Requires `employee.self.mailbox.password.update`.\n\nLaravel route `user.changeMailPassword`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"new_password\": {{new_mailbox_password_json}},\n  \"confirm_password\": {{new_mailbox_password_json}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set(\"new_mailbox_password_json\", JSON.stringify(pm.variables.get(\"new_mailbox_password\") ?? \"\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Upload own profile photo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/me/profile/photo",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "me",
+                    "profile",
+                    "photo"
+                  ]
+                },
+                "description": "Requires `employee.self.profile.update`.\n\nLaravel route `employee.updateProfile`.",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "image",
+                      "type": "file",
+                      "src": null,
+                      "description": "Select a JPG, PNG, or WebP image up to 5 MB."
+                    },
+                    {
+                      "key": "id",
+                      "value": "{{authenticated_user_id}}",
+                      "type": "text",
+                      "description": "Optional. Must match the signed-in user.",
+                      "disabled": true
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Career History",
+          "item": [
+            {
+              "name": "List career history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/career?page={{page}}&per_page={{per_page}}&scope={{career_scope}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "career"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "{{page}}",
+                      "description": "Page number."
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "{{per_page}}",
+                      "description": "Page size from 1 to 100."
+                    },
+                    {
+                      "key": "scope",
+                      "value": "{{career_scope}}",
+                      "description": "Use mine for self-service or all with view-all permission."
+                    },
+                    {
+                      "key": "employee_id",
+                      "value": "{{employee_id}}",
+                      "description": "Optional employee filter.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Requires (`employee.career.view_all` or `employee.career.view` or `employee.self.career.view`).\n\nLaravel route `employees.career.index`."
+              }
+            },
+            {
+              "name": "Create career history record",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/career",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "career"
+                  ]
+                },
+                "description": "Use a different designation for an organization change. A salary change accepts payroll_details.ctc and needs an existing salary bifurcation master.\n\nRequires `employee.career.create`.\n\nLaravel route `employee.career.store`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employee_id\": \"{{employee_id}}\",\n  \"dropdown_id\": \"{{career_change_type_id}}\",\n  \"effective_date\": \"{{effective_date}}\",\n  \"employee_remark\": \"Career development update for the employee.\",\n  \"managment_remark\": \"Organization assignment reviewed by management.\",\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Get career history record",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/career/{{career_history_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "career",
+                    "{{career_history_id}}"
+                  ]
+                },
+                "description": "Requires `employee.career.record.view`.\n\nLaravel route `employee.career.view`."
+              }
+            },
+            {
+              "name": "Update career history record",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/career/{{career_history_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "career",
+                    "{{career_history_id}}"
+                  ]
+                },
+                "description": "Use a different designation for an organization change or send a changed payroll_details.ctc.\n\nRequires `employee.career.update`.\n\nLaravel route `employee.career.edit`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dropdown_id\": \"{{career_change_type_id}}\",\n  \"effective_date\": \"{{effective_date}}\",\n  \"employee_remark\": \"Career development update for the employee.\",\n  \"managment_remark\": \"Organization assignment reviewed by management.\",\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Send career update notification",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/career/notifications",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "career",
+                    "notifications"
+                  ]
+                },
+                "description": "Requires `employee.career.notify`.\n\nLaravel route `employee.career.mail`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{career_history_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Revoke latest career update",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/career/revoke",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "career",
+                    "revoke"
+                  ]
+                },
+                "description": "Requires `employee.career.revoke` and `employee.career.revoke_access`.\n\nLaravel route `employee.career.revoke`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{career_history_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lookups and Payroll Records",
+          "item": [
+            {
+              "name": "Look up postal PIN code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/lookups/pincode",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "lookups",
+                    "pincode"
+                  ]
+                },
+                "description": "Requires `employee.pincode.lookup`.\n\nLaravel route `employee.pincode`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pincode\": \"302001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List organization options for a department",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/lookups/organization",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "lookups",
+                    "organization"
+                  ]
+                },
+                "description": "Use resource sub-departments or designations. Including inactive choices requires career lookup access.\n\nRequires (`employee.organization.view` or `employee.career.lookups.view` or `hr.designation.get_sub_departments`).\n\nLaravel route `employee.fetchSubDepartmentAndDesignation`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{department_id}}\",\n  \"resource\": \"sub-departments\",\n  \"include_inactive\": false,\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List salary bifurcation history",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/lookups/salary-bifurcation",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "lookups",
+                    "salary-bifurcation"
+                  ]
+                },
+                "description": "Requires `employee.salary_bifurcation.view`.\n\nLaravel route `employee.fetchActiveBifurcation`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employee_id\": \"{{employee_id}}\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List employee salaries",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/lookups/salaries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "lookups",
+                    "salaries"
+                  ]
+                },
+                "description": "Requires `employee.salaries.view`.\n\nLaravel route `employee.salaries`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employee_id\": \"{{employee_id}}\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Offboarding and Settlement",
+          "item": [
+            {
+              "name": "Start separation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/offboarding/resignations",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "offboarding",
+                    "resignations"
+                  ]
+                },
+                "description": "Use status 6 for resignation or 7 for termination.\n\nRequires `employee.offboarding.resignation.create`.\n\nLaravel route `employee.resignationProcess`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"status\": 6,\n  \"opted_for_buyout\": false,\n  \"buyout_amount\": null,\n  \"employment_details\": {\n    \"resignation_date\": \"2027-01-04\",\n    \"resignation_acceptance_date\": \"2027-01-05\",\n    \"notice_period_duration\": 25,\n    \"deboarding_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Update separation details",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/offboarding/resignations/update",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "offboarding",
+                    "resignations",
+                    "update"
+                  ]
+                },
+                "description": "Use status 6 for resignation or 7 for termination.\n\nRequires `employee.offboarding.resignation.update`.\n\nLaravel route `employee.updateResignationDetails`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"status\": 6,\n  \"opted_for_buyout\": false,\n  \"buyout_amount\": null,\n  \"employment_details\": {\n    \"resignation_date\": \"2027-01-04\",\n    \"resignation_acceptance_date\": \"2027-01-05\",\n    \"notice_period_duration\": 25,\n    \"deboarding_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Revoke separation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/offboarding/resignations/revoke",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "offboarding",
+                    "resignations",
+                    "revoke"
+                  ]
+                },
+                "description": "Requires `employee.offboarding.resignation.revoke`.\n\nLaravel route `employee.revokeResignation`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employee_id\": \"{{employee_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Extend notice period",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/notice-period",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "offboarding",
+                    "notice-period"
+                  ]
+                },
+                "description": "The current backend is missing the EmployeeDetailsRequest import in ExtendNoticePeriodRequest. The route is registered, but the handler cannot load until that import is fixed.\n\nRequires `employee.offboarding.notice_period.extend`.\n\nLaravel route `employee.extendNoticePeriod`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"employment_details\": {\n    \"deboarding_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Complete deboarding",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/offboarding/complete",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "offboarding",
+                    "complete"
+                  ]
+                },
+                "description": "Use the employee row ID. If sending clearance metadata, enable signed_clearance and select a file.\n\nRequires `employee.offboarding.complete`.\n\nLaravel route `employee.finishDeboarding`.",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "id",
+                      "value": "{{employee_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "signed_clearance",
+                      "type": "file",
+                      "src": null,
+                      "description": "Optional. Enable and select a clearance file if one is required.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "document_metadata[signed_clearance][document_number]",
+                      "value": "EXAMPLE-001",
+                      "type": "text",
+                      "description": "Enable if the document type requires this field.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "document_metadata[signed_clearance][issue_date]",
+                      "value": "2025-01-01",
+                      "type": "text",
+                      "description": "Enable if the document type requires this field.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "document_metadata[signed_clearance][expiry_date]",
+                      "value": "2035-01-01",
+                      "type": "text",
+                      "description": "Enable if the document type requires this field.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "document_metadata[signed_clearance][issuing_authority]",
+                      "value": "Example Authority",
+                      "type": "text",
+                      "description": "Enable if the document type requires this field.",
+                      "disabled": true
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get outstanding dues",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/dues",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "offboarding",
+                    "dues"
+                  ]
+                },
+                "description": "Requires `employee.offboarding.dues.view`.\n\nLaravel route `employee.duesData`."
+              }
+            },
+            {
+              "name": "Complete full and final settlement",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/settlement",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "offboarding",
+                    "settlement"
+                  ]
+                },
+                "description": "Requires `employee.offboarding.settlement.complete`.\n\nLaravel route `employee.completeFnf`."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employment Letters and Forms",
+          "item": [
+            {
+              "name": "Generate offer letter",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/letters/offer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "letters",
+                    "offer"
+                  ]
+                },
+                "description": "Use a positive internship duration when the offer is for an intern.\n\nRequires `employee.letters.offer.generate`.\n\nLaravel route `employee.generateOfferLetter`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"offer_letter_date\": \"{{appointment_date}}\",\n  \"internship_duration_months\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Generate experience letter",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/letters/experience",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "letters",
+                    "experience"
+                  ]
+                },
+                "description": "Requires `employee.letters.experience.generate`.\n\nLaravel route `employee.printExperienceLetter`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"type\": \"0\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Generate relieving letter",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/letters/relieving",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "letters",
+                    "relieving"
+                  ]
+                },
+                "description": "Use type 1 for resignation or 0 for termination.\n\nRequires `employee.letters.relieving.generate`.\n\nLaravel route `employee.printRelievingLetter`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"type\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Download appointment letter",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/appointment",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "appointment"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.appointment.generate`.\n\nLaravel route `employee.printAppointmentLetter`."
+              }
+            },
+            {
+              "name": "Download agreement",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/agreement",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "agreement"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.agreement.generate`.\n\nLaravel route `employee.printAgreement`."
+              }
+            },
+            {
+              "name": "Download asset policy",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/asset-policy",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "asset-policy"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.asset_policy.generate`.\n\nLaravel route `employee.printAssetPolicy`."
+              }
+            },
+            {
+              "name": "Download relieving letter",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/relieving",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "relieving"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.relieving.view`.\n\nLaravel route `employee.relievingLetter`."
+              }
+            },
+            {
+              "name": "Download internship certificate",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/intern-certificate",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "intern-certificate"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.intern_certificate.generate`.\n\nLaravel route `employee.printInternCertificate`."
+              }
+            },
+            {
+              "name": "Download employment certificate",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/certificate",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "certificate"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.certificate.generate`.\n\nLaravel route `employee.printCertificate`."
+              }
+            },
+            {
+              "name": "Download consent form",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/consent",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "consent"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.consent.generate`.\n\nLaravel route `employee.printConsent`."
+              }
+            },
+            {
+              "name": "Download document consent form",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/document-consent",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "document-consent"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.document_consent.generate`.\n\nLaravel route `employee.documentConsent`."
+              }
+            },
+            {
+              "name": "Download settlement form",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/settlement",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "settlement"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.settlement.generate`.\n\nLaravel route `employee.printFnfSettlement`."
+              }
+            },
+            {
+              "name": "Download acknowledgement letter",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/acknowledgement",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "acknowledgement"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.acknowledgement.generate`.\n\nLaravel route `employee.printAcknowledgementLetter`."
+              }
+            },
+            {
+              "name": "Download internship acknowledgement letter",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/intern-acknowledgement",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "intern-acknowledgement"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.intern_acknowledgement.generate`.\n\nLaravel route `employee.printInternAcknowledgementLetter`."
+              }
+            },
+            {
+              "name": "Download exit interview form",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/letters/exit-interview",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "{{api_version}}",
+                    "employees",
+                    "{{employee_id}}",
+                    "letters",
+                    "exit-interview"
+                  ]
+                },
+                "description": "Streams the generated PDF.\n\nRequires `employee.letters.exit_interview.generate`.\n\nLaravel route `employee.printExitInterview`."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Organization",
+          "item": [
+            {
+              "name": "Departments",
+              "item": [
+                {
+                  "name": "List departments",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department?page={{page}}&per_page={{per_page}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "{{page}}",
+                          "description": "Page number."
+                        },
+                        {
+                          "key": "per_page",
+                          "value": "{{per_page}}",
+                          "description": "Page size from 1 to 100."
+                        }
+                      ]
+                    },
+                    "description": "Requires `hr.department.index` and `department_read`.\n\nLaravel route `department.index`."
+                  }
+                },
+                {
+                  "name": "Create department",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department"
+                      ]
+                    },
+                    "description": "Requires `hr.department.store` and `department_read` and `department_create`.\n\nLaravel route `department.store`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Department\",\n  \"code\": \"PMENG\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                          "    const response = pm.response.json();",
+                          "    const value = response?.data?.department?.id;",
+                          "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"department_id\", String(value));",
+                          "}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Get department",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department/{{department_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department",
+                        "{{department_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.department.show` and `department_read`.\n\nLaravel route `department.show`."
+                  }
+                },
+                {
+                  "name": "Update department",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department/{{department_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department",
+                        "{{department_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.department.update` and `department_read` and `department_update`.\n\nLaravel route `department.update`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Department\",\n  \"code\": \"PMENG\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Set department status",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department/toggleStatus",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department",
+                        "toggleStatus"
+                      ]
+                    },
+                    "description": "Requires `hr.department.toggle_status` and `department_read` and `department_update`.\n\nLaravel route `department.toggleStatus`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{department_id}}\",\n  \"status\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "List department recruitment options",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department/fetchDesignation",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department",
+                        "fetchDesignation"
+                      ]
+                    },
+                    "description": "Resource accepts designations, sub-departments, skills, or vacancies.\n\nRequires `hr.department.fetch_designation` and `department_read`.\n\nLaravel route `department.fetchDesignation`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{department_id}}\",\n  \"resource\": \"designations\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Delete department",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/department/{{department_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "department",
+                        "{{department_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.department.destroy` and `department_read` and `department_update`.\n\nLaravel route `department.destroy`."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sub-departments",
+              "item": [
+                {
+                  "name": "List sub-departments",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/sub-departments?page={{page}}&per_page={{per_page}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "sub-departments"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "{{page}}",
+                          "description": "Page number."
+                        },
+                        {
+                          "key": "per_page",
+                          "value": "{{per_page}}",
+                          "description": "Page size from 1 to 100."
+                        },
+                        {
+                          "key": "department_id",
+                          "value": "{{department_id}}",
+                          "description": "Optional department filter.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "Requires `hr.sub_department.index` and `sub_department_read`.\n\nLaravel route `subDepartment.index`."
+                  }
+                },
+                {
+                  "name": "Create sub-department",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/sub-department/store",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "sub-department",
+                        "store"
+                      ]
+                    },
+                    "description": "Requires `hr.sub_department.store` and `sub_department_read` and `sub_department_create`.\n\nLaravel route `subDepartment.store`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Team\",\n  \"department_id\": \"{{department_id}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                          "    const response = pm.response.json();",
+                          "    const value = response?.data?.subDepartment?.id;",
+                          "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"sub_department_id\", String(value));",
+                          "}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Get sub-department",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/sub-department/{{sub_department_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "sub-department",
+                        "{{sub_department_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.sub_department.view`.\n\nLaravel route `subDepartment.view`."
+                  }
+                },
+                {
+                  "name": "Update sub-department",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/sub-department/{{sub_department_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "sub-department",
+                        "{{sub_department_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.sub_department.update` and `sub_department_read` and `sub_department_update`.\n\nLaravel route `subDepartment.update`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Team\",\n  \"department_id\": \"{{department_id}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Set sub-department status",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/sub-department/status",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "sub-department",
+                        "status"
+                      ]
+                    },
+                    "description": "Requires `hr.sub_department.toggle_status` and `sub_department_read` and `sub_department_update`.\n\nLaravel route `subDepartment.toggleStatus`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{sub_department_id}}\",\n  \"status\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Delete sub-department",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/sub-department/{{sub_department_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "sub-department",
+                        "{{sub_department_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.sub_department.delete`.\n\nLaravel route `subDepartment.destroy`."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Designations",
+              "item": [
+                {
+                  "name": "List designations",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/designation?page={{page}}&per_page={{per_page}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "designation"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "{{page}}",
+                          "description": "Page number."
+                        },
+                        {
+                          "key": "per_page",
+                          "value": "{{per_page}}",
+                          "description": "Page size from 1 to 100."
+                        },
+                        {
+                          "key": "department_id",
+                          "value": "{{department_id}}",
+                          "description": "Optional department filter.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "Requires `hr.designation.index` and `designation.read`.\n\nLaravel route `designation.index`."
+                  }
+                },
+                {
+                  "name": "Create designation",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/designation/store",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "designation",
+                        "store"
+                      ]
+                    },
+                    "description": "Requires `hr.designation.store` and `designation.read` and `designation.create`.\n\nLaravel route `designation.store`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Analyst\",\n  \"department_id\": \"{{department_id}}\",\n  \"sub_department_id\": \"{{sub_department_id}}\",\n  \"min_ctc\": 400000,\n  \"max_ctc\": 700000,\n  \"min_exp\": 0,\n  \"max_exp\": 4,\n  \"level\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                          "    const response = pm.response.json();",
+                          "    const value = response?.data?.designation?.id;",
+                          "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"designation_id\", String(value));",
+                          "}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Get designation",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/designation/{{designation_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "designation",
+                        "{{designation_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.designation.view`.\n\nLaravel route `designation.view`."
+                  }
+                },
+                {
+                  "name": "Update designation",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/designation/{{designation_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "designation",
+                        "{{designation_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.designation.update` and `designation.read` and `designation.update`.\n\nLaravel route `designation.update`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Analyst\",\n  \"department_id\": \"{{department_id}}\",\n  \"sub_department_id\": \"{{sub_department_id}}\",\n  \"min_ctc\": 400000,\n  \"max_ctc\": 700000,\n  \"min_exp\": 0,\n  \"max_exp\": 4,\n  \"level\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Set designation status",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/designation/toggleStatus",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "designation",
+                        "toggleStatus"
+                      ]
+                    },
+                    "description": "Requires `hr.designation.toggle_status` and `designation.read` and `designation.update`.\n\nLaravel route `designation.toggleStatus`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"id\": \"{{designation_id}}\",\n  \"status\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Delete designation",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/designation/{{designation_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "designation",
+                        "{{designation_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.designation.delete`.\n\nLaravel route `designation.destroy`."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Headquarters",
+              "item": [
+                {
+                  "name": "List headquarters",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/headquarter?page={{page}}&per_page={{per_page}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "headquarter"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "{{page}}",
+                          "description": "Page number."
+                        },
+                        {
+                          "key": "per_page",
+                          "value": "{{per_page}}",
+                          "description": "Page size from 1 to 100."
+                        }
+                      ]
+                    },
+                    "description": "Requires `hr.headquarters.index`.\n\nLaravel route `headquarters.index`."
+                  }
+                },
+                {
+                  "name": "Create headquarters",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/headquarter/store",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "headquarter",
+                        "store"
+                      ]
+                    },
+                    "description": "Requires `hr.headquarters.store`.\n\nLaravel route `headquarters.store`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"capacity\": 20,\n  \"ipv4\": \"192.0.2.10\",\n  \"address_line_1\": \"100 Example Road\",\n  \"address_line_2\": null,\n  \"pin_code\": 302001,\n  \"hq_area\": \"Central Jaipur\",\n  \"city\": \"Jaipur\",\n  \"state\": \"Rajasthan\",\n  \"country\": \"India\",\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ]\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                          "    const response = pm.response.json();",
+                          "    const value = response?.data?.headquarter?.id;",
+                          "    if (value !== undefined && value !== null) pm.collectionVariables.set(\"headquarter_id\", String(value));",
+                          "}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Get headquarters",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/headquarter/{{headquarter_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "headquarter",
+                        "{{headquarter_id}}"
+                      ]
+                    },
+                    "description": "Requires `hr.headquarters.view`.\n\nLaravel route `headquarters.view`."
+                  }
+                },
+                {
+                  "name": "Update headquarters",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/headquarter/{{headquarter_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "headquarter",
+                        "{{headquarter_id}}"
+                      ]
+                    },
+                    "description": "Use the matching existing key-person ID from the headquarters detail response to update that contact.\n\nRequires `hr.headquarters.update`.\n\nLaravel route `headquarters.update`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"capacity\": 20,\n  \"ipv4\": \"192.0.2.10\",\n  \"address_line_1\": \"100 Example Road\",\n  \"address_line_2\": null,\n  \"pin_code\": 302001,\n  \"hq_area\": \"Central Jaipur\",\n  \"city\": \"Jaipur\",\n  \"state\": \"Rajasthan\",\n  \"country\": \"India\",\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ],\n  \"keyperson_ids\": [\n    \"{{key_person_id}}\"\n  ]\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "List employees assigned to headquarters",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/headquarter/employees",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "headquarter",
+                        "employees"
+                      ]
+                    },
+                    "description": "Requires `hr.headquarters.fetch_filled_employees`.\n\nLaravel route `headquarters.fetchFilledEmployees`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"hqId\": \"{{headquarter_id}}\",\n  \"page\": \"{{page}}\",\n  \"per_page\": \"{{per_page}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "Delete headquarters",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/{{api_version}}/headquarter/delete",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "{{api_version}}",
+                        "headquarter",
+                        "delete"
+                      ]
+                    },
+                    "description": "Requires `hr.headquarters.delete`.\n\nLaravel route `headquarters.delete`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"delete_hq_id\": \"{{headquarter_id}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "Laravel base URL without a trailing slash or API path."
+    },
+    {
+      "key": "api_version",
+      "value": "v1",
+      "type": "string",
+      "description": "Version segment registered under /api."
+    },
+    {
+      "key": "login_email",
+      "value": "",
+      "type": "string",
+      "description": "Email of the HRMS account used to sign in."
+    },
+    {
+      "key": "login_password",
+      "value": "",
+      "type": "string",
+      "description": "Password for that account. Set a local value in Postman."
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string",
+      "description": "Bearer token saved automatically by a successful Sign in request."
+    },
+    {
+      "key": "authenticated_user_id",
+      "value": "",
+      "type": "string",
+      "description": "Signed-in user row ID saved by Sign in when returned."
+    },
+    {
+      "key": "new_account_password",
+      "value": "",
+      "type": "string",
+      "description": "Password for a disposable account created through Users or direct onboarding."
+    },
+    {
+      "key": "new_profile_password",
+      "value": "",
+      "type": "string",
+      "description": "New password for a self-service password change."
+    },
+    {
+      "key": "new_mailbox_password",
+      "value": "",
+      "type": "string",
+      "description": "New password for the signed-in employee’s work mailbox."
+    },
+    {
+      "key": "page",
+      "value": "1",
+      "type": "string",
+      "description": "Page number for a listing."
+    },
+    {
+      "key": "per_page",
+      "value": "25",
+      "type": "string",
+      "description": "Number of records per page, up to 100."
+    },
+    {
+      "key": "employee_group",
+      "value": "all",
+      "type": "string",
+      "description": "Employee directory group. Use all, active, onboarding, exiting, or archived."
+    },
+    {
+      "key": "career_scope",
+      "value": "mine",
+      "type": "string",
+      "description": "Career scope. Use mine or all. All requires employee.career.view_all."
+    },
+    {
+      "key": "employee_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric employees.id. Saved by Create onboarding record."
+    },
+    {
+      "key": "employee_code",
+      "value": "POSTMAN-EMP-001",
+      "type": "string",
+      "description": "Issued employee code. Use the generated ID from employee details for staged onboarding."
+    },
+    {
+      "key": "employee_personal_email",
+      "value": "candidate@example.test",
+      "type": "string",
+      "description": "Candidate or employee personal email."
+    },
+    {
+      "key": "employee_work_email",
+      "value": "postman-employee@example.test",
+      "type": "string",
+      "description": "Work email input. The backend normalizes its domain. Use the generated address for staged onboarding."
+    },
+    {
+      "key": "employee_role_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric ID of an existing employment role. Find it in the roles list."
+    },
+    {
+      "key": "department_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric department ID. Saved by Create department."
+    },
+    {
+      "key": "sub_department_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric team ID. Saved by Create sub-department."
+    },
+    {
+      "key": "designation_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric designation ID. Saved by Create designation."
+    },
+    {
+      "key": "headquarter_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric office ID. Saved by Create headquarters."
+    },
+    {
+      "key": "key_person_id",
+      "value": "",
+      "type": "string",
+      "description": "Existing office contact ID to update. Read it from headquarters details."
+    },
+    {
+      "key": "reporting_manager_user_id",
+      "value": "",
+      "type": "string",
+      "description": "User ID of an existing employee eligible to be the reporting manager."
+    },
+    {
+      "key": "employee_user_id",
+      "value": "",
+      "type": "string",
+      "description": "User ID associated with the employee. Used for work location changes."
+    },
+    {
+      "key": "document_type_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric document type ID. Saved by Create document type."
+    },
+    {
+      "key": "document_request_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric document request ID from the candidate form or Search document requests."
+    },
+    {
+      "key": "document_submission_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric submission ID under the selected request. Use the latest ID for lifecycle actions."
+    },
+    {
+      "key": "candidate_token",
+      "value": "",
+      "type": "string",
+      "description": "Encrypted token from the onboarding link. Saved by Send onboarding invitation."
+    },
+    {
+      "key": "recaptcha_response",
+      "value": "",
+      "type": "string",
+      "description": "Fresh reCAPTCHA response from the configured candidate form."
+    },
+    {
+      "key": "reference_id",
+      "value": "",
+      "type": "string",
+      "description": "Reference row identifier from List employee references."
+    },
+    {
+      "key": "career_history_id",
+      "value": "",
+      "type": "string",
+      "description": "Career record ID from List career history."
+    },
+    {
+      "key": "career_change_type_id",
+      "value": "",
+      "type": "string",
+      "description": "Dropdown ID for a career_update_type."
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string",
+      "description": "Target users.id. Saved by Create user."
+    },
+    {
+      "key": "user_email",
+      "value": "postman.user@example.test",
+      "type": "string",
+      "description": "Email of the user managed by account requests."
+    },
+    {
+      "key": "user_role_name",
+      "value": "employee",
+      "type": "string",
+      "description": "Existing web-guard role to assign or revoke."
+    },
+    {
+      "key": "role_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric role ID. Saved by Create role."
+    },
+    {
+      "key": "role_name",
+      "value": "postman-test-role",
+      "type": "string",
+      "description": "Custom role name used for create and update."
+    },
+    {
+      "key": "permission_id",
+      "value": "",
+      "type": "string",
+      "description": "Numeric permission ID. Saved by Create permission."
+    },
+    {
+      "key": "permission_key",
+      "value": "employee.postman_example.view",
+      "type": "string",
+      "description": "Custom permission key used for create and update."
+    },
+    {
+      "key": "joining_date",
+      "value": "2027-01-04",
+      "type": "string",
+      "description": "Example joining date. Adjust to the employee’s actual date."
+    },
+    {
+      "key": "appointment_date",
+      "value": "2027-01-04",
+      "type": "string",
+      "description": "Example appointment date for zero probation days."
+    },
+    {
+      "key": "effective_date",
+      "value": "2027-01-04",
+      "type": "string",
+      "description": "Example effective date for a career change."
+    },
+    {
+      "key": "last_working_date",
+      "value": "2027-01-29",
+      "type": "string",
+      "description": "Example last working day for offboarding."
+    },
+    {
+      "key": "settlement_date",
+      "value": "2027-02-05",
+      "type": "string",
+      "description": "Example full and final settlement date."
+    },
+    {
+      "key": "device_name",
+      "value": "HRMS Postman",
+      "type": "string",
+      "description": "Label assigned to the token created by Sign in."
+    }
+  ]
+}

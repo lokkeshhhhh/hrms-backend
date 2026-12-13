@@ -26,28 +26,28 @@ php artisan hrms:create-admin admin@example.com
 php artisan serve
 ```
 
-`POST /api/auth/login` accepts `email`, `password`, and an optional `device_name`. Send the returned token as `Authorization: Bearer <token>` on protected requests. `GET /api/auth/me` returns the signed-in user and their permissions. `POST /api/auth/logout` revokes the current token.
+`POST /api/v1/auth/login` accepts `email`, `password`, and an optional `device_name`. Send the returned token as `Authorization: Bearer <token>` on protected requests. `GET /api/v1/auth/me` returns the signed-in user and their permissions. `POST /api/v1/auth/logout` revokes the current token.
 
 ## API modules
 
-Routes are grouped in `routes/api/` by feature. Use `php artisan route:list --path=api` to see paths, HTTP methods, and names. Permission keys, modules, labels, descriptions, and default grants are defined in `App\Enums\Permission` and applied by `PermissionSeeder`. The health endpoint is `GET /api/health`.
+The API uses the `/api/v1` prefix. Routes are grouped by feature in `routes/api/`. Use `php artisan route:list --path=api/v1` to see paths, HTTP methods, and names. Permission keys, modules, labels, descriptions, and default grants are defined in `App\Enums\Permission` and applied by `PermissionSeeder`. The health endpoint is `GET /api/v1/health`.
 
-Employee management and self-service routes are under `/api/employees`. The HTTP methods and request fields remain the same when moving to the new paths.
+Employee management and self-service routes are under `/api/v1/employees`.
 
 | Action | Endpoint |
 | --- | --- |
-| View the directory | `GET /api/employees` |
-| Start onboarding | `POST /api/employees` |
-| Create an employee with an account | `POST /api/employees/onboarding/direct` |
-| Send a joining invitation | `POST /api/employees/onboarding/invitations` |
-| Manage document types | `/api/employees/document-types` |
-| Download an employee document | `GET /api/employees/documents/{employeeDocument}/download` |
-| Create an HRMS account | `POST /api/employees/{employee}/account` |
-| View the signed-in employee profile | `GET /api/employees/me/profile` |
-| Open a candidate upload link | `GET /api/employee-onboarding/{hashedID}` |
-| Submit candidate documents | `POST /api/employee-onboarding/submissions` |
+| View the directory | `GET /api/v1/employees` |
+| Start onboarding | `POST /api/v1/employees` |
+| Create an employee with an account | `POST /api/v1/employees/onboarding/direct` |
+| Send a joining invitation | `POST /api/v1/employees/onboarding/invitations` |
+| Manage document types | `/api/v1/employees/document-types` |
+| Download an employee document | `GET /api/v1/employees/documents/{employeeDocument}/download` |
+| Create an HRMS account | `POST /api/v1/employees/{employee}/account` |
+| View the signed-in employee profile | `GET /api/v1/employees/me/profile` |
+| Open a candidate upload link | `GET /api/v1/employee-onboarding/{hashedID}` |
+| Submit candidate documents | `POST /api/v1/employee-onboarding/submissions` |
 
-Previously issued candidate links can still use the original public upload paths. See the [employee API reference](docs/employee-api.md) for request IDs, file and metadata fields, and document review states.
+See the [employee API reference](docs/employee-api.md) for request IDs, file and metadata fields, and document review states.
 
 The templates under `resources/views` generate documents, spreadsheets, and email. Employee onboarding documents and recruitment attachments uploaded through the API use private storage.
 

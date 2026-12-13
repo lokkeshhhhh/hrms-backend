@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Hr;
 
 use App\Actions\DeleteOrganizationRecord;
+use App\Enums\Permission;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Requests\Employee\Organization\HeadquarterRequest;
 use App\Models\Headquarter;
@@ -20,24 +21,18 @@ final class HeadquarterController extends ApiController
         return ApiPayload::paginated($this->service->index(ApiPagination::fromRequest($request)));
     }
 
-    public function create()
-    {
-        return ApiPayload::send($this->service->create());
-    }
-
     public function store(HeadquarterRequest $request)
     {
         return ApiPayload::send(['headquarter' => $this->service->store($request->validated())], 'Headquarters added successfully.', 201);
     }
 
-    public function view(Headquarter $headquarter)
+    public function view(Request $request, Headquarter $headquarter)
     {
-        return ApiPayload::send(['headquarter' => $headquarter]);
-    }
+        if ($request->user()->can(Permission::HrHeadquartersEdit->value)) {
+            $headquarter->load(['keyEmployee' => fn ($query) => $query->orderBy('id')]);
+        }
 
-    public function edit(Headquarter $headquarter)
-    {
-        return ApiPayload::send($this->service->edit($headquarter));
+        return ApiPayload::send(['headquarter' => $headquarter]);
     }
 
     public function update(HeadquarterRequest $request, Headquarter $headquarter)

@@ -7,9 +7,6 @@ use App\Enums\Employee\EmployeeStatus;
 use App\Mail\EmployeeJoiningConfirmed;
 use App\Mail\ExpiredLinkRequested;
 use App\Mail\RejectedDocumentsReupload;
-use App\Models\Country;
-use App\Models\Department;
-use App\Models\Designation;
 use App\Models\Employee;
 use App\Models\EmployeeDocumentRequest;
 use App\Models\User;
@@ -30,20 +27,6 @@ final class OnboardingService
         private readonly DocumentService $documents,
         private readonly EmployeePhotoService $photos,
     ) {}
-
-    public function create()
-    {
-        $managers = User::role('manager')->withWhereHas('employee')->get()->pluck('employee')->all();
-        $departments = Department::active()->forListing()->get();
-        $designations = Designation::active()->forListing()->get();
-        $countries = Country::all();
-        $employees = Employee::working()->get();
-        $newEmployeeRoles = [config('variable.employee_role_id'), config('variable.intern_role_id'), config('variable.contract_employee_role_id')];
-        $roles = Role::whereIn('id', $newEmployeeRoles)->orderBy('name', 'asc')->get();
-        $password = bin2hex(random_bytes(8));
-
-        return compact('countries', 'departments', 'managers', 'designations', 'roles', 'employees', 'password');
-    }
 
     public function store(array $data, User $actor): Employee
     {

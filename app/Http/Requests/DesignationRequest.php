@@ -42,11 +42,11 @@ class DesignationRequest extends FormRequest
                     $query->where('status', 1)->where('department_id', $this->integer('department_id'));
                 }),
             ],
-            'threshold_low_salary' => ['required', 'numeric', 'decimal:0,2', 'between:0,9999999999.99'],
-            'threshold_high_salary' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999.99'],
+            'min_ctc' => ['required', 'numeric', 'decimal:0,2', 'between:0,9999999999.99'],
+            'max_ctc' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999.99'],
             'order_id' => 'nullable|integer|exists:dropdowns,id',
-            'range_start' => 'nullable|integer|between:0,2147483647',
-            'range_end' => 'nullable|integer|between:0,2147483647|gt:range_start',
+            'min_exp' => 'nullable|integer|between:0,2147483647',
+            'max_exp' => 'nullable|integer|between:0,2147483647|gt:min_exp',
             'level' => 'nullable|integer|between:0,2147483647',
         ];
 
@@ -61,11 +61,11 @@ class DesignationRequest extends FormRequest
             'department_id.required' => 'Department field is required',
             'department_id.exists' => 'Invalid department',
             'sub_department_id.exists' => 'Invalid sub-department',
-            'threshold_low_salary.required' => 'Threshold low salary is required',
-            'range_start.between' => 'Experience range start is outside the allowed range',
-            'range_end.gt' => 'Experience range end must be greater than range start.',
-            'range_start.integer' => 'Experience range start must be a number',
-            'range_end.integer' => 'Experience range end must be a number.',
+            'min_ctc.required' => 'Minimum CTC is required.',
+            'min_exp.between' => 'Minimum experience is outside the allowed range.',
+            'max_exp.gt' => 'Maximum experience must be greater than minimum experience.',
+            'min_exp.integer' => 'Minimum experience must be expressed in whole years.',
+            'max_exp.integer' => 'Maximum experience must be expressed in whole years.',
             'level' => 'Level cannot be less than 0',
         ];
     }

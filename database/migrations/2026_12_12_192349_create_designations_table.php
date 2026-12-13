@@ -15,11 +15,11 @@ return new class extends Migration
             $table->foreignId('department_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('sub_department_id')->nullable()->constrained()->restrictOnDelete();
             $table->integer('level')->nullable();
-            $table->decimal('threshold_high_salary', 12, 2)->nullable();
-            $table->decimal('threshold_low_salary', 12, 2)->nullable();
+            $table->decimal('min_ctc', 12, 2)->nullable()->comment('Minimum cost to company for this designation');
+            $table->decimal('max_ctc', 12, 2)->nullable()->comment('Maximum cost to company for this designation');
+            $table->integer('min_exp')->nullable()->comment('Minimum experience in whole years');
+            $table->integer('max_exp')->nullable()->comment('Maximum experience in whole years');
             $table->bigInteger('order_id')->nullable()->comment('Display order lookup in the dropdowns module');
-            $table->integer('range_start')->nullable();
-            $table->integer('range_end')->nullable();
             $table->index('department_id');
             $table->index('sub_department_id');
             $table->index('order_id');

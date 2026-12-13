@@ -22,11 +22,6 @@ final class DepartmentController extends ApiController
         return ApiPayload::paginated($this->service->index(ApiPagination::fromRequest($request)));
     }
 
-    public function create()
-    {
-        return ApiPayload::send([]);
-    }
-
     public function store(DepartmentRequest $request)
     {
         return ApiPayload::send(['department' => $this->service->store($request->validated())], 'Department added successfully.', 201);
@@ -35,11 +30,6 @@ final class DepartmentController extends ApiController
     public function show(Department $department)
     {
         return ApiPayload::send(['department' => $this->service->show($department)]);
-    }
-
-    public function edit(Department $department)
-    {
-        return ApiPayload::send(['department' => $department]);
     }
 
     public function update(DepartmentRequest $request, Department $department)

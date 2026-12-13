@@ -13,12 +13,12 @@ final class EmployeeApiContractsTest extends TestCase
     public function test_employee_and_organization_routes_share_the_error_response(): void
     {
         foreach (['employees', 'employees/career', 'department', 'headquarter'] as $endpoint) {
-            $this->getJson('/api/'.$endpoint)
+            $this->getJson('/api/v1/'.$endpoint)
                 ->assertUnauthorized()
                 ->assertExactJson(['code' => 401, 'data' => null, 'message' => 'Unauthenticated.']);
         }
 
-        $this->postJson('/api/employee-onboarding/submissions', [])
+        $this->postJson('/api/v1/employee-onboarding/submissions', [])
             ->assertUnprocessable()
             ->assertJsonPath('code', 422)
             ->assertJsonPath('data', null)
@@ -42,7 +42,7 @@ final class EmployeeApiContractsTest extends TestCase
 
     public function test_paginator_uses_the_same_envelope_for_jsonb_collections(): void
     {
-        $request = Request::create('/api/employees/references/search?page=2&per_page=2', 'POST');
+        $request = Request::create('/api/v1/employees/references/search?page=2&per_page=2', 'POST');
         $page = ApiPagination::fromRequest($request)->slice([['id' => 1], ['id' => 2], ['id' => 3]]);
 
         $this->assertSame([

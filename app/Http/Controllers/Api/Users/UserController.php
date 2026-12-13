@@ -16,11 +16,6 @@ final class UserController extends ApiController
         return $this->respond($this->service->index());
     }
 
-    public function create()
-    {
-        return $this->respond($this->service->create());
-    }
-
     public function store(UserRequest $request)
     {
         return $this->respond($this->service->store($request));
@@ -29,11 +24,6 @@ final class UserController extends ApiController
     public function show($id)
     {
         return $this->respond($this->service->show($id));
-    }
-
-    public function edit($id)
-    {
-        return $this->respond($this->service->edit($id));
     }
 
     public function update(UserRequest $request, $id)

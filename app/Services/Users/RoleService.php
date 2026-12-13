@@ -17,11 +17,6 @@ class RoleService
         return ['roles' => Role::where('guard_name', 'web')->with('permissions')->orderBy('name')->get()];
     }
 
-    public function create(): array
-    {
-        return ['permissions' => $this->permissionCatalogue()];
-    }
-
     public function store(RoleRequest $request)
     {
         $role = DB::transaction(function () use ($request) {
@@ -33,13 +28,6 @@ class RoleService
         });
 
         return response()->json(['data' => $role], 201);
-    }
-
-    public function edit(int $id, string $type): array
-    {
-        $role = Role::where('guard_name', 'web')->with('permissions')->findOrFail($id);
-
-        return ['role' => $role, 'permissions' => $this->permissionCatalogue($role), 'type' => $type];
     }
 
     public function update(RoleRequest $request, int $id): array

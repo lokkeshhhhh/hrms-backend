@@ -31,14 +31,12 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
     Route::controller(EmployeeController::class)->name('employee.')->group(function () {
         Route::get('/', 'index')->name('index')->middleware([Permission::EmployeeView->middleware(), Permission::EmployeeDirectoryAccess->middleware()]);
         Route::get('{id}', 'view')->name('view')->whereNumber('id')->middleware([Permission::EmployeeProfileView->middleware(), Permission::EmployeeDirectoryAccess->middleware()]);
-        Route::get('{id}/edit', 'edit')->name('edit')->whereNumber('id')->middleware([Permission::EmployeeProfileEditView->middleware(), Permission::EmployeeUpdate->middleware()]);
         Route::delete('{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware([Permission::EmployeeRecordDelete->middleware(), Permission::EmployeeDelete->middleware()]);
     });
 
     // Onboarding
     Route::controller(OnboardingController::class)->group(function () {
         Route::post('/', 'storeInitialData')->name('adminemployee.store')->middleware([Permission::EmployeeOnboardingCreate->middleware(), Permission::EmployeeCreate->middleware()]);
-        Route::get('onboarding/options', 'create')->name('employee.create')->middleware([Permission::EmployeeOnboardingOptionsView->middleware(), Permission::EmployeeCreate->middleware()]);
         Route::post('onboarding/direct', 'store')->name('employee.store')->middleware([Permission::EmployeeOnboardingCreateWithAccount->middleware(), Permission::EmployeeCreate->middleware()]);
         Route::post('onboarding/invitations', 'sendJoiningConfirmationEmail')->name('employee.sendJoiningConfirmationEmail')->middleware(Permission::EmployeeOnboardingInvitationSend->middleware());
         Route::post('onboarding/invitations/resend', 'resendExpiredLink')->name('employee.resendExpiredLink')->middleware(Permission::EmployeeOnboardingInvitationResend->middleware());
@@ -184,24 +182,20 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
 Route::middleware([FormatApiResponse::class, 'auth:sanctum', 'active.user'])->group(function () {
     Route::controller(DepartmentController::class)->prefix('department')->name('department.')->group(function () {
         Route::get('/', 'index')->name('index')->middleware([Permission::HrDepartmentIndex->middleware(), Permission::DepartmentRead->middleware()]);
-        Route::get('create', 'create')->name('create')->middleware([Permission::HrDepartmentCreate->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentCreate->middleware()]);
         Route::post('/', 'store')->name('store')->middleware([Permission::HrDepartmentStore->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentCreate->middleware()]);
         Route::post('toggleStatus', 'toggleStatus')->name('toggleStatus')->middleware([Permission::HrDepartmentToggleStatus->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentUpdate->middleware()]);
         Route::post('fetchDesignation', 'fetchDesignation')->name('fetchDesignation')->middleware([Permission::HrDepartmentFetchDesignation->middleware(), Permission::DepartmentRead->middleware()]);
         Route::get('{department}', 'show')->name('show')->whereNumber('department')->middleware([Permission::HrDepartmentShow->middleware(), Permission::DepartmentRead->middleware()]);
-        Route::get('{department}/edit', 'edit')->name('edit')->whereNumber('department')->middleware([Permission::HrDepartmentEdit->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentUpdate->middleware()]);
-        Route::match(['PUT', 'PATCH'], '{department}', 'update')->name('update')->whereNumber('department')->middleware([Permission::HrDepartmentUpdate->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentUpdate->middleware()]);
+        Route::patch('{department}', 'update')->name('update')->whereNumber('department')->middleware([Permission::HrDepartmentUpdate->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentUpdate->middleware()]);
         Route::delete('{department}', 'destroy')->name('destroy')->whereNumber('department')->middleware([Permission::HrDepartmentDestroy->middleware(), Permission::DepartmentRead->middleware(), Permission::DepartmentUpdate->middleware()]);
     });
 
     Route::controller(SubDepartmentController::class)->name('subDepartment.')->group(function () {
         Route::get('sub-departments', 'index')->name('index')->middleware([Permission::HrSubDepartmentIndex->middleware(), Permission::SubDepartmentRead->middleware()]);
         Route::prefix('sub-department')->group(function () {
-            Route::get('create', 'create')->name('create')->middleware([Permission::HrSubDepartmentCreate->middleware(), Permission::SubDepartmentRead->middleware(), Permission::SubDepartmentCreate->middleware()]);
             Route::post('store', 'store')->name('store')->middleware([Permission::HrSubDepartmentStore->middleware(), Permission::SubDepartmentRead->middleware(), Permission::SubDepartmentCreate->middleware()]);
             Route::post('status', 'toggleStatus')->name('toggleStatus')->middleware([Permission::HrSubDepartmentToggleStatus->middleware(), Permission::SubDepartmentRead->middleware(), Permission::SubDepartmentUpdate->middleware()]);
             Route::get('{subDepartment}', 'view')->name('view')->whereNumber('subDepartment')->middleware(Permission::HrSubDepartmentView->middleware());
-            Route::get('{subDepartment}/edit', 'edit')->name('edit')->whereNumber('subDepartment')->middleware([Permission::HrSubDepartmentEdit->middleware(), Permission::SubDepartmentRead->middleware(), Permission::SubDepartmentUpdate->middleware()]);
             Route::patch('{subDepartment}', 'update')->name('update')->whereNumber('subDepartment')->middleware([Permission::HrSubDepartmentUpdate->middleware(), Permission::SubDepartmentRead->middleware(), Permission::SubDepartmentUpdate->middleware()]);
             Route::delete('{subDepartment}', 'destroy')->name('destroy')->whereNumber('subDepartment')->middleware(Permission::HrSubDepartmentDelete->middleware());
         });
@@ -209,23 +203,19 @@ Route::middleware([FormatApiResponse::class, 'auth:sanctum', 'active.user'])->gr
 
     Route::controller(DesignationController::class)->prefix('designation')->name('designation.')->group(function () {
         Route::get('/', 'index')->name('index')->middleware([Permission::HrDesignationIndex->middleware(), Permission::DesignationRead->middleware()]);
-        Route::get('create', 'create')->name('create')->middleware([Permission::HrDesignationCreate->middleware(), Permission::DesignationRead->middleware(), Permission::DesignationCreate->middleware()]);
         Route::post('store', 'store')->name('store')->middleware([Permission::HrDesignationStore->middleware(), Permission::DesignationRead->middleware(), Permission::DesignationCreate->middleware()]);
         Route::post('toggleStatus', 'toggleStatus')->name('toggleStatus')->middleware([Permission::HrDesignationToggleStatus->middleware(), Permission::DesignationRead->middleware(), Permission::DesignationUpdate->middleware()]);
         Route::get('{designation}', 'view')->name('view')->whereNumber('designation')->middleware(Permission::HrDesignationView->middleware());
-        Route::get('{designation}/edit', 'edit')->name('edit')->whereNumber('designation')->middleware([Permission::HrDesignationEdit->middleware(), Permission::DesignationRead->middleware(), Permission::DesignationUpdate->middleware()]);
         Route::patch('{designation}', 'update')->name('update')->whereNumber('designation')->middleware([Permission::HrDesignationUpdate->middleware(), Permission::DesignationRead->middleware(), Permission::DesignationUpdate->middleware()]);
         Route::delete('{designation}', 'destroy')->name('destroy')->whereNumber('designation')->middleware(Permission::HrDesignationDelete->middleware());
     });
 
     Route::controller(HeadquarterController::class)->prefix('headquarter')->name('headquarters.')->group(function () {
         Route::get('/', 'index')->name('index')->middleware(Permission::HrHeadquartersIndex->middleware());
-        Route::get('create', 'create')->name('create')->middleware(Permission::HrHeadquartersCreate->middleware());
         Route::post('store', 'store')->name('store')->middleware(Permission::HrHeadquartersStore->middleware());
         Route::delete('delete', 'destroy')->name('delete')->middleware(Permission::HrHeadquartersDelete->middleware());
         Route::post('employees', 'fetchFilledEmployees')->name('fetchFilledEmployees')->middleware(Permission::HrHeadquartersFetchFilledEmployees->middleware());
         Route::get('{headquarter}', 'view')->name('view')->whereNumber('headquarter')->middleware(Permission::HrHeadquartersView->middleware());
-        Route::get('{headquarter}/edit', 'edit')->name('edit')->whereNumber('headquarter')->middleware(Permission::HrHeadquartersEdit->middleware());
         Route::patch('{headquarter}', 'update')->name('update')->whereNumber('headquarter')->middleware(Permission::HrHeadquartersUpdate->middleware());
     });
 });

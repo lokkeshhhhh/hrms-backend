@@ -10,8 +10,34 @@ class ApiModulesTest extends TestCase
     public function test_management_endpoints_require_authentication(): void
     {
         foreach (['employees', 'attendance', 'timelog', 'leaves', 'salary', 'asset', 'user', 'project', 'job', 'department'] as $endpoint) {
-            $this->getJson('/api/'.$endpoint)->assertUnauthorized();
+            $this->getJson('/api/v1/'.$endpoint)->assertUnauthorized();
         }
+    }
+
+    public function test_authentication_endpoints_use_the_versioned_prefix(): void
+    {
+        $this->postJson('/api/v1/auth/login')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email', 'password']);
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_employee_and_user_modules_use_write_endpoints_without_form_routes(): void
+    {
+        $routes = app('router')->getRoutes();
+
+        foreach (['employee', 'department', 'subDepartment', 'designation', 'headquarters', 'user', 'role', 'permission'] as $module) {
+            $this->assertNull($routes->getByName("$module.create"));
+            $this->assertNull($routes->getByName("$module.edit"));
+        }
+
+        foreach (['department', 'subDepartment', 'designation', 'headquarters', 'user', 'role', 'permission'] as $module) {
+            $this->assertSame(['POST'], $routes->getByName("$module.store")->methods());
+            $this->assertSame(['PATCH'], $routes->getByName("$module.update")->methods());
+        }
+
+        $this->assertSame(['POST'], $routes->getByName('adminemployee.store')->methods());
+        $this->assertSame(['POST'], $routes->getByName('employee.career.edit')->methods());
     }
 
     public function test_each_permission_defines_valid_seed_metadata(): void
@@ -46,11 +72,11 @@ class ApiModulesTest extends TestCase
         $routes = app('router')->getRoutes();
         $directory = $routes->getByName('employee.index');
 
-        $this->assertSame('api/employees', $directory->uri());
+        $this->assertSame('api/v1/employees', $directory->uri());
         $this->assertContains('permission:employee.view', $directory->gatherMiddleware());
-        $this->assertSame('api/employees/{employee}/account', $routes->getByName('employee.createNewUser')->uri());
-        $this->assertSame('api/employee-onboarding/{hashedID}', $routes->getByName('employee.uploadDocumentsReferences')->uri());
-        $this->assertSame('api/employee-onboarding/submissions', $routes->getByName('employee.storeDocumentsAndReferences')->uri());
+        $this->assertSame('api/v1/employees/{employee}/account', $routes->getByName('employee.createNewUser')->uri());
+        $this->assertSame('api/v1/employee-onboarding/{hashedID}', $routes->getByName('employee.uploadDocumentsReferences')->uri());
+        $this->assertSame('api/v1/employee-onboarding/submissions', $routes->getByName('employee.storeDocumentsAndReferences')->uri());
 
         foreach (Permission::cases() as $permission) {
             if ($permission->definition()->module === 'employee') {

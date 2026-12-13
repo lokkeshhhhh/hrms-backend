@@ -2,7 +2,6 @@
 
 namespace App\Services\Hr;
 
-use App\Models\Department;
 use App\Models\SubDepartment;
 use App\Support\ApiPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -15,11 +14,6 @@ class SubDepartmentService
         return SubDepartment::with('department:id,name')
             ->when($departmentId, fn ($query) => $query->where('department_id', $departmentId))
             ->forListing()->paginate($page->perPage, page: $page->page);
-    }
-
-    public function create(): array
-    {
-        return ['departments' => Department::active()->forListing()->get(['id', 'name'])];
     }
 
     public function store(array $data): SubDepartment

@@ -16,11 +16,6 @@ class UserService
         return ['users' => User::with('roles')->orderBy('name')->get()];
     }
 
-    public function create(): array
-    {
-        return ['roles' => Role::where('guard_name', 'web')->orderBy('name')->get()];
-    }
-
     public function store(UserRequest $request)
     {
         $user = DB::transaction(function () use ($request) {
@@ -38,17 +33,6 @@ class UserService
     public function show(int $id): array
     {
         return ['user' => User::with('roles')->findOrFail($id)];
-    }
-
-    public function edit(int $id): array
-    {
-        $user = User::with('roles')->findOrFail($id);
-
-        return [
-            'user' => $user,
-            'userRole' => $user->getRoleNames()->first(),
-            ...$this->create(),
-        ];
     }
 
     public function update(UserRequest $request, int $id): array

@@ -86,20 +86,22 @@ Submission states are `0` rejected, `1` accepted, and `2` pending verification. 
 
 Organization routes use action permissions declared in the employee route file. The catalog supplies the list, detail, edit, create, update, delete, and status grants. A delete returns HTTP 409 when an existing assignment or career history still references the record. The headquarters employee listing shares the same pagination contract as the employee directory. [Route declarations](../routes/api/employee.php) · [Permission catalog](../app/Enums/Permission.php)
 
-| Catalog | Endpoints under `/api` | Tables and code |
+| Catalog | Endpoints under `/api/v1` | Tables and code |
 | --- | --- | --- |
-| Departments | `GET /department` lists departments. `POST /department` creates one. `GET /department/{id}` shows its teams and designations. `GET /department/create` and `GET /department/{id}/edit` serve form data. `PATCH\|PUT /department/{id}` updates it, `DELETE /department/{id}` deletes it, and `POST /department/toggleStatus` changes status. `POST /department/fetchDesignation` paginates a department's recruitment options by `resource`. | [Department](../app/Models/Department.php) · [Controller](../app/Http/Controllers/Api/Hr/DepartmentController.php) · [Service](../app/Services/Hr/DepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/DepartmentRequest.php) |
-| Sub-departments | `GET /sub-departments` lists teams and accepts `department_id`. Under `/sub-department`, use `GET /create`, `POST /store`, `GET /{id}`, `GET /{id}/edit`, `PATCH /{id}`, `DELETE /{id}`, and `POST /status` for form options, create, detail, edit data, update, delete, and status. | [SubDepartment](../app/Models/SubDepartment.php) · [Controller](../app/Http/Controllers/Api/Hr/SubDepartmentController.php) · [Service](../app/Services/Hr/SubDepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/SubDepartmentRequest.php) |
-| Designations | `GET /designation` lists designations and accepts `department_id`. Under `/designation`, use `GET /create`, `POST /store`, `GET /{id}`, `GET /{id}/edit`, `PATCH /{id}`, `DELETE /{id}`, and `POST /toggleStatus` for form options, create, detail, edit data, update, delete, and status. | [Designation](../app/Models/Designation.php) · [Controller](../app/Http/Controllers/Api/Hr/DesignationController.php) · [Service](../app/Services/Hr/DesignationService.php) · [Request](../app/Http/Requests/DesignationRequest.php) |
-| Headquarters | `GET /headquarter` lists offices with on-site and remote occupancy. Under `/headquarter`, use `GET /create`, `POST /store`, `GET /{id}`, `GET /{id}/edit`, `PATCH /{id}`, and `DELETE /delete` for form options, create, detail, edit data, update, and delete. `POST /headquarter/employees` accepts `hqId` and returns a page of employees assigned to that primary office. | [Headquarter](../app/Models/Headquarter.php) · [HeadquarterKeyPerson](../app/Models/HeadquarterKeyPerson.php) · [Controller](../app/Http/Controllers/Api/Hr/HeadquarterController.php) · [Service](../app/Services/Hr/HeadquarterService.php) · [Request](../app/Http/Requests/Employee/Organization/HeadquarterRequest.php) |
+| Departments | `GET /department` lists departments. `POST /department` creates one. `GET /department/{id}` shows its teams and designations. `PATCH /department/{id}` updates it, `DELETE /department/{id}` deletes it, and `POST /department/toggleStatus` changes status. `POST /department/fetchDesignation` paginates a department's recruitment options by `resource`. | [Department](../app/Models/Department.php) · [Controller](../app/Http/Controllers/Api/Hr/DepartmentController.php) · [Service](../app/Services/Hr/DepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/DepartmentRequest.php) |
+| Sub-departments | `GET /sub-departments` lists teams and accepts `department_id`. Under `/sub-department`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`, and `POST /status` to create, view, update, delete, and change status. | [SubDepartment](../app/Models/SubDepartment.php) · [Controller](../app/Http/Controllers/Api/Hr/SubDepartmentController.php) · [Service](../app/Services/Hr/SubDepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/SubDepartmentRequest.php) |
+| Designations | `GET /designation` lists designations and accepts `department_id`. Under `/designation`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`, and `POST /toggleStatus` to create, view, update, delete, and change status. | [Designation](../app/Models/Designation.php) · [Controller](../app/Http/Controllers/Api/Hr/DesignationController.php) · [Service](../app/Services/Hr/DesignationService.php) · [Request](../app/Http/Requests/DesignationRequest.php) |
+| Headquarters | `GET /headquarter` lists offices with on-site and remote occupancy. Under `/headquarter`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, and `DELETE /delete` to create, view, update, and delete. The detail response includes `key_employee` for callers with `hr.headquarters.edit` so they can reference existing contacts. `POST /headquarter/employees` accepts `hqId` and returns a page of employees assigned to that primary office. | [Headquarter](../app/Models/Headquarter.php) · [HeadquarterKeyPerson](../app/Models/HeadquarterKeyPerson.php) · [Controller](../app/Http/Controllers/Api/Hr/HeadquarterController.php) · [Service](../app/Services/Hr/HeadquarterService.php) · [Request](../app/Http/Requests/Employee/Organization/HeadquarterRequest.php) |
 
-Use `GET /api/employees?group=archived` for the archive and `GET /api/employees/career?scope=mine` for personal career history. The organization lookup at `POST /api/employees/lookups/organization` serves both onboarding and career forms.
+Designation creation and updates accept `min_ctc` and `max_ctc` with up to two decimal places and `min_exp` and `max_exp` in whole years. `min_ctc` is required. When provided, `max_exp` must exceed `min_exp`. [Designations migration](../database/migrations/2026_12_12_192349_create_designations_table.php)
+
+Use `GET /api/v1/employees?group=archived` for the archive and `GET /api/v1/employees/career?scope=mine` for personal career history. The organization lookup at `POST /api/v1/employees/lookups/organization` serves both onboarding and career forms.
 
 ## Public candidate uploads
 
 The upload form receives one `upload_key` per request, in the form `documents[<requestId>]`. Each request exposes its current policy under `document_type`. Send one file for each mandatory type and include optional files as needed. When the type requires details, send `document_metadata[<requestId>][document_number]`, `issue_date`, `expiry_date`, and `issuing_authority` using the same nested format. Dates use `YYYY-MM-DD` and the expiry date must be on or after the issue date if both are supplied. Legacy named upload fields still work when a name identifies one request. A past due date remains visible and the token expiry governs upload access.
 
-### `GET /api/employee-onboarding/{hashedID}`
+### `GET /api/v1/employee-onboarding/{hashedID}`
 
 **Route name** `employee.uploadDocumentsReferences` · **Access** Public candidate token
 
@@ -109,7 +111,7 @@ Decrypts the token and loads pending or rejected requests if the link is open an
 - **Writes** None.
 - **Code** [Route declaration](../routes/api/employee.php#L24) · [EmployeeDocumentController::uploadDocumentsReferences](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L63) · [DocumentService::uploadDocumentsReferences](../app/Services/Employee/DocumentService.php#L96) · [Encrypt](../app/Traits/Encrypt.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php)
 
-### `POST /api/employee-onboarding/submissions`
+### `POST /api/v1/employee-onboarding/submissions`
 
 **Route name** `employee.storeDocumentsAndReferences` · **Access** Public candidate token
 
@@ -119,29 +121,9 @@ Validates multipart `id` (the encrypted token), `g-recaptcha-response`, files, m
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
 - **Code** [Route declaration](../routes/api/employee.php#L25) · [EmployeeDocumentController::storeDocumentsAndReferences](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L68) · [OnboardingSubmissionRequest](../app/Http/Requests/Employee/Document/OnboardingSubmissionRequest.php#L33) · [DocumentService::storeDocumentsAndReferences](../app/Services/Employee/DocumentService.php#L147) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [ReferenceService::append](../app/Services/Employee/ReferenceService.php#L43) · [Encrypt](../app/Traits/Encrypt.php) · [Recaptcha](../app/Rules/Recaptcha.php) · [PrivateMedia](../app/Support/PrivateMedia.php)
 
-### `GET /api/upload-documents-and-references/{hashedID}`
-
-**Route name** Compatibility alias · **Access** Public candidate token
-
-Compatibility endpoint for previously issued links. It uses the canonical GET workflow with the same token, expiry, policy, and upload fields.
-
-- **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php), [countries](../app/Models/Country.php).
-- **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L29) · [EmployeeDocumentController::uploadDocumentsReferences](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L63) · [DocumentService::uploadDocumentsReferences](../app/Services/Employee/DocumentService.php#L96) · [Encrypt](../app/Traits/Encrypt.php)
-
-### `POST /api/store-uploaded-documents-and-references`
-
-**Route name** Compatibility alias · **Access** Public candidate token
-
-Compatibility endpoint for existing upload clients. It uses the canonical POST workflow with the same upload policies, private storage, submission history, and link closure.
-
-- **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
-- **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L30) · [EmployeeDocumentController::storeDocumentsAndReferences](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L68) · [OnboardingSubmissionRequest](../app/Http/Requests/Employee/Document/OnboardingSubmissionRequest.php#L33) · [DocumentService::storeDocumentsAndReferences](../app/Services/Employee/DocumentService.php#L147) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [ReferenceService::append](../app/Services/Employee/ReferenceService.php#L43) · [Encrypt](../app/Traits/Encrypt.php) · [Recaptcha](../app/Rules/Recaptcha.php) · [PrivateMedia](../app/Support/PrivateMedia.php)
-
 ## Directory and onboarding
 
-### `GET /api/employees`
+### `GET /api/v1/employees`
 
 **Route name** `employee.index` · **Access** `employee.view` and `employee.directory.access`
 
@@ -149,29 +131,19 @@ Returns one page of employee records. Use `group=active|onboarding|exiting|archi
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L36) · [EmployeeController::index](../app/Http/Controllers/Api/Employee/EmployeeController.php#L21) · [EmployeeService::index](../app/Services/Employee/EmployeeService.php#L31) · [EmployeeDirectoryRequest](../app/Http/Requests/Employee/EmployeeDirectoryRequest.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeController::index](../app/Http/Controllers/Api/Employee/EmployeeController.php#L21) · [EmployeeService::index](../app/Services/Employee/EmployeeService.php#L31) · [EmployeeDirectoryRequest](../app/Http/Requests/Employee/EmployeeDirectoryRequest.php)
 
-### `GET /api/employees/{id}`
+### `GET /api/v1/employees/{id}`
 
 **Route name** `employee.view` · **Access** `employee.profile.view` and `employee.directory.access`
 
-Finds one employee by numeric row ID and serializes it through EmployeeResource. The caller's permissions determine which personal, emergency, banking, and salary fields are exposed and whether the document upload URL is included.
+Finds one employee by numeric row ID and serializes it through EmployeeResource. The caller's permissions determine which personal, emergency, banking, and salary fields are exposed and whether the document upload URL is included. Callers with `employee.profile.edit.view` and `employee.update` also receive `generatedEmployeeId` for unnumbered employees.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L37) · [EmployeeController::view](../app/Http/Controllers/Api/Employee/EmployeeController.php#L29) · [EmployeeService::view](../app/Services/Employee/EmployeeService.php#L56) · [EmployeeResource](../app/Http/Resources/EmployeeResource.php) · [Encrypt](../app/Traits/Encrypt.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeController::view](../app/Http/Controllers/Api/Employee/EmployeeController.php#L29) · [EmployeeService::view](../app/Services/Employee/EmployeeService.php#L56) · [EmployeeResource](../app/Http/Resources/EmployeeResource.php) · [Encrypt](../app/Traits/Encrypt.php)
 
-### `GET /api/employees/{id}/edit`
-
-**Route name** `employee.edit` · **Access** `employee.profile.edit.view` and `employee.update`
-
-Loads the employee and salary bifurcations ordered by validity date. Returns eligible managers, employee and organization options, countries, HQs, status options, and a generated password suggestion. If the employee has no issued ID, returns a department-based ID suggestion. Submit the suggestion through the work-settings route to save it.
-
-- **Reads** [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [sub_departments](../app/Models/SubDepartment.php), [countries](../app/Models/Country.php), [headquarters](../app/Models/Headquarter.php).
-- **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L38) · [EmployeeController::edit](../app/Http/Controllers/Api/Employee/EmployeeController.php#L34) · [EmployeeService::edit](../app/Services/Employee/EmployeeService.php#L61) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [EmployeeResource](../app/Http/Resources/EmployeeResource.php) · [Employee configuration](../config/variable.php)
-
-### `DELETE /api/employees/{id}`
+### `DELETE /api/v1/employees/{id}`
 
 **Route name** `employee.destroy` · **Access** `employee.record.delete` and `employee.delete`
 
@@ -179,9 +151,9 @@ Soft-deletes the employee by writing `deleted_at`. The employee row and its issu
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L39) · [EmployeeController::destroy](../app/Http/Controllers/Api/Employee/EmployeeController.php#L84) · [EmployeeService::destroy](../app/Services/Employee/EmployeeService.php#L140) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeController::destroy](../app/Http/Controllers/Api/Employee/EmployeeController.php#L84) · [EmployeeService::destroy](../app/Services/Employee/EmployeeService.php#L140) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
 
-### `POST /api/employees`
+### `POST /api/v1/employees`
 
 **Route name** `adminemployee.store` · **Access** `employee.onboarding.create` and `employee.create`
 
@@ -189,19 +161,9 @@ Creates a candidate in status `2` after checking role assignment and verifying t
 
 - **Reads** [countries](../app/Models/Country.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [holidays](../app/Models/Holiday.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L44) · [OnboardingController::storeInitialData](../app/Http/Controllers/Api/Employee/OnboardingController.php#L30) · [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [InitialEmployeeCreationRequest](../app/Http/Requests/Employee/InitialEmployeeCreationRequest.php#L24) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L39) · [OnboardingController::storeInitialData](../app/Http/Controllers/Api/Employee/OnboardingController.php#L30) · [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [InitialEmployeeCreationRequest](../app/Http/Requests/Employee/InitialEmployeeCreationRequest.php#L24) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
 
-### `GET /api/employees/onboarding/options`
-
-**Route name** `employee.create` · **Access** `employee.onboarding.options.view` and `employee.create`
-
-Returns the form options for employee creation. Lists current managers with employee records, active department and designation options, configured employment roles, active visible employees, and countries. Also returns a randomly generated password suggestion.
-
-- **Reads** [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [countries](../app/Models/Country.php).
-- **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L45) · [OnboardingController::create](../app/Http/Controllers/Api/Employee/OnboardingController.php#L18) · [OnboardingService::create](../app/Services/Employee/OnboardingService.php#L34) · [Employee configuration](../config/variable.php)
-
-### `POST /api/employees/onboarding/direct`
+### `POST /api/v1/employees/onboarding/direct`
 
 **Route name** `employee.store` · **Access** `employee.onboarding.create_with_account` and `employee.create`
 
@@ -209,9 +171,9 @@ Creates the HRMS user and employee in one transaction after checking the supplie
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [sub_departments](../app/Models/SubDepartment.php), [holidays](../app/Models/Holiday.php), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
 - **Writes** [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L46) · [OnboardingController::store](../app/Http/Controllers/Api/Employee/OnboardingController.php#L23) · [OnboardingService::store](../app/Services/Employee/OnboardingService.php#L48) · [EmployeeRequest](../app/Http/Requests/Employee/EmployeeRequest.php#L11) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [EmployeeAccountService::createAccount](../app/Services/Employee/EmployeeAccountService.php#L45) · [EmployeePhotoService](../app/Services/Employee/EmployeePhotoService.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [OnboardingController::store](../app/Http/Controllers/Api/Employee/OnboardingController.php#L23) · [OnboardingService::store](../app/Services/Employee/OnboardingService.php#L48) · [EmployeeRequest](../app/Http/Requests/Employee/EmployeeRequest.php#L11) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [EmployeeAccountService::createAccount](../app/Services/Employee/EmployeeAccountService.php#L45) · [EmployeePhotoService](../app/Services/Employee/EmployeePhotoService.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/onboarding/invitations`
+### `POST /api/v1/employees/onboarding/invitations`
 
 **Route name** `employee.sendJoiningConfirmationEmail` · **Access** `employee.onboarding.invitation.send`
 
@@ -219,9 +181,9 @@ Accepts employee row `id`, recipient, subject, and body. Select requests using `
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L47) · [OnboardingController::sendJoiningConfirmationEmail](../app/Http/Controllers/Api/Employee/OnboardingController.php#L37) · [JoiningConfirmationRequest](../app/Http/Requests/Employee/JoiningConfirmationRequest.php#L20) · [OnboardingService::sendJoiningConfirmationEmail](../app/Services/Employee/OnboardingService.php#L107) · [DocumentService::requestDocuments](../app/Services/Employee/DocumentService.php#L195) · [EmployeeJoiningConfirmed](../app/Mail/EmployeeJoiningConfirmed.php) · [Encrypt](../app/Traits/Encrypt.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L41) · [OnboardingController::sendJoiningConfirmationEmail](../app/Http/Controllers/Api/Employee/OnboardingController.php#L37) · [JoiningConfirmationRequest](../app/Http/Requests/Employee/JoiningConfirmationRequest.php#L20) · [OnboardingService::sendJoiningConfirmationEmail](../app/Services/Employee/OnboardingService.php#L107) · [DocumentService::requestDocuments](../app/Services/Employee/DocumentService.php#L195) · [EmployeeJoiningConfirmed](../app/Mail/EmployeeJoiningConfirmed.php) · [Encrypt](../app/Traits/Encrypt.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/onboarding/invitations/resend`
+### `POST /api/v1/employees/onboarding/invitations/resend`
 
 **Route name** `employee.resendExpiredLink` · **Access** `employee.onboarding.invitation.resend`
 
@@ -229,9 +191,9 @@ Reopens document submission for 30 days for the selected employee and queues an 
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L48) · [OnboardingController::resendExpiredLink](../app/Http/Controllers/Api/Employee/OnboardingController.php#L44) · [OnboardingService::resendExpiredLink](../app/Services/Employee/OnboardingService.php#L132) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [Encrypt](../app/Traits/Encrypt.php) · [ExpiredLinkRequested](../app/Mail/ExpiredLinkRequested.php)
+- **Code** [Route declaration](../routes/api/employee.php#L42) · [OnboardingController::resendExpiredLink](../app/Http/Controllers/Api/Employee/OnboardingController.php#L44) · [OnboardingService::resendExpiredLink](../app/Services/Employee/OnboardingService.php#L132) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [Encrypt](../app/Traits/Encrypt.php) · [ExpiredLinkRequested](../app/Mail/ExpiredLinkRequested.php)
 
-### `POST /api/employees/{employee}/onboarding/activate`
+### `POST /api/v1/employees/{employee}/onboarding/activate`
 
 **Route name** `employee.activate` · **Access** `employee.onboarding.activate`
 
@@ -239,9 +201,9 @@ Activates an onboarding employee as Active or Probation according to their appoi
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L49) · [OnboardingController::activateEmployee](../app/Http/Controllers/Api/Employee/OnboardingController.php#L58) · [OnboardingService::activateEmployee](../app/Services/Employee/OnboardingService.php#L163) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46)
+- **Code** [Route declaration](../routes/api/employee.php#L43) · [OnboardingController::activateEmployee](../app/Http/Controllers/Api/Employee/OnboardingController.php#L58) · [OnboardingService::activateEmployee](../app/Services/Employee/OnboardingService.php#L163) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46)
 
-### `DELETE /api/employees/{id}/onboarding`
+### `DELETE /api/v1/employees/{id}/onboarding`
 
 **Route name** `employee.destroyNew` · **Access** `employee.onboarding.delete` and `employee.delete`
 
@@ -249,7 +211,7 @@ Locks and permanently deletes an onboarding record only when it has no linked us
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L54) · [EmployeeController::destroyNew](../app/Http/Controllers/Api/Employee/EmployeeController.php#L79) · [EmployeeService::destroyNew](../app/Services/Employee/EmployeeService.php#L129) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [employee_document_requests migration](../database/migrations/2026_12_12_192352_create_employee_document_requests_table.php) · [employee_documents migration](../database/migrations/2026_12_12_192354_create_employee_documents_table.php) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L48) · [EmployeeController::destroyNew](../app/Http/Controllers/Api/Employee/EmployeeController.php#L79) · [EmployeeService::destroyNew](../app/Services/Employee/EmployeeService.php#L129) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [employee_document_requests migration](../database/migrations/2026_12_12_192352_create_employee_document_requests_table.php) · [employee_documents migration](../database/migrations/2026_12_12_192354_create_employee_documents_table.php) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
 
 ## Documents and references
 
@@ -259,7 +221,7 @@ Document types apply the same upload and physical receipt requirements to all th
 
 The document request list returns the stable request `id` and the current `submission_id`. Use the request ID for actions and each submission's URL for downloads. Pass `submission_id` when reviewing, replacing, receiving, or removing a document to reject stale actions with HTTP 409. Older submissions remain available while their request is active.
 
-### `GET /api/employees/document-types`
+### `GET /api/v1/employees/document-types`
 
 **Route name** `employeeDocumentTypes.index` · **Access** `employee.document_types.view`
 
@@ -267,9 +229,9 @@ Lists document types with their upload policies and category labels, sorted by `
 
 - **Reads** [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L59) · [EmployeeDocumentController::documentTypes](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L28) · [DocumentService::documentTypes](../app/Services/Employee/DocumentService.php#L34) · [employee_document_types migration](../database/migrations/2026_12_12_182303_create_employee_document_types_table.php) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
+- **Code** [Route declaration](../routes/api/employee.php#L53) · [EmployeeDocumentController::documentTypes](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L28) · [DocumentService::documentTypes](../app/Services/Employee/DocumentService.php#L34) · [employee_document_types migration](../database/migrations/2026_12_12_182303_create_employee_document_types_table.php) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
 
-### `POST /api/employees/document-types`
+### `POST /api/v1/employees/document-types`
 
 **Route name** `employeeDocumentTypes.store` · **Access** `employee.document_types.create`
 
@@ -277,9 +239,9 @@ Creates a type with a unique code, a category enum value, and validated file, me
 
 - **Reads** [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_types](../app/Models/EmployeeDocumentType.php).
-- **Code** [Route declaration](../routes/api/employee.php#L60) · [EmployeeDocumentController::storeDocumentType](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L37) · [EmployeeDocumentTypeRequest](../app/Http/Requests/Employee/EmployeeDocumentTypeRequest.php#L20) · [DocumentService::createType](../app/Services/Employee/DocumentService.php#L47) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [EmployeeDocumentCategory](../app/Enums/Employee/EmployeeDocumentCategory.php) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
+- **Code** [Route declaration](../routes/api/employee.php#L54) · [EmployeeDocumentController::storeDocumentType](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L37) · [EmployeeDocumentTypeRequest](../app/Http/Requests/Employee/EmployeeDocumentTypeRequest.php#L20) · [DocumentService::createType](../app/Services/Employee/DocumentService.php#L47) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [EmployeeDocumentCategory](../app/Enums/Employee/EmployeeDocumentCategory.php) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
 
-### `POST /api/employees/document-types/{employeeDocumentType}`
+### `POST /api/v1/employees/document-types/{employeeDocumentType}`
 
 **Route name** `employeeDocumentTypes.update` · **Access** `employee.document_types.update`
 
@@ -287,9 +249,9 @@ Updates the supplied fields of a bound type. Name and code uniqueness checks ign
 
 - **Reads** [employee_document_types](../app/Models/EmployeeDocumentType.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php).
 - **Writes** [employee_document_types](../app/Models/EmployeeDocumentType.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php).
-- **Code** [Route declaration](../routes/api/employee.php#L61) · [EmployeeDocumentController::updateDocumentType](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L44) · [EmployeeDocumentTypeRequest](../app/Http/Requests/Employee/EmployeeDocumentTypeRequest.php#L20) · [DocumentService::updateType](../app/Services/Employee/DocumentService.php#L57) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [EmployeeDocumentCategory](../app/Enums/Employee/EmployeeDocumentCategory.php) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
+- **Code** [Route declaration](../routes/api/employee.php#L55) · [EmployeeDocumentController::updateDocumentType](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L44) · [EmployeeDocumentTypeRequest](../app/Http/Requests/Employee/EmployeeDocumentTypeRequest.php#L20) · [DocumentService::updateType](../app/Services/Employee/DocumentService.php#L57) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [EmployeeDocumentCategory](../app/Enums/Employee/EmployeeDocumentCategory.php) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
 
-### `PATCH /api/employees/document-types/{employeeDocumentType}/status`
+### `PATCH /api/v1/employees/document-types/{employeeDocumentType}/status`
 
 **Route name** `employeeDocumentTypes.toggleStatus` · **Access** `employee.document_types.status.update`
 
@@ -297,9 +259,9 @@ Sets the explicit active flag. Active types can be selected for new requests. Ex
 
 - **Reads** [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_types](../app/Models/EmployeeDocumentType.php).
-- **Code** [Route declaration](../routes/api/employee.php#L62) · [EmployeeDocumentController::toggleDocumentTypeStatus](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L51) · [DocumentTypeStatusRequest](../app/Http/Requests/Employee/Document/DocumentTypeStatusRequest.php#L9) · [DocumentService::setTypeStatus](../app/Services/Employee/DocumentService.php#L76) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
+- **Code** [Route declaration](../routes/api/employee.php#L56) · [EmployeeDocumentController::toggleDocumentTypeStatus](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L51) · [DocumentTypeStatusRequest](../app/Http/Requests/Employee/Document/DocumentTypeStatusRequest.php#L9) · [DocumentService::setTypeStatus](../app/Services/Employee/DocumentService.php#L76) · [EmployeeDocumentType](../app/Models/EmployeeDocumentType.php)
 
-### `POST /api/employees/documents/search`
+### `POST /api/v1/employees/documents/search`
 
 **Route name** `employee.documentsIndex` · **Access** `employee.documents.view`
 
@@ -307,9 +269,9 @@ Lists document requests with employee identity, current status, the latest submi
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L67) · [EmployeeDocumentController::uploadedDocuments](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L81) · [UploadedDocumentsRequest](../app/Http/Requests/Employee/Document/UploadedDocumentsRequest.php#L9) · [DocumentService::uploadedDocuments](../app/Services/Employee/DocumentService.php#L290) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L61) · [EmployeeDocumentController::uploadedDocuments](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L81) · [UploadedDocumentsRequest](../app/Http/Requests/Employee/Document/UploadedDocumentsRequest.php#L9) · [DocumentService::uploadedDocuments](../app/Services/Employee/DocumentService.php#L290) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/documents/requests/{documentRequest}/submissions`
+### `GET /api/v1/employees/documents/requests/{documentRequest}/submissions`
 
 **Route name** `employee.documents.submissions` · **Access** `employee.documents.view`
 
@@ -317,9 +279,9 @@ Returns one page of the request's submissions newest first. Removed requests and
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employee_document_types](../app/Models/EmployeeDocumentType.php), [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeDocumentController::submissions](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L90) · [DocumentService::submissions](../app/Services/Employee/DocumentService.php#L322)
+- **Code** [Route declaration](../routes/api/employee.php#L63) · [EmployeeDocumentController::submissions](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L90) · [DocumentService::submissions](../app/Services/Employee/DocumentService.php#L322)
 
-### `GET /api/employees/documents/{employeeDocument}/download`
+### `GET /api/v1/employees/documents/{employeeDocument}/download`
 
 **Route name** `employee.documents.download` · **Access** `employee.documents.download`
 
@@ -327,9 +289,9 @@ Resolves the bound submission and its active request and employee, then streams 
 
 - **Reads** [employee_documents](../app/Models/EmployeeDocument.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employees](../app/Models/Employee.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L68) · [EmployeeDocumentController::download](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L58) · [DocumentService::download](../app/Services/Employee/DocumentService.php#L248) · [EmployeeDocument](../app/Models/EmployeeDocument.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php)
+- **Code** [Route declaration](../routes/api/employee.php#L62) · [EmployeeDocumentController::download](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L58) · [DocumentService::download](../app/Services/Employee/DocumentService.php#L248) · [EmployeeDocument](../app/Models/EmployeeDocument.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php)
 
-### `POST /api/employees/documents/remarks`
+### `POST /api/v1/employees/documents/remarks`
 
 **Route name** `employee.viewDocumentRemarks` · **Access** `employee.documents.remarks.view`
 
@@ -337,9 +299,9 @@ Accepts the request `id` and paginates JSONB notes from the request and its subm
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employees](../app/Models/Employee.php), [employee_document_types](../app/Models/EmployeeDocumentType.php), [users](../app/Models/User.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L70) · [EmployeeDocumentController::fetchEmployeeDocumentRemarks](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L76) · [DocumentRecordRequest](../app/Http/Requests/Employee/Document/DocumentRecordRequest.php#L9) · [DocumentService::remarks](../app/Services/Employee/DocumentService.php#L259) · [DocumentService::recordRemark](../app/Services/Employee/DocumentService.php#L461) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
+- **Code** [Route declaration](../routes/api/employee.php#L64) · [EmployeeDocumentController::fetchEmployeeDocumentRemarks](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L76) · [DocumentRecordRequest](../app/Http/Requests/Employee/Document/DocumentRecordRequest.php#L9) · [DocumentService::remarks](../app/Services/Employee/DocumentService.php#L259) · [DocumentService::recordRemark](../app/Services/Employee/DocumentService.php#L461) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
 
-### `POST /api/employees/documents/upload`
+### `POST /api/v1/employees/documents/upload`
 
 **Route name** `employee.hrDocumentUpload` · **Access** `employee.documents.upload`
 
@@ -347,9 +309,9 @@ Accepts a request `id`, a multipart `document` or its legacy named file field, a
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employees](../app/Models/Employee.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L71) · [EmployeeDocumentController::hrDocumentUpload](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L113) · [ReplaceDocumentRequest](../app/Http/Requests/Employee/Document/ReplaceDocumentRequest.php#L11) · [DocumentService::replace](../app/Services/Employee/DocumentService.php#L358) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
+- **Code** [Route declaration](../routes/api/employee.php#L65) · [EmployeeDocumentController::hrDocumentUpload](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L113) · [ReplaceDocumentRequest](../app/Http/Requests/Employee/Document/ReplaceDocumentRequest.php#L11) · [DocumentService::replace](../app/Services/Employee/DocumentService.php#L358) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
 
-### `POST /api/employees/documents/additional-uploads`
+### `POST /api/v1/employees/documents/additional-uploads`
 
 **Route name** `employee.hrAdditionalDocumentUpload` · **Access** `employee.documents.add`
 
@@ -357,9 +319,9 @@ Accepts the employee `id`, active `employee_document_type_id`, multipart `docume
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employees](../app/Models/Employee.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L72) · [EmployeeDocumentController::hrAdditionalDocumentUpload](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L120) · [AdditionalDocumentRequest](../app/Http/Requests/Employee/Document/AdditionalDocumentRequest.php#L12) · [DocumentService::add](../app/Services/Employee/DocumentService.php#L377) · [DocumentService::requestDocument](../app/Services/Employee/DocumentService.php#L215) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L66) · [EmployeeDocumentController::hrAdditionalDocumentUpload](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L120) · [AdditionalDocumentRequest](../app/Http/Requests/Employee/Document/AdditionalDocumentRequest.php#L12) · [DocumentService::add](../app/Services/Employee/DocumentService.php#L377) · [DocumentService::requestDocument](../app/Services/Employee/DocumentService.php#L215) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/documents/verify`
+### `POST /api/v1/employees/documents/verify`
 
 **Route name** `employee.toggleDocVerificationStatus` · **Access** `employee.documents.verify`
 
@@ -367,9 +329,9 @@ Reviews the latest submission for the request `id`. Send `status` as `1` to acce
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employees](../app/Models/Employee.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L73) · [EmployeeDocumentController::toggleDocVerificationStatus](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L99) · [VerifyDocumentRequest](../app/Http/Requests/Employee/Document/VerifyDocumentRequest.php#L11) · [DocumentService::verify](../app/Services/Employee/DocumentService.php#L342) · [DocumentStatus](../app/Enums/Employee/DocumentStatus.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L67) · [EmployeeDocumentController::toggleDocVerificationStatus](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L99) · [VerifyDocumentRequest](../app/Http/Requests/Employee/Document/VerifyDocumentRequest.php#L11) · [DocumentService::verify](../app/Services/Employee/DocumentService.php#L342) · [DocumentStatus](../app/Enums/Employee/DocumentStatus.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php)
 
-### `POST /api/employees/documents/physical-receipt`
+### `POST /api/v1/employees/documents/physical-receipt`
 
 **Route name** `employee.markDocumentAsReceived` · **Access** `employee.documents.receive`
 
@@ -377,9 +339,9 @@ Records the actor and timestamp on the latest submission where physical receipt 
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employees](../app/Models/Employee.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L74) · [EmployeeDocumentController::markDocumentAsReceived](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L127) · [DocumentRecordRequest](../app/Http/Requests/Employee/Document/DocumentRecordRequest.php#L9) · [DocumentService::markDocumentAsReceived](../app/Services/Employee/DocumentService.php#L393) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
+- **Code** [Route declaration](../routes/api/employee.php#L68) · [EmployeeDocumentController::markDocumentAsReceived](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L127) · [DocumentRecordRequest](../app/Http/Requests/Employee/Document/DocumentRecordRequest.php#L9) · [DocumentService::markDocumentAsReceived](../app/Services/Employee/DocumentService.php#L393) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
 
-### `POST /api/employees/documents/remove`
+### `POST /api/v1/employees/documents/remove`
 
 **Route name** `employee.removeDocumentRecord` · **Access** `employee.documents.delete` and `employee.documents.delete_access`
 
@@ -387,9 +349,9 @@ Soft-deletes the request and its submissions and records the actor. Normal searc
 
 - **Reads** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employees](../app/Models/Employee.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L75) · [EmployeeDocumentController::removeDocumentRecord](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L134) · [DocumentRecordRequest](../app/Http/Requests/Employee/Document/DocumentRecordRequest.php#L9) · [DocumentService::remove](../app/Services/Employee/DocumentService.php#L408) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
+- **Code** [Route declaration](../routes/api/employee.php#L69) · [EmployeeDocumentController::removeDocumentRecord](../app/Http/Controllers/Api/Employee/EmployeeDocumentController.php#L134) · [DocumentRecordRequest](../app/Http/Requests/Employee/Document/DocumentRecordRequest.php#L9) · [DocumentService::remove](../app/Services/Employee/DocumentService.php#L408) · [EmployeeDocumentRequest](../app/Models/EmployeeDocumentRequest.php) · [EmployeeDocument](../app/Models/EmployeeDocument.php)
 
-### `POST /api/employees/documents/replacement-invitations`
+### `POST /api/v1/employees/documents/replacement-invitations`
 
 **Route name** `employee.resendForRejectedDocuments` · **Access** `employee.documents.request_replacement`
 
@@ -397,9 +359,9 @@ Finds rejected requests for the employee, reopens the candidate link for 30 days
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L80) · [OnboardingController::resendForRejectedDocuments](../app/Http/Controllers/Api/Employee/OnboardingController.php#L51) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [OnboardingService::resendForRejectedDocuments](../app/Services/Employee/OnboardingService.php#L142) · [DocumentService::recordRemark](../app/Services/Employee/DocumentService.php#L461) · [RejectedDocumentsReupload](../app/Mail/RejectedDocumentsReupload.php) · [Encrypt](../app/Traits/Encrypt.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L74) · [OnboardingController::resendForRejectedDocuments](../app/Http/Controllers/Api/Employee/OnboardingController.php#L51) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [OnboardingService::resendForRejectedDocuments](../app/Services/Employee/OnboardingService.php#L142) · [DocumentService::recordRemark](../app/Services/Employee/DocumentService.php#L461) · [RejectedDocumentsReupload](../app/Mail/RejectedDocumentsReupload.php) · [Encrypt](../app/Traits/Encrypt.php) · [DocumentRequestStatus](../app/Enums/Employee/DocumentRequestStatus.php)
 
-### `POST /api/employees/references/search`
+### `POST /api/v1/employees/references/search`
 
 **Route name** `employee.referencesIndex` · **Access** `employee.references.view`
 
@@ -407,9 +369,9 @@ Reads the employee's JSONB reference array using the numeric `employee_id`. Retu
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L85) · [EmployeeReferenceController::references](../app/Http/Controllers/Api/Employee/EmployeeReferenceController.php#L19) · [ReferenceService::forEmployee](../app/Services/Employee/ReferenceService.php#L16) · [EmployeeReferencesRequest](../app/Http/Requests/Employee/Reference/EmployeeReferencesRequest.php#L9) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L79) · [EmployeeReferenceController::references](../app/Http/Controllers/Api/Employee/EmployeeReferenceController.php#L19) · [ReferenceService::forEmployee](../app/Services/Employee/ReferenceService.php#L16) · [EmployeeReferencesRequest](../app/Http/Requests/Employee/Reference/EmployeeReferencesRequest.php#L9) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/{employee}/references`
+### `POST /api/v1/employees/{employee}/references`
 
 **Route name** `employee.hrReferenceAdd` · **Access** `employee.references.create`
 
@@ -417,9 +379,9 @@ Validates name, email, designation, and organization with optional phone and cou
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L86) · [EmployeeReferenceController::hrReferenceAdd](../app/Http/Controllers/Api/Employee/EmployeeReferenceController.php#L33) · [ReferenceService::add](../app/Services/Employee/ReferenceService.php#L34) · [AddReferenceRequest](../app/Http/Requests/Employee/Reference/AddReferenceRequest.php#L9) · [ReferenceStatus](../app/Enums/Employee/ReferenceStatus.php) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L80) · [EmployeeReferenceController::hrReferenceAdd](../app/Http/Controllers/Api/Employee/EmployeeReferenceController.php#L33) · [ReferenceService::add](../app/Services/Employee/ReferenceService.php#L34) · [AddReferenceRequest](../app/Http/Requests/Employee/Reference/AddReferenceRequest.php#L9) · [ReferenceStatus](../app/Enums/Employee/ReferenceStatus.php) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/references/verify`
+### `POST /api/v1/employees/references/verify`
 
 **Route name** `employee.updateReferenceVerification` · **Access** `employee.references.verify`
 
@@ -427,11 +389,11 @@ Uses the reference ID to locate and lock the owning employee. Replaces the pendi
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L87) · [EmployeeReferenceController::updateReferenceVerification](../app/Http/Controllers/Api/Employee/EmployeeReferenceController.php#L26) · [ReferenceService::verify](../app/Services/Employee/ReferenceService.php#L76) · [VerifyReferenceRequest](../app/Http/Requests/Employee/Reference/VerifyReferenceRequest.php#L11) · [ReferenceStatus](../app/Enums/Employee/ReferenceStatus.php) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L81) · [EmployeeReferenceController::updateReferenceVerification](../app/Http/Controllers/Api/Employee/EmployeeReferenceController.php#L26) · [ReferenceService::verify](../app/Services/Employee/ReferenceService.php#L76) · [VerifyReferenceRequest](../app/Http/Requests/Employee/Reference/VerifyReferenceRequest.php#L11) · [ReferenceStatus](../app/Enums/Employee/ReferenceStatus.php) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
 ## Employee details and lookups
 
-### `POST /api/employees/{employee}/personal-details`
+### `POST /api/v1/employees/{employee}/personal-details`
 
 **Route name** `employee.personalDetails` · **Access** `employee.personal_details.update`
 
@@ -439,9 +401,9 @@ Updates the employee's name, date of birth, gender, and `contact_details`. Prima
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
 - **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
-- **Code** [Route declaration](../routes/api/employee.php#L92) · [EmployeeDetailsController::personalDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L22) · [EmployeeDetailsService::updatePersonalDetails](../app/Services/Employee/EmployeeDetailsService.php#L22) · [PersonalDetailRequest](../app/Http/Requests/Employee/PersonalDetailRequest.php#L22) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L86) · [EmployeeDetailsController::personalDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L22) · [EmployeeDetailsService::updatePersonalDetails](../app/Services/Employee/EmployeeDetailsService.php#L22) · [PersonalDetailRequest](../app/Http/Requests/Employee/PersonalDetailRequest.php#L22) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/{employee}/emergency-details`
+### `POST /api/v1/employees/{employee}/emergency-details`
 
 **Route name** `employee.emergencyDetails` · **Access** `employee.emergency_contacts.update`
 
@@ -449,9 +411,9 @@ Updates the blood group and emergency contacts. A `contacts` list replaces the s
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L93) · [EmployeeDetailsController::emergencyDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L29) · [EmployeeDetailsService::updateEmergencyDetails](../app/Services/Employee/EmployeeDetailsService.php#L31) · [EmergencyDetailRequest](../app/Http/Requests/Employee/EmergencyDetailRequest.php#L22) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L87) · [EmployeeDetailsController::emergencyDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L29) · [EmployeeDetailsService::updateEmergencyDetails](../app/Services/Employee/EmployeeDetailsService.php#L31) · [EmergencyDetailRequest](../app/Http/Requests/Employee/EmergencyDetailRequest.php#L22) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/{employee}/address-details`
+### `POST /api/v1/employees/{employee}/address-details`
 
 **Route name** `employee.addressDetails` · **Access** `employee.address.update`
 
@@ -459,9 +421,9 @@ Updates the address object with its required first line, optional second and thi
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L94) · [EmployeeDetailsController::addressDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L36) · [EmployeeDetailsService::updateAddressDetails](../app/Services/Employee/EmployeeDetailsService.php#L36) · [AddressDetailRequest](../app/Http/Requests/Employee/AddressDetailRequest.php#L22) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L88) · [EmployeeDetailsController::addressDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L36) · [EmployeeDetailsService::updateAddressDetails](../app/Services/Employee/EmployeeDetailsService.php#L36) · [AddressDetailRequest](../app/Http/Requests/Employee/AddressDetailRequest.php#L22) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/{employee}/work-details`
+### `POST /api/v1/employees/{employee}/work-details`
 
 **Route name** `employee.workDetails` · **Access** `employee.work_details.update`
 
@@ -469,9 +431,9 @@ Updates organization and reporting-line details. Validates that the designation 
 
 - **Reads** [employees](../app/Models/Employee.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L95) · [EmployeeDetailsController::workDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L43) · [EmployeeDetailsService::updateWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L41) · [WorkDetailRequest](../app/Http/Requests/Employee/WorkDetailRequest.php#L24) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L89) · [EmployeeDetailsController::workDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L43) · [EmployeeDetailsService::updateWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L41) · [WorkDetailRequest](../app/Http/Requests/Employee/WorkDetailRequest.php#L24) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/{employee}/work-settings`
+### `POST /api/v1/employees/{employee}/work-settings`
 
 **Route name** `employee.additionalWorkDetails` · **Access** `employee.work_settings.update`
 
@@ -479,9 +441,9 @@ Validates role assignment and HQ capacity for a move to on-site work. Recalculat
 
 - **Reads** [employees](../app/Models/Employee.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [headquarters](../app/Models/Headquarter.php), [users](../app/Models/User.php), [departments](../app/Models/Department.php), [holidays](../app/Models/Holiday.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
 - **Writes** [employees](../app/Models/Employee.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
-- **Code** [Route declaration](../routes/api/employee.php#L96) · [EmployeeDetailsController::additionalWorkDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L50) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46) · [AdditionalWorkDetailRequest](../app/Http/Requests/Employee/AdditionalWorkDetailRequest.php#L23) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L90) · [EmployeeDetailsController::additionalWorkDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L50) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46) · [AdditionalWorkDetailRequest](../app/Http/Requests/Employee/AdditionalWorkDetailRequest.php#L23) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/{employee}/banking-details`
+### `POST /api/v1/employees/{employee}/banking-details`
 
 **Route name** `employee.bankingDetails` · **Access** `employee.banking.update`
 
@@ -489,9 +451,9 @@ Normalizes PAN and verifies its format and uniqueness among active and onboardin
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L97) · [EmployeeDetailsController::bankingDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L57) · [EmployeeDetailsService::updateBankDetails](../app/Services/Employee/EmployeeDetailsService.php#L102) · [BankingDetailRequest](../app/Http/Requests/Employee/BankingDetailRequest.php#L23) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php) · [EmployeeResource](../app/Http/Resources/EmployeeResource.php)
+- **Code** [Route declaration](../routes/api/employee.php#L91) · [EmployeeDetailsController::bankingDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L57) · [EmployeeDetailsService::updateBankDetails](../app/Services/Employee/EmployeeDetailsService.php#L102) · [BankingDetailRequest](../app/Http/Requests/Employee/BankingDetailRequest.php#L23) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php) · [EmployeeResource](../app/Http/Resources/EmployeeResource.php)
 
-### `POST /api/employees/{employee}/salary-details`
+### `POST /api/v1/employees/{employee}/salary-details`
 
 **Route name** `employee.salaryDetails` · **Access** `employee.salary_details.update`
 
@@ -499,9 +461,9 @@ Accepts annual CTC with up to two decimal places and stores it in the employee�
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L98) · [EmployeeDetailsController::salaryDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L64) · [EmployeeDetailsService::updateSalaryDetails](../app/Services/Employee/EmployeeDetailsService.php#L107) · [SalaryDetailRequest](../app/Http/Requests/Employee/SalaryDetailRequest.php#L7) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L92) · [EmployeeDetailsController::salaryDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L64) · [EmployeeDetailsService::updateSalaryDetails](../app/Services/Employee/EmployeeDetailsService.php#L107) · [SalaryDetailRequest](../app/Http/Requests/Employee/SalaryDetailRequest.php#L7) · [employees migration](../database/migrations/2026_12_12_192351_create_employees_table.php)
 
-### `POST /api/employees/lookups/pincode`
+### `POST /api/v1/employees/lookups/pincode`
 
 **Route name** `employee.pincode` · **Access** `employee.pincode.lookup`
 
@@ -509,9 +471,9 @@ Validates an Indian six-digit `pincode`, calls the Postal PIN Code API, and puts
 
 - **Reads** None.
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L103) · [EmployeeController::pincode](../app/Http/Controllers/Api/Employee/EmployeeController.php#L44) · [EmployeeService::pincode](../app/Services/Employee/EmployeeService.php#L107) · [EmployeePincodeRequest](../app/Http/Requests/Employee/EmployeePincodeRequest.php#L9)
+- **Code** [Route declaration](../routes/api/employee.php#L97) · [EmployeeController::pincode](../app/Http/Controllers/Api/Employee/EmployeeController.php#L44) · [EmployeeService::pincode](../app/Services/Employee/EmployeeService.php#L107) · [EmployeePincodeRequest](../app/Http/Requests/Employee/EmployeePincodeRequest.php#L9)
 
-### `POST /api/employees/lookups/organization`
+### `POST /api/v1/employees/lookups/organization`
 
 **Route name** `employee.fetchSubDepartmentAndDesignation` · **Access** `employee.organization.view`, `employee.career.lookups.view`, or `hr.designation.get_sub_departments`
 
@@ -519,9 +481,9 @@ Accepts a department `id` and paginates either `resource=sub-departments` (the d
 
 - **Reads** [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L104) · [EmployeeController::organizationOptions](../app/Http/Controllers/Api/Employee/EmployeeController.php#L56) · [EmployeeService::organizationOptions](../app/Services/Employee/EmployeeService.php#L160) · [OrganizationOptionsRequest](../app/Http/Requests/Employee/OrganizationOptionsRequest.php)
+- **Code** [Route declaration](../routes/api/employee.php#L98) · [EmployeeController::organizationOptions](../app/Http/Controllers/Api/Employee/EmployeeController.php#L56) · [EmployeeService::organizationOptions](../app/Services/Employee/EmployeeService.php#L160) · [OrganizationOptionsRequest](../app/Http/Requests/Employee/OrganizationOptionsRequest.php)
 
-### `POST /api/employees/lookups/salary-bifurcation`
+### `POST /api/v1/employees/lookups/salary-bifurcation`
 
 **Route name** `employee.fetchActiveBifurcation` · **Access** `employee.salary_bifurcation.view`
 
@@ -529,9 +491,9 @@ Returns one page of salary bifurcation versions for the employee, ordered by `va
 
 - **Reads** [salary_bifurcations](../app/Models/SalaryBifurcation.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L105) · [EmployeeController::fetchActiveBifurcation](../app/Http/Controllers/Api/Employee/EmployeeController.php#L39) · [EmployeeService::fetchActiveBifurcation](../app/Services/Employee/EmployeeService.php#L101) · [EmployeeReferencesRequest](../app/Http/Requests/Employee/Reference/EmployeeReferencesRequest.php#L9)
+- **Code** [Route declaration](../routes/api/employee.php#L99) · [EmployeeController::fetchActiveBifurcation](../app/Http/Controllers/Api/Employee/EmployeeController.php#L39) · [EmployeeService::fetchActiveBifurcation](../app/Services/Employee/EmployeeService.php#L101) · [EmployeeReferencesRequest](../app/Http/Requests/Employee/Reference/EmployeeReferencesRequest.php#L9)
 
-### `POST /api/employees/lookups/salaries`
+### `POST /api/v1/employees/lookups/salaries`
 
 **Route name** `employee.salaries` · **Access** `employee.salaries.view`
 
@@ -539,9 +501,9 @@ Returns paginated salary records for the numeric `employee_id`, with salary mont
 
 - **Reads** [salaries](../app/Models/Salary.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L106) · [EmployeeController::salaries](../app/Http/Controllers/Api/Employee/EmployeeController.php#L74) · [EmployeeService::salaries](../app/Services/Employee/EmployeeService.php#L169) · [EmployeeReferencesRequest](../app/Http/Requests/Employee/Reference/EmployeeReferencesRequest.php#L9)
+- **Code** [Route declaration](../routes/api/employee.php#L100) · [EmployeeController::salaries](../app/Http/Controllers/Api/Employee/EmployeeController.php#L74) · [EmployeeService::salaries](../app/Services/Employee/EmployeeService.php#L169) · [EmployeeReferencesRequest](../app/Http/Requests/Employee/Reference/EmployeeReferencesRequest.php#L9)
 
-### `POST /api/employees/work-location`
+### `POST /api/v1/employees/work-location`
 
 **Route name** `employee.wfhStatusUpdate` · **Access** `employee.work_location.update`
 
@@ -549,11 +511,11 @@ Interprets body `id` as the linked user ID. Updates `is_wfh` from boolean `statu
 
 - **Reads** [employees](../app/Models/Employee.php), [headquarters](../app/Models/Headquarter.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L111) · [EmployeeController::wfhStatusUpdate](../app/Http/Controllers/Api/Employee/EmployeeController.php#L49) · [EmployeeService::wfhStatusUpdate](../app/Services/Employee/EmployeeService.php#L147) · [EmployeeWorkLocationRequest](../app/Http/Requests/Employee/EmployeeWorkLocationRequest.php#L9)
+- **Code** [Route declaration](../routes/api/employee.php#L105) · [EmployeeController::wfhStatusUpdate](../app/Http/Controllers/Api/Employee/EmployeeController.php#L49) · [EmployeeService::wfhStatusUpdate](../app/Services/Employee/EmployeeService.php#L147) · [EmployeeWorkLocationRequest](../app/Http/Requests/Employee/EmployeeWorkLocationRequest.php#L9)
 
 ## Accounts and self-service
 
-### `POST /api/employees/accounts/email-suggestions`
+### `POST /api/v1/employees/accounts/email-suggestions`
 
 **Route name** `employee.generateEmailAddress` · **Access** `employee.account.email.suggest`
 
@@ -561,9 +523,9 @@ Accepts first name, last name, and date of birth. Builds a lowercase work-email 
 
 - **Reads** [users](../app/Models/User.php), [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L116) · [EmployeeAccountController::generateEmailAddress](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L16) · [EmployeeAccountService::generateUniqueEmailAddress](../app/Services/Employee/EmployeeAccountService.php#L28) · [EmployeeEmailAddressRequest](../app/Http/Requests/Employee/EmployeeEmailAddressRequest.php#L9) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L110) · [EmployeeAccountController::generateEmailAddress](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L16) · [EmployeeAccountService::generateUniqueEmailAddress](../app/Services/Employee/EmployeeAccountService.php#L28) · [EmployeeEmailAddressRequest](../app/Http/Requests/Employee/EmployeeEmailAddressRequest.php#L9) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/{employee}/account`
+### `POST /api/v1/employees/{employee}/account`
 
 **Route name** `employee.createNewUser` · **Access** `employee.account.create` and `employee.create`
 
@@ -571,9 +533,9 @@ Requires an issued employee ID, role, work email, personal email, and no existin
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
 - **Writes** [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L117) · [EmployeeAccountController::createNewUser](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L29) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [EmployeeAccountService::createAccount](../app/Services/Employee/EmployeeAccountService.php#L45) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L111) · [EmployeeAccountController::createNewUser](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L29) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [EmployeeAccountService::createAccount](../app/Services/Employee/EmployeeAccountService.php#L45) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/{employee}/account/suspension`
+### `POST /api/v1/employees/{employee}/account/suspension`
 
 **Route name** `employee.toggleStatus` · **Access** `employee.account.suspension.update` and `employee.update`
 
@@ -581,9 +543,9 @@ Flips suspension on the employee. When unsuspending a record with no linked user
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
 - **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L118) · [EmployeeAccountController::toggleStatus](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L24) · [EmployeeAccountService::toggleStatus](../app/Services/Employee/EmployeeAccountService.php#L90) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeAccountController::toggleStatus](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L24) · [EmployeeAccountService::toggleStatus](../app/Services/Employee/EmployeeAccountService.php#L90) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php)
 
-### `POST /api/employees/{employee}/mailbox`
+### `POST /api/v1/employees/{employee}/mailbox`
 
 **Route name** `employee.createEmail` · **Access** `employee.mailbox.create`
 
@@ -591,9 +553,9 @@ Requires the employee’s `mailbox_pending` flag and both email addresses. Gener
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L119) · [EmployeeAccountController::createMailAccount](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L34) · [EmployeeAccountService::createEmail](../app/Services/Employee/EmployeeAccountService.php#L141) · [EmployeeAccountService::provisionMailbox](../app/Services/Employee/EmployeeAccountService.php#L164) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [WebmailAccountCreated](../app/Mail/WebmailAccountCreated.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L113) · [EmployeeAccountController::createMailAccount](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L34) · [EmployeeAccountService::createEmail](../app/Services/Employee/EmployeeAccountService.php#L141) · [EmployeeAccountService::provisionMailbox](../app/Services/Employee/EmployeeAccountService.php#L164) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [WebmailAccountCreated](../app/Mail/WebmailAccountCreated.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/me/profile`
+### `GET /api/v1/employees/me/profile`
 
 **Route name** `profile` · **Access** `employee.self.profile.view`
 
@@ -601,9 +563,9 @@ Finds the signed-in user's employee row and returns the most recently created pa
 
 - **Reads** [employees](../app/Models/Employee.php), [salaries](../app/Models/Salary.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L124) · [EmployeePortalController::profile](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L15) · [EmployeePortalService::profile](../app/Services/Hr/EmployeePortalService.php#L33)
+- **Code** [Route declaration](../routes/api/employee.php#L118) · [EmployeePortalController::profile](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L15) · [EmployeePortalService::profile](../app/Services/Hr/EmployeePortalService.php#L33)
 
-### `POST /api/employees/me/preferences`
+### `POST /api/v1/employees/me/preferences`
 
 **Route name** `user.configUpdate` · **Access** `employee.self.preferences.update`
 
@@ -611,9 +573,9 @@ Uses the current user and replaces their configuration with a one-entry object b
 
 - **Reads** [users](../app/Models/User.php).
 - **Writes** [users](../app/Models/User.php).
-- **Code** [Route declaration](../routes/api/employee.php#L125) · [EmployeePortalController::configUpdate](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L60) · [EmployeePortalService::configUpdate](../app/Services/Hr/EmployeePortalService.php#L185)
+- **Code** [Route declaration](../routes/api/employee.php#L119) · [EmployeePortalController::configUpdate](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L60) · [EmployeePortalService::configUpdate](../app/Services/Hr/EmployeePortalService.php#L185)
 
-### `POST /api/employees/me/password`
+### `POST /api/v1/employees/me/password`
 
 **Route name** `user.changePassword` · **Access** `employee.self.password.update`
 
@@ -621,9 +583,9 @@ Checks `current_password` and validates `new_password` against the confirmation 
 
 - **Reads** [users](../app/Models/User.php).
 - **Writes** [users](../app/Models/User.php), [sessions](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1372).
-- **Code** [Route declaration](../routes/api/employee.php#L126) · [EmployeePortalController::changePassword](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L55) · [EmployeePortalService::changePassword](../app/Services/Hr/EmployeePortalService.php#L168) · [AuthenticationService](../app/Services/Users/AuthenticationService.php) · [EnsureUserIsActive](../app/Http/Middleware/EnsureUserIsActive.php)
+- **Code** [Route declaration](../routes/api/employee.php#L120) · [EmployeePortalController::changePassword](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L55) · [EmployeePortalService::changePassword](../app/Services/Hr/EmployeePortalService.php#L168) · [AuthenticationService](../app/Services/Users/AuthenticationService.php) · [EnsureUserIsActive](../app/Http/Middleware/EnsureUserIsActive.php)
 
-### `POST /api/employees/me/mailbox/password`
+### `POST /api/v1/employees/me/mailbox/password`
 
 **Route name** `user.changeMailPassword` · **Access** `employee.self.mailbox.password.update`
 
@@ -631,9 +593,9 @@ Validates the new password and confirmation and requires a linked employee. Uses
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L127) · [EmployeePortalController::changeMailPassword](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L20) · [EmployeePortalService::changeMailPassword](../app/Services/Hr/EmployeePortalService.php#L46) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L121) · [EmployeePortalController::changeMailPassword](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L20) · [EmployeePortalService::changeMailPassword](../app/Services/Hr/EmployeePortalService.php#L46) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/me/activity`
+### `GET /api/v1/employees/me/activity`
 
 **Route name** `activityLog` · **Access** `employee.self.activity.view`
 
@@ -641,9 +603,9 @@ Lists the signed-in user's received activities from the last 30 days ordered new
 
 - **Reads** [activity_logs](../app/Models/ActivityLog.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L128) · [EmployeePortalController::activityLog](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L75) · [EmployeePortalService::activityLog](../app/Services/Hr/EmployeePortalService.php#L246)
+- **Code** [Route declaration](../routes/api/employee.php#L122) · [EmployeePortalController::activityLog](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L75) · [EmployeePortalService::activityLog](../app/Services/Hr/EmployeePortalService.php#L246)
 
-### `POST /api/employees/me/profile/photo`
+### `POST /api/v1/employees/me/profile/photo`
 
 **Route name** `employee.updateProfile` · **Access** `employee.self.profile.update`
 
@@ -651,11 +613,11 @@ Validates an uploaded image up to 5 MB and looks up the signed-in user's employe
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L133) · [EmployeeController::updateProfile](../app/Http/Controllers/Api/Employee/EmployeeController.php#L89) · [EmployeeService::updateProfile](../app/Services/Employee/EmployeeService.php#L117) · [EmployeeProfilePhotoRequest](../app/Http/Requests/Employee/EmployeeProfilePhotoRequest.php#L9) · [EmployeePhotoService](../app/Services/Employee/EmployeePhotoService.php)
+- **Code** [Route declaration](../routes/api/employee.php#L127) · [EmployeeController::updateProfile](../app/Http/Controllers/Api/Employee/EmployeeController.php#L89) · [EmployeeService::updateProfile](../app/Services/Employee/EmployeeService.php#L117) · [EmployeeProfilePhotoRequest](../app/Http/Requests/Employee/EmployeeProfilePhotoRequest.php#L9) · [EmployeePhotoService](../app/Services/Employee/EmployeePhotoService.php)
 
 ## Career history and employment changes
 
-### `GET /api/employees/career`
+### `GET /api/v1/employees/career`
 
 **Route name** `employees.career.index` · **Access** `employee.career.view_all`, `employee.career.view`, or `employee.self.career.view`
 
@@ -665,7 +627,7 @@ Returns one page of career records newest first. `scope=all` requires `employee.
 - **Writes** None.
 - **Code** [Route declaration](../routes/api/employee.php) · [EmployeeCareerHistoryController::index](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L18) · [EmployeeCareerHistoryService::index](../app/Services/Employee/EmployeeCareerHistoryService.php#L26)
 
-### `POST /api/employees/career`
+### `POST /api/v1/employees/career`
 
 **Route name** `employee.career.store` · **Access** `employee.career.create`
 
@@ -673,9 +635,9 @@ Requires an update type, effective date, employee and management remarks, and a 
 
 - **Reads** [employees](../app/Models/Employee.php), [dropdowns](../app/Models/Dropdown.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php), [salary_bifurcation_masters](../app/Models/SalaryBifurcationMaster.php).
 - **Writes** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
-- **Code** [Route declaration](../routes/api/employee.php#L139) · [EmployeeCareerHistoryController::store](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L33) · [EmployeeCareerHistoryService::store](../app/Services/Employee/EmployeeCareerHistoryService.php#L37) · [CareerChangeRequest](../app/Http/Requests/Employee/Career/CareerChangeRequest.php#L11) · [SalaryCalculationService::calculateAttributes](../app/Services/SalaryCalculationService.php#L19) · [SalaryCalculationService::calculateAndCreate](../app/Services/SalaryCalculationService.php#L397) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeCareerHistoryController::store](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L33) · [EmployeeCareerHistoryService::store](../app/Services/Employee/EmployeeCareerHistoryService.php#L37) · [CareerChangeRequest](../app/Http/Requests/Employee/Career/CareerChangeRequest.php#L11) · [SalaryCalculationService::calculateAttributes](../app/Services/SalaryCalculationService.php#L19) · [SalaryCalculationService::calculateAndCreate](../app/Services/SalaryCalculationService.php#L397) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
 
-### `GET /api/employees/career/{id}`
+### `GET /api/v1/employees/career/{id}`
 
 **Route name** `employee.career.view` · **Access** `employee.career.record.view`
 
@@ -683,9 +645,9 @@ Finds the career history row by path `id` and requires an existing employee rela
 
 - **Reads** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [dropdowns](../app/Models/Dropdown.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L140) · [EmployeeCareerHistoryController::view](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L38) · [EmployeeCareerHistoryService::view](../app/Services/Employee/EmployeeCareerHistoryService.php#L109) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
+- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeCareerHistoryController::view](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L38) · [EmployeeCareerHistoryService::view](../app/Services/Employee/EmployeeCareerHistoryService.php#L109) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
 
-### `POST /api/employees/career/{id}`
+### `POST /api/v1/employees/career/{id}`
 
 **Route name** `employee.career.edit` · **Access** `employee.career.update`
 
@@ -693,9 +655,9 @@ Locks the history row and its employee, updates the requested compensation or or
 
 - **Reads** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [dropdowns](../app/Models/Dropdown.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php), [salary_bifurcation_masters](../app/Models/SalaryBifurcationMaster.php).
 - **Writes** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
-- **Code** [Route declaration](../routes/api/employee.php#L141) · [EmployeeCareerHistoryController::edit](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L43) · [EmployeeCareerHistoryService::edit](../app/Services/Employee/EmployeeCareerHistoryService.php#L120) · [CareerChangeRequest](../app/Http/Requests/Employee/Career/CareerChangeRequest.php#L11) · [SalaryCalculationService::calculateAttributes](../app/Services/SalaryCalculationService.php#L19) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L135) · [EmployeeCareerHistoryController::edit](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L43) · [EmployeeCareerHistoryService::edit](../app/Services/Employee/EmployeeCareerHistoryService.php#L120) · [CareerChangeRequest](../app/Http/Requests/Employee/Career/CareerChangeRequest.php#L11) · [SalaryCalculationService::calculateAttributes](../app/Services/SalaryCalculationService.php#L19) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
 
-### `POST /api/employees/career/notifications`
+### `POST /api/v1/employees/career/notifications`
 
 **Route name** `employee.career.mail` · **Access** `employee.career.notify`
 
@@ -703,9 +665,9 @@ Loads the career change from body `id`, prepares the employee's new role, organi
 
 - **Reads** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [sub_departments](../app/Models/SubDepartment.php).
 - **Writes** [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L142) · [EmployeeCareerHistoryController::mail](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L48) · [EmployeeCareerHistoryService::mail](../app/Services/Employee/EmployeeCareerHistoryService.php#L213) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [SendCareerUpdate](../app/Mail/SendCareerUpdate.php) · [update_mail.blade.php](../resources/views/backend/employee/update_mail.blade.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L136) · [EmployeeCareerHistoryController::mail](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L48) · [EmployeeCareerHistoryService::mail](../app/Services/Employee/EmployeeCareerHistoryService.php#L213) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [SendCareerUpdate](../app/Mail/SendCareerUpdate.php) · [update_mail.blade.php](../resources/views/backend/employee/update_mail.blade.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/career/revoke`
+### `POST /api/v1/employees/career/revoke`
 
 **Route name** `employee.career.revoke` · **Access** `employee.career.revoke` and `employee.career.revoke_access`
 
@@ -713,9 +675,9 @@ Only the latest career change can be revoked. Restores the employee's previous o
 
 - **Reads** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
 - **Writes** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
-- **Code** [Route declaration](../routes/api/employee.php#L143) · [EmployeeCareerHistoryController::revokeCareer](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L53) · [EmployeeCareerHistoryService::revokeCareer](../app/Services/Employee/EmployeeCareerHistoryService.php#L226) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
+- **Code** [Route declaration](../routes/api/employee.php#L137) · [EmployeeCareerHistoryController::revokeCareer](../app/Http/Controllers/Api/Employee/EmployeeCareerHistoryController.php#L53) · [EmployeeCareerHistoryService::revokeCareer](../app/Services/Employee/EmployeeCareerHistoryService.php#L226) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [career_histories migration](../database/migrations/2026_12_12_192353_create_career_histories_table.php)
 
-### `POST /api/employees/employment/convert`
+### `POST /api/v1/employees/employment/convert`
 
 **Route name** `employee.convertToEmployee` · **Access** `employee.employment.convert` and `employee.update`
 
@@ -723,11 +685,11 @@ Accepts numeric employee row `id`, checks assignment of the configured employee 
 
 - **Reads** [employees](../app/Models/Employee.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
 - **Writes** [employees](../app/Models/Employee.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
-- **Code** [Route declaration](../routes/api/employee.php#L146) · [EmployeeDetailsController::convertToEmployee](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L71) · [EmployeeDetailsService::convertToEmployee](../app/Services/Employee/EmployeeDetailsService.php#L113) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [RoleAssignment](../app/Support/RoleAssignment.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L140) · [EmployeeDetailsController::convertToEmployee](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L71) · [EmployeeDetailsService::convertToEmployee](../app/Services/Employee/EmployeeDetailsService.php#L113) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [RoleAssignment](../app/Support/RoleAssignment.php) · [Employee configuration](../config/variable.php)
 
 ## Offboarding and settlement
 
-### `POST /api/employees/offboarding/resignations`
+### `POST /api/v1/employees/offboarding/resignations`
 
 **Route name** `employee.resignationProcess` · **Access** `employee.offboarding.resignation.create`
 
@@ -735,9 +697,9 @@ Accepts the employee ID, a Resigned or Terminated status, the last working day, 
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L150) · [OffboardingController::resignationProcess](../app/Http/Controllers/Api/Employee/OffboardingController.php#L30) · [OffboardingService::saveResignation](../app/Services/Employee/OffboardingService.php#L48) · [ResignationRequest](../app/Http/Requests/Employee/Offboarding/ResignationRequest.php#L22) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [ExitType](../app/Enums/Employee/ExitType.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L144) · [OffboardingController::resignationProcess](../app/Http/Controllers/Api/Employee/OffboardingController.php#L30) · [OffboardingService::saveResignation](../app/Services/Employee/OffboardingService.php#L48) · [ResignationRequest](../app/Http/Requests/Employee/Offboarding/ResignationRequest.php#L22) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [ExitType](../app/Enums/Employee/ExitType.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php)
 
-### `POST /api/employees/offboarding/resignations/update`
+### `POST /api/v1/employees/offboarding/resignations/update`
 
 **Route name** `employee.updateResignationDetails` · **Access** `employee.offboarding.resignation.update`
 
@@ -745,9 +707,9 @@ Updates the last working day and final settlement date. An admin can also update
 
 - **Reads** [employees](../app/Models/Employee.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L151) · [OffboardingController::updateResignationDetails](../app/Http/Controllers/Api/Employee/OffboardingController.php#L37) · [OffboardingService::saveResignation](../app/Services/Employee/OffboardingService.php#L48) · [ResignationRequest](../app/Http/Requests/Employee/Offboarding/ResignationRequest.php#L22) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [ExitType](../app/Enums/Employee/ExitType.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L145) · [OffboardingController::updateResignationDetails](../app/Http/Controllers/Api/Employee/OffboardingController.php#L37) · [OffboardingService::saveResignation](../app/Services/Employee/OffboardingService.php#L48) · [ResignationRequest](../app/Http/Requests/Employee/Offboarding/ResignationRequest.php#L22) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [ExitType](../app/Enums/Employee/ExitType.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php)
 
-### `POST /api/employees/offboarding/resignations/revoke`
+### `POST /api/v1/employees/offboarding/resignations/revoke`
 
 **Route name** `employee.revokeResignation` · **Access** `employee.offboarding.resignation.revoke`
 
@@ -755,9 +717,9 @@ Accepts body `employee_id`, clears separation, notice, buyout, and settlement de
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L152) · [OffboardingController::revokeResignation](../app/Http/Controllers/Api/Employee/OffboardingController.php#L44) · [OffboardingService::revokeResignation](../app/Services/Employee/OffboardingService.php#L69) · [RevokeResignationRequest](../app/Http/Requests/Employee/Offboarding/RevokeResignationRequest.php#L9) · [ExitStatus](../app/Enums/Employee/ExitStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L146) · [OffboardingController::revokeResignation](../app/Http/Controllers/Api/Employee/OffboardingController.php#L44) · [OffboardingService::revokeResignation](../app/Services/Employee/OffboardingService.php#L69) · [RevokeResignationRequest](../app/Http/Requests/Employee/Offboarding/RevokeResignationRequest.php#L9) · [ExitStatus](../app/Enums/Employee/ExitStatus.php)
 
-### `POST /api/employees/offboarding/complete`
+### `POST /api/v1/employees/offboarding/complete`
 
 **Route name** `employee.finishDeboarding` · **Access** `employee.offboarding.complete`
 
@@ -765,9 +727,9 @@ Processes a pending exit. Optional multipart file fields with an underscore use 
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L153) · [OffboardingController::finishDeboard](../app/Http/Controllers/Api/Employee/OffboardingController.php#L18) · [FinishOffboardingRequest](../app/Http/Requests/Employee/Offboarding/FinishOffboardingRequest.php#L11) · [OffboardingService::finishDeboard](../app/Services/Employee/OffboardingService.php#L21) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L147) · [OffboardingController::finishDeboard](../app/Http/Controllers/Api/Employee/OffboardingController.php#L18) · [FinishOffboardingRequest](../app/Http/Requests/Employee/Offboarding/FinishOffboardingRequest.php#L11) · [OffboardingService::finishDeboard](../app/Services/Employee/OffboardingService.php#L21) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/{employee}/offboarding/notice-period`
+### `POST /api/v1/employees/{employee}/offboarding/notice-period`
 
 **Route name** `employee.extendNoticePeriod` · **Access** `employee.offboarding.notice_period.extend`
 
@@ -775,9 +737,9 @@ Updates the last working day and optional final settlement date for a pending se
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L158) · [OffboardingController::extendNoticePeriod](../app/Http/Controllers/Api/Employee/OffboardingController.php#L51) · [OffboardingService::extendNoticePeriod](../app/Services/Employee/OffboardingService.php#L91) · [ExtendNoticePeriodRequest](../app/Http/Requests/Employee/Offboarding/ExtendNoticePeriodRequest.php#L7) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php)
+- **Code** [Route declaration](../routes/api/employee.php#L152) · [OffboardingController::extendNoticePeriod](../app/Http/Controllers/Api/Employee/OffboardingController.php#L51) · [OffboardingService::extendNoticePeriod](../app/Services/Employee/OffboardingService.php#L91) · [ExtendNoticePeriodRequest](../app/Http/Requests/Employee/Offboarding/ExtendNoticePeriodRequest.php#L7) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php)
 
-### `GET /api/employees/{employee}/offboarding/dues`
+### `GET /api/v1/employees/{employee}/offboarding/dues`
 
 **Route name** `employee.duesData` · **Access** `employee.offboarding.dues.view`
 
@@ -785,9 +747,9 @@ Returns unrecovered assigned assets and their stock and asset type, plus the emp
 
 - **Reads** [employees](../app/Models/Employee.php), [assets](../app/Models/Asset.php), [asset_stocks](../app/Models/AssetStock.php), [asset_types](../app/Models/AssetType.php), [salaries](../app/Models/Salary.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L159) · [OffboardingController::duesData](../app/Http/Controllers/Api/Employee/OffboardingController.php#L65) · [OffboardingService::getDuesData](../app/Services/Employee/OffboardingService.php#L101)
+- **Code** [Route declaration](../routes/api/employee.php#L153) · [OffboardingController::duesData](../app/Http/Controllers/Api/Employee/OffboardingController.php#L65) · [OffboardingService::getDuesData](../app/Services/Employee/OffboardingService.php#L101)
 
-### `POST /api/employees/{employee}/offboarding/settlement`
+### `POST /api/v1/employees/{employee}/offboarding/settlement`
 
 **Route name** `employee.completeFnf` · **Access** `employee.offboarding.settlement.complete`
 
@@ -795,11 +757,11 @@ Sets employee status to Inactive, exit status to Settled, and suspension on. Dis
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
 - **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
-- **Code** [Route declaration](../routes/api/employee.php#L160) · [OffboardingController::completeFnf](../app/Http/Controllers/Api/Employee/OffboardingController.php#L58) · [OffboardingService::completeFnf](../app/Services/Employee/OffboardingService.php#L118) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php)
+- **Code** [Route declaration](../routes/api/employee.php#L154) · [OffboardingController::completeFnf](../app/Http/Controllers/Api/Employee/OffboardingController.php#L58) · [OffboardingService::completeFnf](../app/Services/Employee/OffboardingService.php#L118) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php)
 
 ## Letters and forms
 
-### `POST /api/employees/letters/offer`
+### `POST /api/v1/employees/letters/offer`
 
 **Route name** `employee.generateOfferLetter` · **Access** `employee.letters.offer.generate`
 
@@ -807,9 +769,9 @@ Accepts the employee row ID and offer date. Include `internship_duration_months`
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [designations](../app/Models/Designation.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L165) · [EmploymentLetterController::generateOfferLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L85) · [EmploymentLetterService::generateOfferLetter](../app/Services/Employee/EmploymentLetterService.php#L249) · [OfferLetterRequest](../app/Http/Requests/Employee/Letter/OfferLetterRequest.php#L9) · [offerLetter.blade.php](../resources/views/backend/onBoardingDoc/offerLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L159) · [EmploymentLetterController::generateOfferLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L85) · [EmploymentLetterService::generateOfferLetter](../app/Services/Employee/EmploymentLetterService.php#L249) · [OfferLetterRequest](../app/Http/Requests/Employee/Letter/OfferLetterRequest.php#L9) · [offerLetter.blade.php](../resources/views/backend/onBoardingDoc/offerLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
 
-### `POST /api/employees/letters/experience`
+### `POST /api/v1/employees/letters/experience`
 
 **Route name** `employee.printExperienceLetter` · **Access** `employee.letters.experience.generate`
 
@@ -817,9 +779,9 @@ Accepts employee row ID and the experience statement type. Renders the experienc
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L166) · [EmploymentLetterController::printExperienceLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L75) · [EmploymentLetterService::printExperienceLetter](../app/Services/Employee/EmploymentLetterService.php#L140) · [ExperienceLetterRequest](../app/Http/Requests/Employee/Letter/ExperienceLetterRequest.php#L9) · [experienceLetter.blade.php](../resources/views/backend/deboardingDoc/experienceLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php)
+- **Code** [Route declaration](../routes/api/employee.php#L160) · [EmploymentLetterController::printExperienceLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L75) · [EmploymentLetterService::printExperienceLetter](../app/Services/Employee/EmploymentLetterService.php#L140) · [ExperienceLetterRequest](../app/Http/Requests/Employee/Letter/ExperienceLetterRequest.php#L9) · [experienceLetter.blade.php](../resources/views/backend/deboardingDoc/experienceLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php)
 
-### `POST /api/employees/letters/relieving`
+### `POST /api/v1/employees/letters/relieving`
 
 **Route name** `employee.printRelievingLetter` · **Access** `employee.letters.relieving.generate`
 
@@ -827,9 +789,9 @@ Accepts employee row ID and exit type. Renders a relieving PDF using the supplie
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L167) · [EmploymentLetterController::printRelievingLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L80) · [EmploymentLetterService::printRelievingLetter](../app/Services/Employee/EmploymentLetterService.php#L155) · [RelievingLetterRequest](../app/Http/Requests/Employee/Letter/RelievingLetterRequest.php#L11) · [relievingLetter.blade.php](../resources/views/backend/deboardingDoc/relievingLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [ExitType](../app/Enums/Employee/ExitType.php)
+- **Code** [Route declaration](../routes/api/employee.php#L161) · [EmploymentLetterController::printRelievingLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L80) · [EmploymentLetterService::printRelievingLetter](../app/Services/Employee/EmploymentLetterService.php#L155) · [RelievingLetterRequest](../app/Http/Requests/Employee/Letter/RelievingLetterRequest.php#L11) · [relievingLetter.blade.php](../resources/views/backend/deboardingDoc/relievingLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [ExitType](../app/Enums/Employee/ExitType.php)
 
-### `GET /api/employees/{id}/letters/appointment`
+### `GET /api/v1/employees/{id}/letters/appointment`
 
 **Route name** `employee.printAppointmentLetter` · **Access** `employee.letters.appointment.generate`
 
@@ -837,9 +799,9 @@ Uses the employee's appointment date and designation, an open salary bifurcation
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L172) · [EmploymentLetterController::printAppointmentLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L25) · [EmploymentLetterService::printAppointmentLetter](../app/Services/Employee/EmploymentLetterService.php#L63) · [appointmentLetter.blade.php](../resources/views/backend/onBoardingDoc/appointmentLetter.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L166) · [EmploymentLetterController::printAppointmentLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L25) · [EmploymentLetterService::printAppointmentLetter](../app/Services/Employee/EmploymentLetterService.php#L63) · [appointmentLetter.blade.php](../resources/views/backend/onBoardingDoc/appointmentLetter.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/{id}/letters/agreement`
+### `GET /api/v1/employees/{id}/letters/agreement`
 
 **Route name** `employee.printAgreement` · **Access** `employee.letters.agreement.generate`
 
@@ -847,9 +809,9 @@ Selects the staff agreement template when the configured employee role matches a
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L173) · [EmploymentLetterController::printAgreementV2](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L20) · [EmploymentLetterService::printAgreementV2](../app/Services/Employee/EmploymentLetterService.php#L39) · [employeeAgreementV2.blade.php](../resources/views/backend/onBoardingDoc/employeeAgreementV2.blade.php) · [internAgreementV2.blade.php](../resources/views/backend/onBoardingDoc/internAgreementV2.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L167) · [EmploymentLetterController::printAgreementV2](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L20) · [EmploymentLetterService::printAgreementV2](../app/Services/Employee/EmploymentLetterService.php#L39) · [employeeAgreementV2.blade.php](../resources/views/backend/onBoardingDoc/employeeAgreementV2.blade.php) · [internAgreementV2.blade.php](../resources/views/backend/onBoardingDoc/internAgreementV2.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/{id}/letters/asset-policy`
+### `GET /api/v1/employees/{id}/letters/asset-policy`
 
 **Route name** `employee.printAssetPolicy` · **Access** `employee.letters.asset_policy.generate`
 
@@ -857,9 +819,9 @@ Loads currently assigned, unrecovered assets and uses the latest such asset's up
 
 - **Reads** [employees](../app/Models/Employee.php), [assets](../app/Models/Asset.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L174) · [EmploymentLetterController::printAssetPolicy](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L15) · [EmploymentLetterService::printAssetPolicy](../app/Services/Employee/EmploymentLetterService.php#L19) · [assetPolicy.blade.php](../resources/views/backend/onBoardingDoc/assetPolicy.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L168) · [EmploymentLetterController::printAssetPolicy](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L15) · [EmploymentLetterService::printAssetPolicy](../app/Services/Employee/EmploymentLetterService.php#L19) · [assetPolicy.blade.php](../resources/views/backend/onBoardingDoc/assetPolicy.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php)
 
-### `GET /api/employees/{id}/letters/relieving`
+### `GET /api/v1/employees/{id}/letters/relieving`
 
 **Route name** `employee.relievingLetter` · **Access** `employee.letters.relieving.view`
 
@@ -867,9 +829,9 @@ Renders the relieving PDF from the employee's recorded exit type and dates. Defa
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L175) · [EmploymentLetterController::relievingLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L50) · [EmploymentLetterService::relievingLetter](../app/Services/Employee/EmploymentLetterService.php#L173) · [relievingLetter.blade.php](../resources/views/backend/deboardingDoc/relievingLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [ExitType](../app/Enums/Employee/ExitType.php)
+- **Code** [Route declaration](../routes/api/employee.php#L169) · [EmploymentLetterController::relievingLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L50) · [EmploymentLetterService::relievingLetter](../app/Services/Employee/EmploymentLetterService.php#L173) · [relievingLetter.blade.php](../resources/views/backend/deboardingDoc/relievingLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [ExitType](../app/Enums/Employee/ExitType.php)
 
-### `GET /api/employees/{id}/letters/intern-certificate`
+### `GET /api/v1/employees/{id}/letters/intern-certificate`
 
 **Route name** `employee.printInternCertificate` · **Access** `employee.letters.intern_certificate.generate`
 
@@ -877,9 +839,9 @@ Renders the short landscape A4 certificate with the employee's name, designation
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L176) · [EmploymentLetterController::printInternCertificate](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L55) · [EmploymentLetterService::printInternCertificate](../app/Services/Employee/EmploymentLetterService.php#L193) · [certificate.blade.php](../resources/views/backend/deboardingDoc/certificate.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L170) · [EmploymentLetterController::printInternCertificate](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L55) · [EmploymentLetterService::printInternCertificate](../app/Services/Employee/EmploymentLetterService.php#L193) · [certificate.blade.php](../resources/views/backend/deboardingDoc/certificate.blade.php)
 
-### `GET /api/employees/{id}/letters/certificate`
+### `GET /api/v1/employees/{id}/letters/certificate`
 
 **Route name** `employee.printCertificate` · **Access** `employee.letters.certificate.generate`
 
@@ -887,9 +849,9 @@ Renders the detailed internship certificate showing designation and duration, wi
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L177) · [EmploymentLetterController::printCertificate](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L35) · [EmploymentLetterService::printCertificate](../app/Services/Employee/EmploymentLetterService.php#L98) · [internCertificate.blade.php](../resources/views/backend/deboardingDoc/internCertificate.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L171) · [EmploymentLetterController::printCertificate](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L35) · [EmploymentLetterService::printCertificate](../app/Services/Employee/EmploymentLetterService.php#L98) · [internCertificate.blade.php](../resources/views/backend/deboardingDoc/internCertificate.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/{id}/letters/consent`
+### `GET /api/v1/employees/{id}/letters/consent`
 
 **Route name** `employee.printConsent` · **Access** `employee.letters.consent.generate`
 
@@ -897,9 +859,9 @@ Renders the exit consent PDF using the employee's name, issued identifier, and d
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L178) · [EmploymentLetterController::printConsent](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L30) · [EmploymentLetterService::printConsent](../app/Services/Employee/EmploymentLetterService.php#L85) · [consent.blade.php](../resources/views/backend/deboardingDoc/consent.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L172) · [EmploymentLetterController::printConsent](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L30) · [EmploymentLetterService::printConsent](../app/Services/Employee/EmploymentLetterService.php#L85) · [consent.blade.php](../resources/views/backend/deboardingDoc/consent.blade.php)
 
-### `GET /api/employees/{id}/letters/document-consent`
+### `GET /api/v1/employees/{id}/letters/document-consent`
 
 **Route name** `employee.documentConsent` · **Access** `employee.letters.document_consent.generate`
 
@@ -907,9 +869,9 @@ Renders the employee's document consent PDF from the employee record. This is a 
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L179) · [EmploymentLetterController::printDocumentConsent](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L40) · [EmploymentLetterService::printDocumentConsent](../app/Services/Employee/EmploymentLetterService.php#L112) · [documentConsent.blade.php](../resources/views/backend/deboardingDoc/documentConsent.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L173) · [EmploymentLetterController::printDocumentConsent](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L40) · [EmploymentLetterService::printDocumentConsent](../app/Services/Employee/EmploymentLetterService.php#L112) · [documentConsent.blade.php](../resources/views/backend/deboardingDoc/documentConsent.blade.php)
 
-### `GET /api/employees/{id}/letters/settlement`
+### `GET /api/v1/employees/{id}/letters/settlement`
 
 **Route name** `employee.printFnfSettlement` · **Access** `employee.letters.settlement.generate`
 
@@ -917,9 +879,9 @@ Renders the final settlement statement with the employee and HR signatory inform
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php).
 - **Writes** [activity_log](../database/migrations/2026_12_12_182302_create_activity_log_table.php).
-- **Code** [Route declaration](../routes/api/employee.php#L180) · [EmploymentLetterController::printFnfSettlement](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L45) · [EmploymentLetterService::printFnfSettlement](../app/Services/Employee/EmploymentLetterService.php#L125) · [fnfSettlement.blade.php](../resources/views/backend/deboardingDoc/fnfSettlement.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
+- **Code** [Route declaration](../routes/api/employee.php#L174) · [EmploymentLetterController::printFnfSettlement](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L45) · [EmploymentLetterService::printFnfSettlement](../app/Services/Employee/EmploymentLetterService.php#L125) · [fnfSettlement.blade.php](../resources/views/backend/deboardingDoc/fnfSettlement.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php) · [HR signature template](../resources/views/layouts/hrDiv.blade.php) · [EmployeeDocumentAccessed](../app/Events/EmployeeDocumentAccessed.php) · [LogDocumentAccessActivity](../app/Listeners/LogDocumentAccessActivity.php) · [Employee configuration](../config/variable.php)
 
-### `GET /api/employees/{id}/letters/acknowledgement`
+### `GET /api/v1/employees/{id}/letters/acknowledgement`
 
 **Route name** `employee.printAcknowledgementLetter` · **Access** `employee.letters.acknowledgement.generate`
 
@@ -927,9 +889,9 @@ Builds an acknowledgement PDF with employment dates, designation, contact detail
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php), [project_employees](../app/Models/ProjectEmployee.php), [projects](../app/Models/Project.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L181) · [EmploymentLetterController::printAcknowledgementLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L60) · [EmploymentLetterService::printAcknowledgementLetter](../app/Services/Employee/EmploymentLetterService.php#L206) · [acknowledgementLetter.blade.php](../resources/views/backend/deboardingDoc/acknowledgementLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L175) · [EmploymentLetterController::printAcknowledgementLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L60) · [EmploymentLetterService::printAcknowledgementLetter](../app/Services/Employee/EmploymentLetterService.php#L206) · [acknowledgementLetter.blade.php](../resources/views/backend/deboardingDoc/acknowledgementLetter.blade.php) · [Letterhead template](../resources/views/layouts/letterhead.blade.php)
 
-### `GET /api/employees/{id}/letters/intern-acknowledgement`
+### `GET /api/v1/employees/{id}/letters/intern-acknowledgement`
 
 **Route name** `employee.printInternAcknowledgementLetter` · **Access** `employee.letters.intern_acknowledgement.generate`
 
@@ -937,9 +899,9 @@ Builds the internship acknowledgement PDF with the employee's duration, designat
 
 - **Reads** [employees](../app/Models/Employee.php), [designations](../app/Models/Designation.php), [project_employees](../app/Models/ProjectEmployee.php), [projects](../app/Models/Project.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L182) · [EmploymentLetterController::printInternAcknowledgementLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L65) · [EmploymentLetterService::printInternAcknowledgementLetter](../app/Services/Employee/EmploymentLetterService.php#L221) · [internAcknowledgementLetter.blade.php](../resources/views/backend/deboardingDoc/internAcknowledgementLetter.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L176) · [EmploymentLetterController::printInternAcknowledgementLetter](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L65) · [EmploymentLetterService::printInternAcknowledgementLetter](../app/Services/Employee/EmploymentLetterService.php#L221) · [internAcknowledgementLetter.blade.php](../resources/views/backend/deboardingDoc/internAcknowledgementLetter.blade.php)
 
-### `GET /api/employees/{id}/letters/exit-interview`
+### `GET /api/v1/employees/{id}/letters/exit-interview`
 
 **Route name** `employee.printExitInterview` · **Access** `employee.letters.exit_interview.generate`
 
@@ -947,4 +909,4 @@ Renders the exit interview form populated with employee identity. It produces th
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L183) · [EmploymentLetterController::printExitInterview](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L70) · [EmploymentLetterService::printExitInterview](../app/Services/Employee/EmploymentLetterService.php#L236) · [exitInterview.blade.php](../resources/views/backend/deboardingDoc/exitInterview.blade.php)
+- **Code** [Route declaration](../routes/api/employee.php#L177) · [EmploymentLetterController::printExitInterview](../app/Http/Controllers/Api/Employee/EmploymentLetterController.php#L70) · [EmploymentLetterService::printExitInterview](../app/Services/Employee/EmploymentLetterService.php#L236) · [exitInterview.blade.php](../resources/views/backend/deboardingDoc/exitInterview.blade.php)

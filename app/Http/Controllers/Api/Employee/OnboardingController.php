@@ -15,11 +15,6 @@ final class OnboardingController extends ApiController
 {
     public function __construct(private readonly OnboardingService $service) {}
 
-    public function create()
-    {
-        return $this->respond($this->service->create());
-    }
-
     public function store(EmployeeRequest $request)
     {
         $this->service->store($request->validated(), $request->user());

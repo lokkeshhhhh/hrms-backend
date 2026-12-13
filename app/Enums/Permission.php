@@ -281,7 +281,7 @@ enum Permission: string
     case TimelogUpdateStatus = 'timelog_update_status';
     #[PermissionDefinition('timelogs', 'Read creation options for timelog', 'Allows authorized users to read creation options for timelog.', ['admin'])]
     case TimelogsAdminTimelogCreate = 'timelogs.admin.timelog.create';
-    #[PermissionDefinition('timelogs', 'Destroy admin', 'Allows DELETE /api/admin/timelog/{id}.', ['admin'])]
+    #[PermissionDefinition('timelogs', 'Destroy admin', 'Allows DELETE /api/v1/admin/timelog/{id}.', ['admin'])]
     case TimelogsAdminTimelogDestroy = 'timelogs.admin.timelog.destroy';
     #[PermissionDefinition('timelogs', 'Read edit details for timelog', 'Allows authorized users to read edit details for timelog.', ['admin'])]
     case TimelogsAdminTimelogEdit = 'timelogs.admin.timelog.edit';
@@ -485,7 +485,7 @@ enum Permission: string
     case SalariesAdminSalaryBifurcationMasterEdit = 'salaries.admin.salary_bifurcation_master.edit';
     #[PermissionDefinition('salaries', 'List salary bifurcation master', 'Allows authorized users to list salary bifurcation master.', ['admin'])]
     case SalariesAdminSalaryBifurcationMasterIndex = 'salaries.admin.salary_bifurcation_master.index';
-    #[PermissionDefinition('salaries', 'Show admin', 'Allows GET /api/admin/salary-bifurcation-masters/{id}.', ['admin'])]
+    #[PermissionDefinition('salaries', 'Show admin', 'Allows GET /api/v1/admin/salary-bifurcation-masters/{id}.', ['admin'])]
     case SalariesAdminSalaryBifurcationMasterShow = 'salaries.admin.salary_bifurcation_master.show';
     #[PermissionDefinition('salaries', 'Create salary bifurcation master', 'Allows authorized users to create salary bifurcation master.', ['admin'])]
     case SalariesAdminSalaryBifurcationMasterStore = 'salaries.admin.salary_bifurcation_master.store';
@@ -617,7 +617,7 @@ enum Permission: string
     case AssetsAssetRepairExpenses = 'assets.asset.repair_expenses';
     #[PermissionDefinition('assets', 'Create asset', 'Allows authorized users to create asset.', ['admin', 'hr'])]
     case AssetsAssetStore = 'assets.asset.store';
-    #[PermissionDefinition('assets', 'Togglestatus asset', 'Allows POST /api/asset/toggle-status.', ['admin', 'hr', 'general-manager'])]
+    #[PermissionDefinition('assets', 'Togglestatus asset', 'Allows POST /api/v1/asset/toggle-status.', ['admin', 'hr', 'general-manager'])]
     case AssetsAssetToggleStatus = 'assets.asset.toggle_status';
     #[PermissionDefinition('assets', 'Update asset', 'Allows authorized users to update asset.', ['admin', 'hr'])]
     case AssetsAssetUpdate = 'assets.asset.update';
@@ -785,7 +785,7 @@ enum Permission: string
     case ProjectMilestoneDestroy = 'project.milestone.destroy';
     #[PermissionDefinition('project', 'Read edit details for milestone', 'Allows authorized users to read edit details for milestone.', ['admin', 'general-manager', 'manager', 'sub-manager'])]
     case ProjectMilestoneEdit = 'project.milestone.edit';
-    #[PermissionDefinition('project', 'Filter milestone', 'Allows POST /api/milestone/filter.', ['admin', 'general-manager', 'manager', 'sub-manager'])]
+    #[PermissionDefinition('project', 'Filter milestone', 'Allows POST /api/v1/milestone/filter.', ['admin', 'general-manager', 'manager', 'sub-manager'])]
     case ProjectMilestoneFilter = 'project.milestone.filter';
     #[PermissionDefinition('project', 'List milestone', 'Allows authorized users to list milestone.', ['admin', 'general-manager', 'manager', 'sub-manager'])]
     case ProjectMilestoneIndex = 'project.milestone.index';
@@ -915,15 +915,15 @@ enum Permission: string
     case ProjectUpdateReport = 'project.project.update_report';
     #[PermissionDefinition('project', 'View project', 'Allows authorized users to view project.', ['admin', 'manager'])]
     case ProjectView = 'project.project.view';
-    #[PermissionDefinition('project', 'Create projectExpense', 'Allows GET /api/project/expense/create.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
+    #[PermissionDefinition('project', 'Create projectExpense', 'Allows GET /api/v1/project/expense/create.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
     case ProjectProjectExpenseCreate = 'project.project_expense.create';
-    #[PermissionDefinition('project', 'Delete projectExpense', 'Allows DELETE /api/project/expense/{id}/delete.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
+    #[PermissionDefinition('project', 'Delete projectExpense', 'Allows DELETE /api/v1/project/expense/{id}/delete.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
     case ProjectProjectExpenseDelete = 'project.project_expense.delete';
-    #[PermissionDefinition('project', 'Edit projectExpense', 'Allows GET /api/project/expense/{id}/edit.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
+    #[PermissionDefinition('project', 'Edit projectExpense', 'Allows GET /api/v1/project/expense/{id}/edit.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
     case ProjectProjectExpenseEdit = 'project.project_expense.edit';
     #[PermissionDefinition('project', 'List project expense', 'Allows authorized users to list project expense.', ['admin'])]
     case ProjectProjectExpenseIndex = 'project.project_expense.index';
-    #[PermissionDefinition('project', 'Update projectExpense', 'Allows PATCH /api/project/expense/{id}.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
+    #[PermissionDefinition('project', 'Update projectExpense', 'Allows PATCH /api/v1/project/expense/{id}.', ['admin', 'general-manager', 'founder-assistant', 'hr'])]
     case ProjectProjectExpenseUpdate = 'project.project_expense.update';
     #[PermissionDefinition('project', 'Change status for project expense', 'Allows authorized users to change status for project expense.', ['admin'])]
     case ProjectProjectExpenseUpdateStatus = 'project.project_expense.update_status';
@@ -1157,7 +1157,7 @@ enum Permission: string
     case RecruitmentSkillUpdate = 'recruitment.skill.update';
     #[PermissionDefinition('recruitment', 'Verify skill for skill', 'Allows authorized users to verify skill for skill.', ['admin', 'hr'])]
     case RecruitmentSkillVerify = 'recruitment.skill.verify';
-    #[PermissionDefinition('recruitment', 'View skill', 'Allows GET /api/skill/{id}.', ['admin', 'hr', 'ta', 'general-manager'])]
+    #[PermissionDefinition('recruitment', 'View skill', 'Allows GET /api/v1/skill/{id}.', ['admin', 'hr', 'ta', 'general-manager'])]
     case RecruitmentSkillView = 'recruitment.skill.view';
     #[PermissionDefinition('recruitment', 'Read creation options for staff augmentation', 'Allows authorized users to read creation options for staff augmentation.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case RecruitmentStaffCreate = 'recruitment.staff.create';
@@ -1287,7 +1287,7 @@ enum Permission: string
     case HrAssignKpiDelete = 'hr.assign_kpi.delete';
     #[PermissionDefinition('hr', 'Read edit details for assign kpi', 'Allows authorized users to read edit details for assign kpi.', ['admin'])]
     case HrAssignKpiEdit = 'hr.assign_kpi.edit';
-    #[PermissionDefinition('hr', 'Fetchemployees assignKpi', 'Allows POST /api/assign/kpi/fetchEmployees.', ['admin', 'hr', 'general-manager'])]
+    #[PermissionDefinition('hr', 'Fetchemployees assignKpi', 'Allows POST /api/v1/assign/kpi/fetchEmployees.', ['admin', 'hr', 'general-manager'])]
     case HrAssignKpiFetchEmployees = 'hr.assign_kpi.fetch_employees';
     #[PermissionDefinition('hr', 'Fetch kpis for assign kpi', 'Allows authorized users to fetch kpis for assign kpi.', ['admin'])]
     case HrAssignKpiFetchKpis = 'hr.assign_kpi.fetch_kpis';
@@ -1511,7 +1511,7 @@ enum Permission: string
     case HrSubDepartmentUpdate = 'hr.sub_department.update';
     #[PermissionDefinition('hr', 'Delete a sub-department', 'Delete an unreferenced sub-department.', ['admin'])]
     case HrSubDepartmentDelete = 'hr.sub_department.delete';
-    #[PermissionDefinition('hr', 'View subDepartment', 'Allows GET /api/sub-department/{id}.', ['admin', 'hr', 'general-manager'])]
+    #[PermissionDefinition('hr', 'View subDepartment', 'Allows GET /api/v1/sub-department/{id}.', ['admin', 'hr', 'general-manager'])]
     case HrSubDepartmentView = 'hr.sub_department.view';
     #[PermissionDefinition('hr', 'Add member for ticket', 'Allows authorized users to add member for ticket.', ['admin', 'employee', 'hr', 'intern', 'manager'])]
     case HrTicketAddMember = 'hr.ticket.add_member';

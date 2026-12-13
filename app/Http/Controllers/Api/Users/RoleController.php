@@ -16,19 +16,9 @@ final class RoleController extends ApiController
         return $this->respond($this->service->index());
     }
 
-    public function create()
-    {
-        return $this->respond($this->service->create());
-    }
-
     public function store(RoleRequest $request)
     {
         return $this->respond($this->service->store($request));
-    }
-
-    public function edit($id, $type)
-    {
-        return $this->respond($this->service->edit($id, $type));
     }
 
     public function update(RoleRequest $request, $id)

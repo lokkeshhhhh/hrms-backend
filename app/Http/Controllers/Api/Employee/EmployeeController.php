@@ -13,6 +13,7 @@ use App\Http\Requests\Employee\Reference\EmployeeReferencesRequest;
 use App\Services\Employee\EmployeeService;
 use App\Support\ApiPagination;
 use App\Support\ApiPayload;
+use Illuminate\Http\Request;
 
 final class EmployeeController extends ApiController
 {
@@ -26,14 +27,14 @@ final class EmployeeController extends ApiController
         return ApiPayload::paginated($this->service->index($group, ApiPagination::fromRequest($request)), ['group' => $group]);
     }
 
-    public function view(int $id)
+    public function view(Request $request, int $id)
     {
-        return $this->respond($this->service->view($id));
-    }
+        $includeIdPreview = $request->user()->can([
+            Permission::EmployeeProfileEditView->value,
+            Permission::EmployeeUpdate->value,
+        ]);
 
-    public function edit(int $id)
-    {
-        return $this->respond($this->service->edit($id));
+        return $this->respond($this->service->view($id, $includeIdPreview));
     }
 
     public function fetchActiveBifurcation(EmployeeReferencesRequest $request)

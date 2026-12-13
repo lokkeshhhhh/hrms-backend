@@ -15,19 +15,9 @@ final class PermissionController extends ApiController
         return $this->respond($this->service->index());
     }
 
-    public function create()
-    {
-        return $this->respond($this->service->create());
-    }
-
     public function store(PermissionRequest $request)
     {
         return $this->respond($this->service->store($request));
-    }
-
-    public function edit($id)
-    {
-        return $this->respond($this->service->edit($id));
     }
 
     public function update(PermissionRequest $request, $id)

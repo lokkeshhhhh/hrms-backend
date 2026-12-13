@@ -2,9 +2,7 @@
 
 namespace App\Services\Hr;
 
-use App\Models\Department;
 use App\Models\Designation;
-use App\Models\Dropdown;
 use App\Support\ApiPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -17,14 +15,6 @@ class DesignationService
             ->when($departmentId, fn ($query) => $query->where('department_id', $departmentId))
             ->orderByDesc('status')->orderByDesc('department_id')->orderBy('level')
             ->forListing()->paginate($page->perPage, page: $page->page);
-    }
-
-    public function create(): array
-    {
-        return [
-            'departments' => Department::active()->forListing()->get(['id', 'name']),
-            'orders' => Dropdown::where('key', 'designation_order')->where('status', 1)->orderBy('id')->get(['id', 'value']),
-        ];
     }
 
     public function store(array $data): Designation

@@ -2,7 +2,6 @@
 
 namespace App\Services\Hr;
 
-use App\Models\Country;
 use App\Models\Headquarter;
 use App\Support\ApiPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -17,11 +16,6 @@ class HeadquarterService
         return Headquarter::withOccupancy()->forListing()->paginate($page->perPage, page: $page->page);
     }
 
-    public function create(): array
-    {
-        return ['countryPhoneCodes' => Country::whereNotNull('phonecode')->distinct()->orderBy('phonecode')->pluck('phonecode')];
-    }
-
     public function store(array $data): Headquarter
     {
         return DB::transaction(function () use ($data) {
@@ -30,15 +24,6 @@ class HeadquarterService
 
             return $headquarter;
         });
-    }
-
-    public function edit(Headquarter $headquarter): array
-    {
-        $keyPeople = $headquarter->keyEmployee()->orderBy('id')->limit(3)->get();
-        $keyPersonArray = array_pad($keyPeople->all(), 3, null);
-        [$keyPerson1, $keyPerson2, $keyPerson3] = $keyPersonArray;
-
-        return $this->create() + compact('headquarter', 'keyPersonArray', 'keyPerson1', 'keyPerson2', 'keyPerson3');
     }
 
     public function update(Headquarter $headquarter, array $data): Headquarter

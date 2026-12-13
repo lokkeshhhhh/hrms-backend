@@ -20,21 +20,21 @@ class Designation extends Model
         'department_id',
         'sub_department_id',
         'level',
-        'threshold_high_salary',
-        'threshold_low_salary',
+        'min_ctc',
+        'max_ctc',
         'status',
         'order_id',
-        'range_start',
-        'range_end',
+        'min_exp',
+        'max_exp',
     ];
 
     protected $casts = [
         'status' => 'integer',
         'level' => 'integer',
-        'range_start' => 'integer',
-        'range_end' => 'integer',
-        'threshold_high_salary' => 'decimal:2',
-        'threshold_low_salary' => 'decimal:2',
+        'min_ctc' => 'decimal:2',
+        'max_ctc' => 'decimal:2',
+        'min_exp' => 'integer',
+        'max_exp' => 'integer',
     ];
 
     protected $appends = ['label'];

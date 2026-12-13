@@ -23,19 +23,9 @@ final class SubDepartmentController extends ApiController
         return ApiPayload::paginated($this->service->index(ApiPagination::fromRequest($request), $data['department_id'] ?? null));
     }
 
-    public function create()
-    {
-        return ApiPayload::send($this->service->create());
-    }
-
     public function store(SubDepartmentRequest $request)
     {
         return ApiPayload::send(['subDepartment' => $this->service->store($request->validated())], 'Sub-department added successfully.', 201);
-    }
-
-    public function edit(SubDepartment $subDepartment)
-    {
-        return ApiPayload::send(['subDepartment' => $subDepartment] + $this->service->create());
     }
 
     public function update(SubDepartmentRequest $request, SubDepartment $subDepartment)

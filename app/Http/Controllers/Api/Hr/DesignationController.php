@@ -23,19 +23,9 @@ final class DesignationController extends ApiController
         return ApiPayload::paginated($this->service->index(ApiPagination::fromRequest($request), $data['department_id'] ?? null));
     }
 
-    public function create()
-    {
-        return ApiPayload::send($this->service->create());
-    }
-
     public function store(DesignationRequest $request)
     {
         return ApiPayload::send(['designation' => $this->service->store($request->validated())], 'Designation added successfully.', 201);
-    }
-
-    public function edit(Designation $designation)
-    {
-        return ApiPayload::send(['designation' => $designation] + $this->service->create());
     }
 
     public function update(DesignationRequest $request, Designation $designation)
