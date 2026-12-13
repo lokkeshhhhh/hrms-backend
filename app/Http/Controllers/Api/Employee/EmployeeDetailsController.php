@@ -49,7 +49,7 @@ final class EmployeeDetailsController extends ApiController
 
     public function additionalWorkDetails(AdditionalWorkDetailRequest $request, Employee $employee)
     {
-        $this->service->updateAdditionalWorkDetails($employee, $request->validated(), $request->user());
+        $this->service->updateAdditionalWorkDetails($employee, $request->validated());
 
         return ApiPayload::send(message: 'Additional work details updated successfully.');
     }
@@ -70,7 +70,7 @@ final class EmployeeDetailsController extends ApiController
 
     public function convertToEmployee(EmployeeRecordRequest $request)
     {
-        $this->service->convertToEmployee($request->validated('id'), $request->user());
+        $this->service->convertToEmployee($request->validated('id'));
 
         return ApiPayload::send(message: 'Status changed successfully.');
     }

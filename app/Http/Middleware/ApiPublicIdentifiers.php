@@ -60,6 +60,7 @@ final class ApiPublicIdentifiers
             $table = match (true) {
                 $path === 'id' => ApiRecordTypes::BODY_IDS[$route] ?? null,
                 $path === 'employee_id' && $route === 'employee.store' => null,
+                $path === 'role_id' && in_array($route, ['adminemployee.store', 'employee.store', 'employee.additionalWorkDetails'], true) => null,
                 $path === 'permission' && in_array($route, ['role.store', 'role.update'], true) => 'permissions',
                 default => ApiRecordTypes::RELATION_FIELDS[Str::snake((string) $key)] ?? null,
             };

@@ -83,7 +83,7 @@ class SalaryExport implements FromCollection, ShouldAutoSize, WithHeadings, With
         if ($salaries->salary_date) {
             $salaryDate = Carbon::parse($salaries->salary_date)->format('d-m-Y');
         }
-        if ($salaries->employee && $salaries->employee->role_id == config('variable.intern_role_id')) {
+        if ($salaries->employee?->isIntern()) {
             $type = 'Intern';
         } else {
             $type = 'Employee';

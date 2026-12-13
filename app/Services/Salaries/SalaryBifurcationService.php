@@ -177,9 +177,9 @@ class SalaryBifurcationService
 
     public function fetchSalary(Request $request)
     {
-        $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'is_hidden', 'ctc', 'role_id'])->first();
+        $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'is_hidden', 'ctc', 'employment_type'])->firstOrFail();
 
-        return response()->json(['ctc' => $employee->ctc, 'role_id' => $employee->role_id]);
+        return response()->json(['ctc' => $employee->ctc, 'employment_type' => $employee->employment_type]);
     }
 
     public function destroy($id)

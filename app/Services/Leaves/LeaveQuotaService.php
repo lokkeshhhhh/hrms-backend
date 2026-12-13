@@ -4,11 +4,11 @@
 
 namespace App\Services\Leaves;
 
+use App\Enums\Employee\EmploymentType;
 use App\Models\Employee;
 use App\Models\LeaveLog;
 use App\Models\LeaveQuota;
 use App\Models\LeaveType;
-use App\Models\Role;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -260,19 +260,13 @@ class LeaveQuotaService
     {
         try {
             abort_if(auth()->user()->cannot('leave_quota.create'), 403, 'Unauthorized access.');
-            abort_if(! in_array($role, ['employee', 'intern', 'contract-hiree']), 400, 'Leave Quota not available for given role.');
-            $employeesQuery = Employee::query();
-            if ($role == 'employee') {
-                $rolesToCheckFor = array_map('intval', array_filter([config('variable.employee_role_id'), Role::where('name', 'manager')->first()?->id]));
-                $employeesQuery = $employeesQuery->where(function ($query) use ($rolesToCheckFor) {
-                    $query->whereIn('role_id', $rolesToCheckFor);
-                });
-            } elseif ($role == 'intern') {
-                $employeesQuery = $employeesQuery->where('role_id', config('variable.intern_role_id'));
-            } else {
-                $employeesQuery = $employeesQuery->where('role_id', config('variable.contract_employee_role_id'));
-            }
-            $employees = $employeesQuery->where(function ($query) {
+            $employmentType = match ($role) {
+                'employee' => EmploymentType::FTE,
+                'intern' => EmploymentType::STIPEND,
+                'contract-hiree' => EmploymentType::CONTRACT_EMPLOYEE,
+                default => abort(400, 'Leave quota not available for this employment type.'),
+            };
+            $employees = Employee::where('employment_type', $employmentType)->where(function ($query) {
                 $query->working();
             })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'is_wfh', 'employee_id', 'is_probation', 'probation_end_date', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'last_working_date'])->oldest('fname')->get();
             $canAssignAllLeaves = auth()->user()->hasPermissionTo('leave_type.admin_only');

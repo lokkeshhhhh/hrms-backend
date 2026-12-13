@@ -820,7 +820,7 @@
                 "description": "Requires `employee.onboarding.create` and `employee.create`.\n\nLaravel route `adminemployee.store`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\"\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -871,7 +871,7 @@
                 "description": "The JSON example omits the optional photo. For an image, use multipart form-data with the same inputs and an image file.\n\nRequires `employee.onboarding.create_with_account` and `employee.create`.\n\nLaravel route `employee.store`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"area\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"postal_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\",\n  \"pan_number\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"status\": 1\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"area\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"postal_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"pan_number\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"status\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1366,7 +1366,7 @@
                 "description": "Use the suggested employee code and work email for an onboarding record with no user. Omit those fields for an employee who already has a user.\n\nRequires `employee.work_settings.update`.\n\nLaravel route `employee.additionalWorkDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"role_id\": \"{{employee_role_id}}\",\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0\n  },\n  \"organization_details\": {\n    \"primary_hq_id\": \"{{headquarter_id}}\",\n    \"secondary_hq_id\": null\n  },\n  \"is_wfh\": false,\n  \"is_hidden\": false,\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\"\n}",
+                  "raw": "{\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0\n  },\n  \"organization_details\": {\n    \"primary_hq_id\": \"{{headquarter_id}}\",\n    \"secondary_hq_id\": null\n  },\n  \"is_wfh\": false,\n  \"is_hidden\": false,\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4753,12 +4753,6 @@
       "value": "postman-employee@example.test",
       "type": "string",
       "description": "Work email input. The backend normalizes its domain. Use the generated address for staged onboarding."
-    },
-    {
-      "key": "employee_role_id",
-      "value": "",
-      "type": "string",
-      "description": "Numeric ID of an existing employment role. Find it in the roles list."
     },
     {
       "key": "department_id",

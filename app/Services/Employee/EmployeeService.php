@@ -26,7 +26,7 @@ final class EmployeeService
 
     public function index(string $group, ApiPagination $page): LengthAwarePaginator
     {
-        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_days', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'work_email', 'employee_code', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'is_suspended', 'user_id', 'deboarding_date', 'last_working_date', 'separation_type', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
+        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_days', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'work_email', 'employee_code', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'is_suspended', 'user_id', 'deboarding_date', 'last_working_date', 'separation_type', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
             fn ($query) => $query->whereIn('status', EmployeeStatus::archived()),
             fn ($query) => $query->whereNotIn('status', EmployeeStatus::archived()),
         )->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
@@ -37,7 +37,7 @@ final class EmployeeService
             $query->whereIn('status', [DocumentRequestStatus::Fulfilled->value, DocumentRequestStatus::PendingPhysicalReceipt->value]);
         }, 'documentRequests as total_rejected_documents' => function ($query) {
             $query->where('status', DocumentRequestStatus::Rejected->value);
-        }])->with(['department:id,name', 'subDepartment:id,name', 'role:id,name', 'designation:id,name'])->orderBy('fname')->orderBy('id');
+        }])->with(['department:id,name', 'subDepartment:id,name', 'designation:id,name'])->orderBy('fname')->orderBy('id');
         match ($group) {
             'onboarding' => $query->where('status', EmployeeStatus::Onboarding),
             'exiting' => $query->whereIn('status', EmployeeStatus::separating()),

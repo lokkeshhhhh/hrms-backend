@@ -139,7 +139,7 @@
         <b> Dear {{$employeeName}},</b>
         <br />
         <br />
-        We, at <b>Incretive Private Limited (The Company)</b>, are pleased to extend this offer of @if($employee->role_id == config('variable.employee_role_id')) employment @else Internship @endif for the position of <b>{{$employee->designation->name}}</b> effective from <b>{{$appointmentDate}}</b>.
+        We, at <b>Incretive Private Limited (The Company)</b>, are pleased to extend this offer of @if(! $employee->isIntern()) employment @else Internship @endif for the position of <b>{{$employee->designation->name}}</b> effective from <b>{{$appointmentDate}}</b>.
         <br />
         <br />
         <b>Tentative Salary Breakdown</b>
@@ -172,16 +172,16 @@
         <b>Increments and Incentives</b>
         <br />
         <br />
-        You are entitled to normal increments, which are based on consistency of your performance review and reports along with this the front end will be appraised with an incentive as per targets achieved. @if($employee->role_id == config('variable.employee_role_id')) For satisfactory performance, the salary increment will be considered per year. @endif
+        You are entitled to normal increments, which are based on consistency of your performance review and reports along with this the front end will be appraised with an incentive as per targets achieved. @if(! $employee->isIntern()) For satisfactory performance, the salary increment will be considered per year. @endif
         <br />
         <br />
         <b>Termination</b>
         <br />
         <br />
-        The Company reserves the right to terminate the @if($employee->role_id == config('variable.employee_role_id'))employment of any employee @else internship of any intern @endif for just cause or any other reasons, at any time without notice and without payment in lieu of notice.
+        The Company reserves the right to terminate the @if(! $employee->isIntern())employment of any employee @else internship of any intern @endif for just cause or any other reasons, at any time without notice and without payment in lieu of notice.
         <br /><br />
         <b>Standard Agreements</b>
-        You will be required, as a condition of your @if($employee->role_id == config('variable.employee_role_id')) employment @else internship @endif with <b>Incretive Private Limited (The Company)</b>, to sign the following standard Agreements:
+        You will be required, as a condition of your @if(! $employee->isIntern()) employment @else internship @endif with <b>Incretive Private Limited (The Company)</b>, to sign the following standard Agreements:
         <ul>
             <li>Copyright Agreement</li>
             <li>Non-Disclosure Agreement</li>

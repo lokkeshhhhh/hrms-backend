@@ -2,6 +2,7 @@
 
 namespace App\Services\Employee;
 
+use App\Enums\Employee\EmploymentType;
 use App\Models\Employee;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,7 @@ final class EmployeeIdService
             return null;
         }
 
-        $contract = $employee->role_id !== null && $employee->role_id == config('variable.contract_employee_role_id');
+        $contract = $employee->employment_type === EmploymentType::CONTRACT_EMPLOYEE;
         $year = now()->format('y');
         $latest = $this->latest($departmentCode, $year, $contract);
         $number = $latest ? (ord($latest[0]) - ord('A')) * 99 + (int) substr($latest, 1) : 0;
@@ -32,14 +33,14 @@ final class EmployeeIdService
         DB::select("SELECT pg_advisory_xact_lock(hashtext('hrms.employee_id'))");
     }
 
-    public function assertNext(Employee $employee, string $id, int $roleId): void
+    public function assertNext(Employee $employee, string $id, EmploymentType $employmentType): void
     {
         $prefix = $employee->department?->code;
-        $contract = $roleId == config('variable.contract_employee_role_id');
+        $contract = $employmentType === EmploymentType::CONTRACT_EMPLOYEE;
         $suffix = $contract ? 'C' : '';
         $pattern = '/^'.preg_quote((string) $prefix, '/').'([A-Z](?:0[1-9]|[1-9][0-9]))([0-9]{2})'.$suffix.'$/D';
         if (! $prefix || ! preg_match($pattern, $id, $parts)) {
-            throw ValidationException::withMessages(['employee_code' => 'Use the employee ID format for the selected department and role.']);
+            throw ValidationException::withMessages(['employee_code' => 'Use the employee code format for the selected department and employment type.']);
         }
 
         $latest = $this->latest($prefix, $parts[2], $contract);

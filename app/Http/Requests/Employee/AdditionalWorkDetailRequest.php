@@ -23,7 +23,6 @@ class AdditionalWorkDetailRequest extends EmployeeDetailsRequest
     public function rules(): array
     {
         $rules = $this->employmentRules() + [
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->withoutTrashed()->where('guard_name', 'web')],
             'joining_date' => 'required|date',
             'is_probation' => $this->probationFlagRules(),
             'probation_period_days' => 'required|integer|between:0,32767',
@@ -62,8 +61,6 @@ class AdditionalWorkDetailRequest extends EmployeeDetailsRequest
             'probation_period_days.integer' => 'Invalid probation period',
             'probation_period_days.min' => 'Probation period cannot be less than 0',
             'probation_period_days.required' => 'Please enter probation period (in days)',
-            'role_id.exists' => 'Role does not exist',
-            'role_id.required' => 'Please select a role',
         ];
     }
 

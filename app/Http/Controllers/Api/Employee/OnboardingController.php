@@ -24,7 +24,7 @@ final class OnboardingController extends ApiController
 
     public function storeInitialData(InitialEmployeeCreationRequest $request)
     {
-        $employee = $this->service->storeInitialData($request->validated(), $request->user());
+        $employee = $this->service->storeInitialData($request->validated());
 
         return ApiPayload::send(['employee' => $employee], 'Employee added successfully.', 201);
     }

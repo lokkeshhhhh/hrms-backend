@@ -42,8 +42,9 @@ final class EmployeeAccountService
         return '';
     }
 
-    public function createAccount(User $actor, Role $role, string $name, string $email, string $password): User
+    public function createAccount(User $actor, string $name, string $email, string $password): User
     {
+        $role = Role::findByName('employee', 'web');
         RoleAssignment::assertAssignable($actor, $role);
         try {
             $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
@@ -65,13 +66,12 @@ final class EmployeeAccountService
                 return response()->json(['message' => 'A user record is already associated with this employee, please check.'], 400);
             }
             abort_if($employee->exit_type || in_array($employee->status, EmployeeStatus::archived(), true), 422, 'This employee is unavailable for account creation.');
-            if (! $employee->employee_code || ! $employee->work_email || ! $employee->personal_email || ! $employee->role_id) {
-                return response()->json(['message' => 'Complete the employee ID, role and email details before creating a user.'], 400);
+            if (! $employee->employee_code || ! $employee->work_email || ! $employee->personal_email) {
+                return response()->json(['message' => 'Complete the employee code and email details before creating a user.'], 400);
             }
 
-            $role = Role::where('guard_name', 'web')->findOrFail($employee->role_id);
             $password = generatePassword(16);
-            $user = $this->createAccount($actor, $role, $employee->fullName, $employee->work_email, $password);
+            $user = $this->createAccount($actor, $employee->fullName, $employee->work_email, $password);
             $employee->update([
                 'user_id' => $user->id,
                 'mailbox_pending' => true,
@@ -167,7 +167,7 @@ final class EmployeeAccountService
         try {
             if (! app()->environment('local', 'testing') && ! $this->mailboxes->create([
                 'email_address' => $employee->work_email,
-                'role_id' => $employee->role_id,
+                'employment_type' => $employee->employment_type,
                 'password' => $password,
             ])) {
                 return false;

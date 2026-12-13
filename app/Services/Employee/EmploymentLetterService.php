@@ -42,12 +42,12 @@ final class EmploymentLetterService
         $employee = Employee::where('id', $id)->first();
         if ($employee) {
             $employmentLabel = match (true) {
+                $employee->isIntern() => 'INTERN',
                 $employee->employment_type !== EmploymentType::FTE => $employee->employment_type->label(),
-                $employee->role_id == config('variable.intern_role_id') => 'FULL-TIME INTERN',
                 default => 'FULL-TIME EMPLOYEE',
             };
             $employee->agreement_date = now()->format('d F, Y');
-            if ($employee->role_id == config('variable.employee_role_id')) {
+            if (! $employee->isIntern()) {
                 $view = 'backend.onBoardingDoc.employeeAgreementV2';
                 $filename = 'Employee_Agreement-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
             } else {
@@ -252,7 +252,7 @@ final class EmploymentLetterService
     public function generateOfferLetter(int $id, string $offerDate, ?int $internshipDurationMonths = null)
     {
         /** @var ?Employee $employeeRecord */
-        $employeeRecord = Employee::where('id', $id)->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'reporting_manager_id', 'joining_date', 'basic_salary', 'ctc', 'designation_id', 'probation_period', 'role_id'])->with(['reportingManager:id,name', 'designation:id,name'])->first();
+        $employeeRecord = Employee::where('id', $id)->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'reporting_manager_id', 'joining_date', 'basic_salary', 'ctc', 'designation_id', 'probation_period', 'employment_type'])->with(['reportingManager:id,name', 'designation:id,name'])->first();
         if (is_null($employeeRecord)) {
             return ApiPayload::result('error', 'Employee record not found.');
         }
@@ -264,8 +264,8 @@ final class EmploymentLetterService
         $fixedSalary = $salaryBifurcation ? $salaryBifurcation->ctc : $employeeRecord->ctc ?? $employeeRecord->basic_salary * 12;
         $designation = $employeeRecord->designation_id ? $employeeRecord->designation->name : 'N/A';
         $probationPeriod = $employeeRecord->probation_period;
-        $employee = $employeeRecord->role_id == config('variable.employee_role_id');
-        $intern = $employeeRecord->role_id == config('variable.intern_role_id');
+        $employee = $employeeRecord->employment_type === EmploymentType::FTE;
+        $intern = $employeeRecord->isIntern();
         $duration = $internshipDurationMonths === null ? null : $internshipDurationMonths.' '.Str::plural('month', $internshipDurationMonths);
         EmployeeDocumentAccessed::dispatch($employeeRecord, 'Offer Letter document generated.');
 

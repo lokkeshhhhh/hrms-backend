@@ -41,7 +41,7 @@ class MissionService
             $todayDate = Carbon::now()->toDateString();
             $projects = Project::where('status', 1)->get();
             $missionTypes = Dropdown::where('key', 'mission_type')->get();
-            $managers = Employee::where('role_id', $role->id)->get();
+            $managers = Employee::withUserRole($role->id)->get();
             $employees = Employee::working()->get();
 
             return compact('projects', 'missionTypes', 'todayDate', 'managers', 'employees');
@@ -106,7 +106,7 @@ class MissionService
             $missionEmployees = MissionEmployee::where('mission_id', $id)->get();
             $projects = Project::where('status', 1)->get();
             $missionTypes = Dropdown::where('key', 'mission_type')->get();
-            $managers = Employee::where('role_id', $role->id)->get();
+            $managers = Employee::withUserRole($role->id)->get();
             $employees = Employee::working()->get();
             $projectEmployees = ProjectEmployee::where('project_id', $mission->project_id)->get();
 

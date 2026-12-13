@@ -4,7 +4,6 @@ namespace App\Http\Requests\Employee;
 
 use App\Support\EmployeeDetails;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Validation\Rule;
 
 class InitialEmployeeCreationRequest extends EmployeeDetailsRequest
 {
@@ -28,7 +27,6 @@ class InitialEmployeeCreationRequest extends EmployeeDetailsRequest
             'mname' => 'nullable|string|max:191',
             'lname' => 'required|string|max:191',
             'personal_email' => 'required|email|max:191',
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->withoutTrashed()->where('guard_name', 'web')],
             'joining_date' => 'required|date',
             'is_probation' => $this->probationFlagRules(),
             'probation_period_days' => 'required|integer|between:0,32767',
@@ -60,8 +58,6 @@ class InitialEmployeeCreationRequest extends EmployeeDetailsRequest
             'designation_id.exists' => 'Invalid designation field value',
             'joining_date.required' => 'Joining date field is required',
             'joining_date.date' => 'Field must be a valid date',
-            'role_id.required' => 'Role is required',
-            'role_id.exists' => 'Invalid role',
             'probation_period_days.required' => 'Probation period is required',
             'probation_period_days.integer' => 'Invalid probation period',
             'probation_period_days.min' => 'Probation period cannot be less than 0',

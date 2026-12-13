@@ -9,9 +9,7 @@ use App\Mail\ExpiredLinkRequested;
 use App\Mail\RejectedDocumentsReupload;
 use App\Models\Employee;
 use App\Models\EmployeeDocumentRequest;
-use App\Models\Role;
 use App\Models\User;
-use App\Support\RoleAssignment;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -35,8 +33,7 @@ final class OnboardingService
             $employee = DB::transaction(function () use ($data, $actor, &$image) {
                 $this->ids->lock();
                 abort_if(Employee::withTrashed()->where('employee_code', $data['employee_code'])->exists(), 422, 'Employee ID is already in use.');
-                $role = Role::where('guard_name', 'web')->findOrFail($data['role_id']);
-                $user = $this->accounts->createAccount($actor, $role, $data['fname'].' '.$data['lname'], $data['work_email'], $data['password']);
+                $user = $this->accounts->createAccount($actor, $data['fname'].' '.$data['lname'], $data['work_email'], $data['password']);
 
                 if ($data['profile_image'] ?? null) {
                     $image = $this->photos->storeMedia($data['profile_image']);
@@ -77,11 +74,8 @@ final class OnboardingService
         return $employee;
     }
 
-    public function storeInitialData(array $data, User $actor): Employee
+    public function storeInitialData(array $data): Employee
     {
-        $role = Role::where('guard_name', 'web')->findOrFail($data['role_id']);
-        RoleAssignment::assertAssignable($actor, $role);
-
         $appointment = $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period_days']);
 
         return Employee::create(Arr::except($data, 'appointment_date') + [

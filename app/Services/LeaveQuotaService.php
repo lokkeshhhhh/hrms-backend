@@ -13,6 +13,7 @@
 namespace App\Services;
 
 use App\Actions\CreateLeaveLog;
+use App\Enums\Employee\EmploymentType;
 use App\Models\Employee;
 use App\Models\LeaveQuota;
 use App\Models\LeaveType;
@@ -128,7 +129,7 @@ class LeaveQuotaService
         } else {
             foreach (self::$activeLeaveTypes as $key => $leaveType) {
 
-                $leaveCount = $this->getLeaveQuotaForEmployee($employee->role_id, $leaveType);
+                $leaveCount = $this->getLeaveQuotaForEmployee($employee->employment_type, $leaveType);
                 if (! $leaveCount) {
                     continue;
                 }
@@ -174,23 +175,15 @@ class LeaveQuotaService
     }
 
     /**
-     * Return leave_type quota based on employee's role (current table structure allows for employee & intern roles).
+     * Return the monthly quota for full-time employees or interns.
      */
-    private function getLeaveQuotaForEmployee(?int $employeeRoleId, LeaveType $leaveType): int|float|null
+    private function getLeaveQuotaForEmployee(EmploymentType $employmentType, LeaveType $leaveType): int|float|null
     {
-        /* TODO: Handle cases where a role_id might not be assigned to the employee or is not among the config
-        files. Probably check for employee->user->role. In that case, take confirmation for cases where an employee
-        have multiple roles (which role should take priority).
-        */
-        $leavesToBeCredited = null;
-
-        if ($employeeRoleId == config('variable.employee_role_id')) {
-            $leavesToBeCredited = $leaveType->employee_monthly_quota;
-        } elseif ($employeeRoleId == config('variable.intern_role_id')) {
-            $leavesToBeCredited = $leaveType->intern_monthly_quota;
-        }
-
-        return $leavesToBeCredited;
+        return match ($employmentType) {
+            EmploymentType::FTE => $leaveType->employee_monthly_quota,
+            EmploymentType::STIPEND => $leaveType->intern_monthly_quota,
+            default => null,
+        };
     }
 
     /**

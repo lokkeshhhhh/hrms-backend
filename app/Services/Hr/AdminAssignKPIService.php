@@ -205,8 +205,9 @@ class AdminAssignKPIService
     public function fetchKpis(Request $request)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_create')) {
-            $employee = Employee::where('user_id', $request->id)->visible()->first();
-            $kpis = KPI::where('department_id', $employee->department_id)->where('role_id', $employee->role_id)->get();
+            $employee = Employee::where('user_id', $request->id)->visible()->with('user.roles')->firstOrFail();
+            $kpis = KPI::where('department_id', $employee->department_id)
+                ->whereIn('role_id', $employee->user?->roles->modelKeys() ?? [])->get();
 
             return response()->json(['data' => $kpis], 200);
         } else {
@@ -238,11 +239,11 @@ class AdminAssignKPIService
             $departments = Department::where('status', 1)->get();
             $roles = Role::whereNotIn('name', ['admin'])->get();
             if ($departmentId != null && $roleId != null) {
-                $employees = Employee::where('department_id', $departmentId)->where('role_id', $roleId)->working()->orderBy('fname', 'asc')->get();
+                $employees = Employee::where('department_id', $departmentId)->withUserRole($roleId)->working()->orderBy('fname', 'asc')->get();
             } elseif ($departmentId != null) {
                 $employees = Employee::where('department_id', $departmentId)->working()->orderBy('fname', 'asc')->get();
             } elseif ($roleId != null) {
-                $employees = Employee::where('role_id', $roleId)->working()->orderBy('fname', 'asc')->get();
+                $employees = Employee::withUserRole($roleId)->working()->orderBy('fname', 'asc')->get();
             } else {
                 $employees = Employee::working()->orderBy('fname', 'asc')->get();
             }

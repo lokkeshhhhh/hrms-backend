@@ -163,17 +163,17 @@ Soft-deletes the employee by writing `deleted_at`. The employee row and its issu
 
 **Route name** `adminemployee.store` · **Access** `employee.onboarding.create` and `employee.create`
 
-Creates a candidate in status `2` after checking role assignment and verifying that the selected active sub-department and designation belong to the department. The request requires an appointment date, and the saved appointment date is calculated from the joining date and probation. Weekends and applicable holidays are skipped when probation applies. Returns 201 with the employee record. Account creation is a later action.
+Creates a candidate in status `2` after verifying that the selected active sub-department and designation belong to the department. The request requires an appointment date, and the saved appointment date is calculated from the joining date and probation. Weekends and applicable holidays are skipped when probation applies. Returns 201 with the employee record. The default Employee role is assigned to the linked user when the HRMS account is created.
 
-- **Reads** [countries](../app/Models/Country.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [holidays](../app/Models/Holiday.php).
+- **Reads** [countries](../app/Models/Country.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [holidays](../app/Models/Holiday.php).
 - **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L39) · [OnboardingController::storeInitialData](../app/Http/Controllers/Api/Employee/OnboardingController.php#L30) · [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [InitialEmployeeCreationRequest](../app/Http/Requests/Employee/InitialEmployeeCreationRequest.php#L24) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
+- **Code** [Route declaration](../routes/api/employee.php#L39) · [OnboardingController::storeInitialData](../app/Http/Controllers/Api/Employee/OnboardingController.php#L30) · [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [InitialEmployeeCreationRequest](../app/Http/Requests/Employee/InitialEmployeeCreationRequest.php#L24) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
 
 ### `POST /api/v1/employees/onboarding/direct`
 
 **Route name** `employee.store` · **Access** `employee.onboarding.create_with_account` and `employee.create`
 
-Creates the HRMS user and employee in one transaction after checking the supplied employee code, work email, and role. An optional photo is stored, the appointment date is calculated, and leave quotas and configured default projects are initialized. The employee is marked as awaiting mailbox provisioning. A second transaction attempts provisioning after the records commit and clears the flag on success. The account starts suspended unless a hidden or inactive status applies. Restoring access starts probation if the employee is still within their probation period.
+Creates the HRMS user and employee in one transaction after checking the supplied employee code and work email. Assigns the default Employee role to the new user. An optional photo is stored, the appointment date is calculated, and leave quotas and configured default projects are initialized. The employee is marked as awaiting mailbox provisioning. A second transaction attempts provisioning after the records commit and clears the flag on success. The account starts suspended unless a hidden or inactive status applies. Restoring access starts probation if the employee is still within their probation period.
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [sub_departments](../app/Models/SubDepartment.php), [holidays](../app/Models/Holiday.php), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
 - **Writes** [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php).
@@ -443,11 +443,11 @@ Updates organization and reporting-line details. Validates that the designation 
 
 **Route name** `employee.additionalWorkDetails` · **Access** `employee.work_settings.update`
 
-Validates role assignment and HQ capacity for a move to on-site work. Recalculates probation and appointment dates. For an Onboarding employee with neither an ID nor work email, it validates and saves both, including the department sequence and email uniqueness. If the role changes for a linked user, it removes the previous role and assigns the new one.
+Checks HQ capacity for a move to on-site work and recalculates probation and appointment dates. For an onboarding employee without an issued code or work email, it checks the department and employment-type sequence, validates email uniqueness, and saves both.
 
-- **Reads** [employees](../app/Models/Employee.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [headquarters](../app/Models/Headquarter.php), [users](../app/Models/User.php), [departments](../app/Models/Department.php), [holidays](../app/Models/Holiday.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
-- **Writes** [employees](../app/Models/Employee.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
-- **Code** [Route declaration](../routes/api/employee.php#L90) · [EmployeeDetailsController::additionalWorkDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L50) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46) · [AdditionalWorkDetailRequest](../app/Http/Requests/Employee/AdditionalWorkDetailRequest.php#L23) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [Employee configuration](../config/variable.php)
+- **Reads** [employees](../app/Models/Employee.php), [headquarters](../app/Models/Headquarter.php), [users](../app/Models/User.php), [departments](../app/Models/Department.php), [holidays](../app/Models/Holiday.php).
+- **Writes** [employees](../app/Models/Employee.php).
+- **Code** [Route declaration](../routes/api/employee.php#L90) · [EmployeeDetailsController::additionalWorkDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L50) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46) · [AdditionalWorkDetailRequest](../app/Http/Requests/Employee/AdditionalWorkDetailRequest.php#L23) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [Employee configuration](../config/variable.php)
 
 ### `POST /api/v1/employees/{employee}/banking-details`
 
@@ -535,7 +535,7 @@ Accepts first name, last name, and date of birth. Builds a lowercase work-email 
 
 **Route name** `employee.createNewUser` · **Access** `employee.account.create` and `employee.create`
 
-Requires an issued employee ID, role, work email, personal email, and no existing linked user. Creates the user with a generated password, assigns the role, links and unsuspends the employee, initializes leave and configured projects, then queues credentials to the personal email after commit. Sets the employee’s `mailbox_pending` flag. Document and reference approvals are not checked by this action.
+Requires an issued employee code, work email, personal email, and no existing linked user. Creates the user with a generated password, assigns the default Employee role, links and unsuspends the employee, initializes leave and configured projects, then queues credentials to the personal email after commit. Sets the employee’s `mailbox_pending` flag. Document and reference approvals are not checked by this action.
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
 - **Writes** [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
@@ -687,11 +687,11 @@ Only the latest career change can be revoked. Restores the employee's previous o
 
 **Route name** `employee.convertToEmployee` · **Access** `employee.employment.convert` and `employee.update`
 
-Accepts the employee UUID as `id`, checks assignment of the configured employee role, and sets it on the employee. Adds that role to a linked user when present. This handler does not remove any existing user roles.
+Accepts the employee UUID as `id` and sets the employment type to full-time. User roles are managed through the user role endpoints.
 
-- **Reads** [employees](../app/Models/Employee.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
-- **Writes** [employees](../app/Models/Employee.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
-- **Code** [Route declaration](../routes/api/employee.php#L140) · [EmployeeDetailsController::convertToEmployee](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L71) · [EmployeeDetailsService::convertToEmployee](../app/Services/Employee/EmployeeDetailsService.php#L113) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [RoleAssignment](../app/Support/RoleAssignment.php) · [Employee configuration](../config/variable.php)
+- **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
+- **Writes** [employees](../app/Models/Employee.php).
+- **Code** [Route declaration](../routes/api/employee.php#L140) · [EmployeeDetailsController::convertToEmployee](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L71) · [EmployeeDetailsService::convertToEmployee](../app/Services/Employee/EmployeeDetailsService.php#L113) · [EmployeeRecordRequest](../app/Http/Requests/Employee/EmployeeRecordRequest.php#L9) · [Employee configuration](../config/variable.php)
 
 ## Offboarding and settlement
 

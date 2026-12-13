@@ -2,6 +2,7 @@
 
 namespace App\Services\Employee;
 
+use App\Enums\Employee\EmploymentType;
 use Illuminate\Support\Facades\Http;
 
 class EmployeeEmailService
@@ -27,10 +28,7 @@ class EmployeeEmailService
         $password = $request['password'];
         $email = explode('@', $request['email_address']);
 
-        $quota = '100';
-        if ($request['role_id'] == config('variable.employee_role_id')) {
-            $quota = '500';
-        }
+        $quota = $request['employment_type'] === EmploymentType::FTE ? '500' : '100';
 
         $emailCreationUrl = $this->url.'add_pop?email='.urlencode($email[0]).'&password='.urlencode($password).'&quota='.$quota.'&domain='.$this->domain;
 

@@ -34,7 +34,6 @@ return new class extends Migration
             $table->string('work_email', 191)->nullable();
             $table->boolean('mailbox_pending')->default(false)->comment('Work mailbox provisioning is pending');
 
-            $table->bigInteger('role_id')->nullable();
             $table->enum('status', array_map(strval(...), range(0, 13)))->default('1')->comment('EmployeeStatus covers entry, access, probation and separation stages');
             $table->foreignId('department_id')->index()->constrained('departments')->restrictOnDelete();
             $table->foreignId('sub_department_id')->index()->constrained('sub_departments')->restrictOnDelete();
@@ -76,7 +75,6 @@ return new class extends Migration
 
             // Shared modules will add foreign keys for the remaining relationship IDs.
             $table->unique('user_id', 'employees_user_id_unique');
-            $table->index('role_id');
         });
 
         self::createDetailValidators();

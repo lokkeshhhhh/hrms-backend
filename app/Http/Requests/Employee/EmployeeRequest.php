@@ -19,7 +19,6 @@ final class EmployeeRequest extends EmployeeDetailsRequest
                 'fname' => 'required|string|max:191',
                 'mname' => 'nullable|string|max:191',
                 'lname' => 'required|string|max:191',
-                'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->withoutTrashed()->where('guard_name', 'web')],
                 'joining_date' => 'required|date',
                 'is_probation' => 'sometimes|boolean',
                 'probation_period_days' => 'required_if:is_probation,1|nullable|integer|between:0,32767',

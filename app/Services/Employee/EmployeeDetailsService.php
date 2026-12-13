@@ -6,9 +6,7 @@ use App\Enums\Employee\EmployeeStatus;
 use App\Enums\Employee\EmploymentType;
 use App\Models\Employee;
 use App\Models\Headquarter;
-use App\Models\Role;
 use App\Models\User;
-use App\Support\RoleAssignment;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -46,15 +44,13 @@ final class EmployeeDetailsService
         DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data + ['sub_manager_id' => null, 'people_manager' => null]));
     }
 
-    public function updateAdditionalWorkDetails(Employee $employee, array $data, User $actor): void
+    public function updateAdditionalWorkDetails(Employee $employee, array $data): void
     {
-        DB::transaction(function () use ($employee, $data, $actor) {
+        DB::transaction(function () use ($employee, $data) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             if ($employee->last_working_date && $employee->last_working_date < Carbon::parse($data['joining_date'])->toDateString()) {
                 throw ValidationException::withMessages(['joining_date' => 'The joining date cannot be after the last working date.']);
             }
-            $role = Role::where('guard_name', 'web')->findOrFail($data['role_id']);
-            RoleAssignment::assertAssignable($actor, $role);
             $primary = Headquarter::query()->lockForUpdate()->findOrFail($data['primary_hq_id']);
             $remote = (bool) ($data['is_wfh'] ?? false);
             if ($primary->capacity !== null && ! $remote && ($employee->is_wfh || $primary->id !== $employee->primary_hq_id)) {
@@ -67,7 +63,9 @@ final class EmployeeDetailsService
             $identity = [];
             if ($employee->status === EmployeeStatus::Onboarding && ! $employee->work_email && ! $employee->employee_code) {
                 $this->ids->lock();
-                $this->ids->assertNext($employee, $data['employee_code'], $role->id);
+                $employmentType = isset($data['employment_type'])
+                    ? EmploymentType::from($data['employment_type']) : $employee->employment_type;
+                $this->ids->assertNext($employee, $data['employee_code'], $employmentType);
                 if (User::withTrashed()->where('email', $data['work_email'])->exists()
                     || Employee::where('work_email', $data['work_email'])->whereKeyNot($employee->id)->exists()) {
                     throw ValidationException::withMessages(['work_email' => 'The email address is already in use.']);
@@ -75,7 +73,6 @@ final class EmployeeDetailsService
                 $identity = Arr::only($data, ['employee_code', 'work_email']);
             }
 
-            $previousRoleId = $employee->role_id;
             $status = $employee->status;
             $appointment = $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period_days']);
             $probationEnd = array_key_exists('probation_end_date', $data)
@@ -91,7 +88,7 @@ final class EmployeeDetailsService
                         : ($inProbation ? EmployeeStatus::Probation : EmployeeStatus::Active);
                 }
             }
-            $employee->update(Arr::only($data, ['joining_date', 'probation_period_days', 'role_id', 'employment_type', 'confirmation_date']) + $identity + [
+            $employee->update(Arr::only($data, ['joining_date', 'probation_period_days', 'employment_type', 'confirmation_date']) + $identity + [
                 'is_probation' => $data['probation_period_days'] > 0,
                 'appointment_date' => $appointment,
                 'probation_end_date' => $probationEnd,
@@ -101,13 +98,6 @@ final class EmployeeDetailsService
                 'secondary_hq_id' => $data['secondary_hq_id'] ?? null,
             ]);
 
-            if ($previousRoleId !== $role->id && $employee->user) {
-                $previousRole = $previousRoleId ? Role::withTrashed()->find($previousRoleId) : null;
-                if ($previousRole) {
-                    $employee->user->removeRole($previousRole);
-                }
-                $employee->user->assignRole($role);
-            }
         });
     }
 
@@ -122,14 +112,9 @@ final class EmployeeDetailsService
             ->update(['ctc' => $data['ctc'] ?? null]));
     }
 
-    public function convertToEmployee(int $id, User $actor): void
+    public function convertToEmployee(int $id): void
     {
-        DB::transaction(function () use ($id, $actor) {
-            $employee = Employee::query()->lockForUpdate()->findOrFail($id);
-            $role = Role::where('guard_name', 'web')->findOrFail(config('variable.employee_role_id'));
-            RoleAssignment::assertAssignable($actor, $role);
-            $employee->update(['role_id' => $role->id, 'employment_type' => EmploymentType::FTE]);
-            $employee->user?->assignRole($role);
-        });
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($id)
+            ->update(['employment_type' => EmploymentType::FTE]));
     }
 }

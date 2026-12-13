@@ -65,7 +65,6 @@ class Employee extends Model
         'uan_number',
         'esic_number',
         'status',
-        'role_id',
         'blood_group',
         'emergency_contact_name',
         'emergency_contact_number',
@@ -316,6 +315,11 @@ class Employee extends Model
             ? EmployeeStatus::Probation : EmployeeStatus::Active;
     }
 
+    public function isIntern(): bool
+    {
+        return $this->employment_type === EmploymentType::STIPEND;
+    }
+
     public function activationDetails(): array
     {
         $status = $this->activeStatus();
@@ -331,6 +335,11 @@ class Employee extends Model
     public function scopeWorking(Builder $query): void
     {
         $query->whereIn($this->qualifyColumn('status'), EmployeeStatus::working());
+    }
+
+    public function scopeWithUserRole(Builder $query, int|string|array $roleIds): void
+    {
+        $query->whereHas('user.roles', fn (Builder $roles) => $roles->whereKey($roleIds));
     }
 
     public function scopeVisible(Builder $query): void
@@ -366,11 +375,6 @@ class Employee extends Model
     public function subDepartment()
     {
         return $this->belongsTo(SubDepartment::class, 'sub_department_id', 'id');
-    }
-
-    public function role()
-    {
-        return $this->belongsTo(Role::class);
     }
 
     public function reportingManager()
