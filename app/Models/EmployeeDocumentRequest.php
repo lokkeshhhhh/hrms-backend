@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Employee\DocumentRequestStatus;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EmployeeDocumentRequest extends Model
 {
-    use SoftDeletes;
+    use HasPublicUuid, SoftDeletes;
 
     protected $fillable = [
         'employee_document_type_id', 'requested_by', 'document_field',

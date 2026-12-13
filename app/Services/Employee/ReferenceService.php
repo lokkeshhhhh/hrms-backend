@@ -8,13 +8,10 @@ use App\Support\ApiPagination;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class ReferenceService
 {
-    private const REFERENCE_IDS_PER_EMPLOYEE = 1_000_000;
-
-    private const MAX_JSON_INTEGER = 9_007_199_254_740_991;
-
     public function list(Employee $employee, ApiPagination $page): LengthAwarePaginator
     {
         $identity = $employee->only(['id', 'fname', 'mname', 'lname']);
@@ -43,22 +40,12 @@ final class ReferenceService
     public function append(Employee $employee, array $references): void
     {
         $existing = $employee->references;
-        $lastOrdinal = count($existing) + count($references);
-
-        // Reserve a block of numeric IDs for each employee so verification can find the owning row.
-        abort_if($lastOrdinal >= self::REFERENCE_IDS_PER_EMPLOYEE
-            || $employee->id > intdiv(self::MAX_JSON_INTEGER - $lastOrdinal, self::REFERENCE_IDS_PER_EMPLOYEE),
-            422,
-            'The employee reference ID range is exhausted.',
-        );
-        $nextId = $employee->id * self::REFERENCE_IDS_PER_EMPLOYEE + count($existing) + 1;
-
         foreach ($references as $reference) {
             $country = $reference['country_code'] ?? null;
             $phone = $reference['phone'] ?? null;
             $timestamp = now()->toDateTimeString();
             $existing[] = [
-                'id' => $nextId++,
+                'id' => (string) Str::uuid(),
                 'name' => $reference['name'],
                 'phone' => $phone && $country ? $country.'-'.$phone : $phone,
                 'email' => $reference['email'],
@@ -73,13 +60,13 @@ final class ReferenceService
         $employee->save();
     }
 
-    public function verify(int $id, ReferenceStatus $status): void
+    public function verify(string $id, ReferenceStatus $status): void
     {
         DB::transaction(function () use ($id, $status) {
-            $employee = Employee::query()->lockForUpdate()->findOrFail(intdiv($id, self::REFERENCE_IDS_PER_EMPLOYEE));
+            $employee = Employee::whereJsonContains('references', [['id' => strtolower($id)]])->lockForUpdate()->firstOrFail();
             $references = $employee->references;
             foreach ($references as $index => $reference) {
-                if ($reference['id'] !== $id || $reference['is_verified'] !== null) {
+                if ($reference['id'] !== strtolower($id) || $reference['is_verified'] !== null) {
                     continue;
                 }
                 $reference['is_verified'] = $status->value;

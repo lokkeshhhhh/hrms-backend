@@ -11,7 +11,7 @@ final class VerifyReferenceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id' => 'required|integer|min:1',
+            'id' => 'required|uuid',
             'status' => ['required', Rule::enum(ReferenceStatus::class)],
         ];
     }

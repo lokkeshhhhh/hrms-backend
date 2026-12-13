@@ -82,7 +82,9 @@ final class DocumentService
     public function employeeForToken(string $token, bool $lock = false): Employee
     {
         $id = $this->decrypt($token);
-        $employee = $id ? Employee::query()->when($lock, fn ($query) => $query->lockForUpdate())->find($id) : null;
+        $employee = $id === null ? null : Employee::query()
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->where(is_int($id) ? 'id' : 'uuid', $id)->first();
         abort_unless($employee, 400, 'Invalid onboarding link.');
 
         return $employee;
@@ -112,7 +114,7 @@ final class DocumentService
                 'document_status' => $request->status->legacyStatus(),
                 'document_url' => null,
                 'document_type' => $request->documentType,
-                'upload_key' => 'documents['.$request->id.']',
+                'upload_key' => 'documents['.$request->uuid.']',
             ])->all()
             : [];
         $countryPhoneCodes = Country::whereNotNull('phonecode')->pluck('phonecode');
@@ -130,11 +132,6 @@ final class DocumentService
     {
         // PHP normalizes spaces and periods in legacy multipart field names.
         return str_replace([' ', '.'], '_', $request->document_field ?? $request->documentType->name);
-    }
-
-    public function legacyCandidateField(EmployeeDocumentRequest $request): string
-    {
-        return $this->uploadField($request).'_'.$request->employee_document_type_id;
     }
 
     public function requestedUploads(Employee $employee, bool $lock = false): Collection
@@ -157,29 +154,20 @@ final class DocumentService
                     ->orderBy('id')->sharedLock()->get(['id']);
                 $requests = $this->requestedUploads($employee, lock: true);
                 $files = $data['documents'] ?? [];
-                if (array_diff_key($files, $requests->keyBy('id')->all()) !== []) {
+                if (array_diff_key($files, $requests->keyBy('uuid')->all()) !== []) {
                     throw ValidationException::withMessages(['documents' => 'Requested documents changed. Reload the upload form.']);
                 }
 
-                foreach ($requests->groupBy($this->legacyCandidateField(...)) as $key => $matchingRequests) {
-                    $legacyFile = $data[$key] ?? null;
-                    if ($legacyFile && $matchingRequests->count() !== 1) {
-                        throw ValidationException::withMessages(['documents' => 'Use the request ID upload fields for documents that share a name.']);
-                    }
-                    foreach ($matchingRequests as $request) {
-                        $file = $files[$request->id] ?? $legacyFile;
-                        if ($legacyFile && isset($files[$request->id])) {
-                            throw ValidationException::withMessages(['documents' => 'Submit one file per document request.']);
+                foreach ($requests as $request) {
+                    $file = $files[$request->uuid] ?? null;
+                    if (! $file instanceof UploadedFile) {
+                        if ($request->documentType->is_mandatory || isset($data['document_metadata'][$request->uuid])) {
+                            throw ValidationException::withMessages(['documents' => 'A requested file is missing. Reload the upload form.']);
                         }
-                        if (! $file instanceof UploadedFile) {
-                            if ($request->documentType->is_mandatory || isset($data['document_metadata'][$request->id])) {
-                                throw ValidationException::withMessages(['documents' => 'A requested file is missing. Reload the upload form.']);
-                            }
 
-                            continue;
-                        }
-                        $this->saveUpload($request, $file, $newPaths, metadata: $data['document_metadata'][$request->id] ?? []);
+                        continue;
                     }
+                    $this->saveUpload($request, $file, $newPaths, metadata: $data['document_metadata'][$request->uuid] ?? []);
                 }
                 if ($employee->references === [] && ! empty($data['references'])) {
                     $this->references->append($employee, $data['references']);
@@ -260,14 +248,14 @@ final class DocumentService
     {
         $request = $this->findRequest($id);
         $entries = $this->remarkEntries($request, $request->id);
-        foreach ($request->submissions()->select(['id', 'remarks'])->lazyById() as $submission) {
+        foreach ($request->submissions()->select(['id', 'uuid', 'remarks'])->lazyById() as $submission) {
             $entries = array_merge($entries, $this->remarkEntries($submission, $request->id));
         }
         $remarks = $page->slice(collect($entries)->sortByDesc('created_at')->values()->all());
         $actors = User::whereKey(array_values(array_filter(array_column($remarks->items(), 'action_by'))))->get(['id', 'name'])->keyBy('id');
 
         return $remarks->through(fn ($entry) => $entry + [
-            'employee_document_id' => $request->id,
+            'employee_document_id' => $request->uuid,
             'action_by_user' => $actors->get($entry['action_by'] ?? null),
         ]);
     }
@@ -278,7 +266,7 @@ final class DocumentService
         $source = $record instanceof EmployeeDocument ? 'submission' : 'request';
         foreach ($record->remarks ?? [] as $index => $entry) {
             $entries[] = $entry + [
-                'id' => "$source-{$record->id}-$index",
+                'id' => "$source-{$record->uuid}-$index",
                 'employee_document_request_id' => $requestId,
                 'submission_id' => $record instanceof EmployeeDocument ? $record->id : null,
             ];

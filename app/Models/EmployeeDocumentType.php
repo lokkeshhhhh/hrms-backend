@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Employee\EmployeeDocumentCategory;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EmployeeDocumentType extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasPublicUuid, SoftDeletes;
 
     protected $fillable = [
         'name', 'description', 'status', 'is_physically_receivable', 'code', 'category', 'instructions',

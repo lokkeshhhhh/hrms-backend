@@ -26,6 +26,12 @@ This reference covers employee lifecycle and organization catalog routes. [Emplo
 
 The invitation, expired-link, rejected-document, HRMS credentials, and webmail credential mailables each reference a view that is missing from this checkout. The routes show where the messages are queued. Delivering those messages requires the corresponding templates. [EmployeeJoiningConfirmed](../app/Mail/EmployeeJoiningConfirmed.php) · [ExpiredLinkRequested](../app/Mail/ExpiredLinkRequested.php) · [RejectedDocumentsReupload](../app/Mail/RejectedDocumentsReupload.php) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php) · [WebmailAccountCreated](../app/Mail/WebmailAccountCreated.php)
 
+## Public identifiers
+
+Employee, organization, document, account, role, and permission records use UUIDs in API paths, request bodies, filters, and response fields such as `id`, `employee_id`, and `department_id`. Use the `id` returned by the API as the record UUID. The employee’s staff identifier remains `employee_code`. Role names and permission slugs remain strings where a route accepts them.
+
+The onboarding link uses an encrypted token. Upload files with the document request UUID returned by the upload form, and use the returned submission UUID for downloads and verification. The sign-in token is opaque and should be sent unchanged.
+
 ## Response and pagination
 
 JSON responses contain `code`, `data`, and `message`. The `code` matches the HTTP status, and `message` may be null. Validation failures also include field errors in `errors`. PDF and file streams use their native content type, and HTTP 204 verification responses have an empty body. [ApiPayload](../app/Support/ApiPayload.php) · [FormatApiResponse](../app/Http/Middleware/FormatApiResponse.php)
@@ -99,7 +105,7 @@ Use `GET /api/v1/employees?group=archived` for the archive and `GET /api/v1/empl
 
 ## Public candidate uploads
 
-The upload form receives one `upload_key` per request, in the form `documents[<requestId>]`. Each request exposes its current policy under `document_type`. Send one file for each mandatory type and include optional files as needed. When the type requires details, send `document_metadata[<requestId>][document_number]`, `issue_date`, `expiry_date`, and `issuing_authority` using the same nested format. Dates use `YYYY-MM-DD` and the expiry date must be on or after the issue date if both are supplied. Legacy named upload fields still work when a name identifies one request. A past due date remains visible and the token expiry governs upload access.
+The upload form receives one `upload_key` per request, in the form `documents[<requestUuid>]`. Each request exposes its current policy under `document_type`. Send one file for each mandatory type and include optional files as needed. When the type requires details, send `document_metadata[<requestUuid>][document_number]`, `issue_date`, `expiry_date`, and `issuing_authority` using the same nested format. Dates use `YYYY-MM-DD` and the expiry date must be on or after the issue date if both are supplied. A past due date remains visible and the token expiry governs upload access.
 
 ### `GET /api/v1/employee-onboarding/{hashedID}`
 
@@ -137,7 +143,7 @@ Returns one page of employee records. Use `group=active|onboarding|exiting|archi
 
 **Route name** `employee.view` · **Access** `employee.profile.view` and `employee.directory.access`
 
-Finds one employee by numeric row ID and serializes it through EmployeeResource. The caller's permissions determine which personal, emergency, banking, and salary fields are exposed and whether the document upload URL is included. Callers with `employee.profile.edit.view` and `employee.update` also receive `generatedEmployeeId` for unnumbered employees.
+Finds one employee by its public UUID and serializes it through EmployeeResource. The caller's permissions determine which personal, emergency, banking, and salary fields are exposed and whether the document upload URL is included. Callers with `employee.profile.edit.view` and `employee.update` also receive `generatedEmployeeId` for unnumbered employees.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
@@ -265,7 +271,7 @@ Sets the explicit active flag. Active types can be selected for new requests. Ex
 
 **Route name** `employee.documentsIndex` · **Access** `employee.documents.view`
 
-Lists document requests with employee identity, current status, the latest submission, and the number of submissions. An optional numeric `employee_id` filters the results. Use the submissions endpoint for history and the document-types endpoint for available types. Download URLs and sensitive document numbers and issuing authorities require download permission.
+Lists document requests with employee identity, current status, the latest submission, and the number of submissions. An optional UUID-valued `employee_id` filters the results. Use the submissions endpoint for history and the document-types endpoint for available types. Download URLs and sensitive document numbers and issuing authorities require download permission.
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** None.
@@ -365,7 +371,7 @@ Finds rejected requests for the employee, reopens the candidate link for 30 days
 
 **Route name** `employee.referencesIndex` · **Access** `employee.references.view`
 
-Reads the employee's JSONB reference array using the numeric `employee_id`. Returns each reference with employee identity and formatted timestamps.
+Reads the employee's JSONB reference array using the employee UUID in `employee_id`. Returns each reference with employee identity and formatted timestamps.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
@@ -375,7 +381,7 @@ Reads the employee's JSONB reference array using the numeric `employee_id`. Retu
 
 **Route name** `employee.hrReferenceAdd` · **Access** `employee.references.create`
 
-Validates name, email, designation, and organization with optional phone and country code. Locks the employee row and appends a reference with a stable numeric ID and a null verification result.
+Validates name, email, designation, and organization with optional phone and country code. Locks the employee row and appends a reference with a UUID and a null verification result.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
@@ -497,7 +503,7 @@ Returns one page of salary bifurcation versions for the employee, ordered by `va
 
 **Route name** `employee.salaries` · **Access** `employee.salaries.view`
 
-Returns paginated salary records for the numeric `employee_id`, with salary month and date, total salary, payment status, and paid date.
+Returns paginated salary records for the employee UUID in `employee_id`, with salary month and date, total salary, payment status, and paid date.
 
 - **Reads** [salaries](../app/Models/Salary.php).
 - **Writes** None.
@@ -681,7 +687,7 @@ Only the latest career change can be revoked. Restores the employee's previous o
 
 **Route name** `employee.convertToEmployee` · **Access** `employee.employment.convert` and `employee.update`
 
-Accepts numeric employee row `id`, checks assignment of the configured employee role, and sets it on the employee. Adds that role to a linked user when present. This handler does not remove any existing user roles.
+Accepts the employee UUID as `id`, checks assignment of the configured employee role, and sets it on the employee. Adds that role to a linked user when present. This handler does not remove any existing user roles.
 
 - **Reads** [employees](../app/Models/Employee.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).
 - **Writes** [employees](../app/Models/Employee.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966).

@@ -53,21 +53,16 @@ final class OnboardingSubmissionRequest extends FormRequest
         $employee = $documents->employeeForToken($token);
         $documents->assertUploadOpen($employee);
         $requests = $documents->requestedUploads($employee);
-        $keys = $requests->modelKeys();
+        $keys = $requests->pluck('uuid')->all();
         $allowedRequests = $keys === [] ? 'prohibited' : 'sometimes|array:'.implode(',', $keys);
         $rules['documents'] = $allowedRequests;
         $rules['document_metadata'] = $allowedRequests;
         foreach ($requests as $request) {
-            $legacyKey = $documents->legacyCandidateField($request);
-            $canonicalKey = 'documents.'.$request->id;
-            $metadata = 'document_metadata.'.$request->id;
-            $key = $this->has($legacyKey) && ! $this->has($canonicalKey) ? $legacyKey : $canonicalKey;
-            if ($this->has($legacyKey) && $this->has($canonicalKey)) {
-                $rules[$legacyKey] = 'prohibited';
-            }
+            $canonicalKey = 'documents.'.$request->uuid;
+            $metadata = 'document_metadata.'.$request->uuid;
             $rules += DocumentUploadPolicy::rules(
                 $request->documentType,
-                $key,
+                $canonicalKey,
                 $metadata,
                 $request->documentType->is_mandatory,
                 $this->filled($metadata.'.issue_date'),

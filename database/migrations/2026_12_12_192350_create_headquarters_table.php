@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,6 +12,7 @@ return new class extends Migration
     {
         Schema::create('headquarters', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique()->default(new Expression('gen_random_uuid()'));
             $table->string('name', 191);
             $table->string('code', 50)->nullable()->unique()->comment('Optional unique office identifier');
             $table->smallInteger('status')->default(1)->comment('0 inactive, 1 active');

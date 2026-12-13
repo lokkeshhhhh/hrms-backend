@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "HRMS API v1 – Employees and Users",
-    "description": "Requests from routes/api/employee.php and routes/api/users.php. Set base_url, login_email, and login_password, then send Authentication → Sign in and save bearer token. Protected requests inherit the saved bearer token. Candidate endpoints use the encrypted onboarding token. Set IDs in collection variables or send the corresponding create request to save the returned ID. GET filters and pagination are query parameters. Write inputs are in the JSON or multipart body. Select files locally in Postman. Password templates are JSON-encoded from the named variables by a pre-request script. Example values are for development, and individual mutation requests should target test records.",
+    "description": "Requests from routes/api/employee.php and routes/api/users.php. Set base_url, login_email, and login_password, then send Authentication → Sign in and save bearer token. Protected requests inherit the saved bearer token. Candidate endpoints use the encrypted onboarding token. Set the collection ID variables to record UUIDs or send the corresponding create request to save the returned UUID. Employee codes remain separate from employee UUIDs. GET filters and pagination are query parameters. Write inputs are in the JSON or multipart body. Select files locally in Postman. Password templates are JSON-encoded from the named variables by a pre-request script. Example values are for development, and individual mutation requests should target test records.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -1059,7 +1059,7 @@
                         "{{candidate_token}}"
                       ]
                     },
-                    "description": "Read document request IDs and upload policy from the response.\n\nPublic endpoint.\n\nLaravel route `employee.uploadDocumentsReferences`.",
+                    "description": "Read document request UUIDs and upload policy from the response.\n\nPublic endpoint.\n\nLaravel route `employee.uploadDocumentsReferences`.",
                     "auth": {
                       "type": "noauth"
                     }
@@ -1800,7 +1800,7 @@
                         "download"
                       ]
                     },
-                    "description": "The path uses a submission ID. Postman can save the streamed file from the response.\n\nRequires `employee.documents.download`.\n\nLaravel route `employee.documents.download`."
+                    "description": "The path uses a submission UUID. Postman can save the streamed file from the response.\n\nRequires `employee.documents.download`.\n\nLaravel route `employee.documents.download`."
                   }
                 },
                 {
@@ -2057,7 +2057,7 @@
                         "physical-receipt"
                       ]
                     },
-                    "description": "Use the document request ID and optionally the latest submission ID.\n\nRequires `employee.documents.receive`.\n\nLaravel route `employee.markDocumentAsReceived`.",
+                    "description": "Use the document request UUID and optionally the latest submission UUID.\n\nRequires `employee.documents.receive`.\n\nLaravel route `employee.markDocumentAsReceived`.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"id\": \"{{document_request_id}}\",\n  \"submission_id\": \"{{document_submission_id}}\"\n}",
@@ -2093,7 +2093,7 @@
                         "remove"
                       ]
                     },
-                    "description": "Use the document request ID and optionally the latest submission ID.\n\nRequires `employee.documents.delete` and `employee.documents.delete_access`.\n\nLaravel route `employee.removeDocumentRecord`.",
+                    "description": "Use the document request UUID and optionally the latest submission UUID.\n\nRequires `employee.documents.delete` and `employee.documents.delete_access`.\n\nLaravel route `employee.removeDocumentRecord`.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"id\": \"{{document_request_id}}\",\n  \"submission_id\": \"{{document_submission_id}}\"\n}",

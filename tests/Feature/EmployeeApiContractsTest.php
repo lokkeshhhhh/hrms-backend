@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\ApiPublicIdentifiers;
 use App\Http\Middleware\FormatApiResponse;
 use App\Support\ApiPagination;
 use App\Support\ApiPayload;
@@ -38,6 +39,32 @@ final class EmployeeApiContractsTest extends TestCase
 
         $this->assertNull($routes->getByName('employee.archived'));
         $this->assertNull($routes->getByName('employee.view.career'));
+    }
+
+    public function test_employee_paths_reject_numeric_record_ids(): void
+    {
+        foreach (['employees/1', 'department/1', 'user/1', 'headquarter/1', 'employees/documents/1/download'] as $endpoint) {
+            $this->getJson('/api/v1/'.$endpoint)->assertNotFound();
+        }
+    }
+
+    public function test_public_response_uses_the_uuid_and_preserves_the_employee_code(): void
+    {
+        $uuid = 'c247af04-8b3e-489d-9cea-98119f573c87';
+        $request = Request::create('/api/v1/employees');
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->getByName('employee.index'));
+        $response = (new ApiPublicIdentifiers)->handle($request, fn () => ApiPayload::send([[
+            'id' => 80,
+            'uuid' => $uuid,
+            'employee_code' => '10001',
+            'employee_id' => '10001',
+            'parent_id' => 20,
+            'status' => 2,
+        ]]));
+
+        $this->assertSame([
+            'id' => $uuid, 'uuid' => $uuid, 'employee_code' => '10001', 'status' => 2,
+        ], $response->getData(true)['data'][0]);
     }
 
     public function test_paginator_uses_the_same_envelope_for_jsonb_collections(): void

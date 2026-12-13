@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Middleware\ApiPublicIdentifiers;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\FormatApiResponse;
 use App\Support\ApiPayload;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Route;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->api(append: [ApiPublicIdentifiers::class]);
+        $middleware->prependToPriorityList(SubstituteBindings::class, ApiPublicIdentifiers::class);
         $middleware->alias([
             'active.user' => EnsureUserIsActive::class,
             'permission' => PermissionMiddleware::class,
@@ -27,6 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(fn (): bool => true);
         $exceptions->respond(function (Response $response, Throwable $error, Request $request): Response {
             $route = $request->route();
+            if ($request->is('api/*')) {
+                if ($response->getStatusCode() >= 500) {
+                    $response = response()->json(['message' => 'The operation could not be completed.'], $response->getStatusCode());
+                } elseif ($error instanceof ModelNotFoundException) {
+                    $response = response()->json(['message' => 'Record not found.'], 404);
+                }
+            }
 
             return $route instanceof Route && in_array(FormatApiResponse::class, $route->gatherMiddleware(), true)
                 ? ApiPayload::format($response)

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Employee\DocumentStatus;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EmployeeDocument extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasPublicUuid, SoftDeletes;
 
     protected $fillable = [
         'file_name', 'file_path', 'mime_type', 'file_size', 'document_number', 'issue_date', 'expiry_date',

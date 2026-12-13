@@ -62,7 +62,7 @@ final class EmployeeService
 
     public function fetchActiveBifurcation(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        return SalaryBifurcation::where('employee_code', $employeeId)->latest('valid_from')->latest('id')
+        return SalaryBifurcation::where('employee_id', $employeeId)->latest('valid_from')->latest('id')
             ->paginate($page->perPage, page: $page->page);
     }
 
@@ -101,6 +101,7 @@ final class EmployeeService
 
     public function destroy(int $id)
     {
+        // TODO:: Needs proper checks
         Employee::findOrFail($id)->delete();
 
         return ApiPayload::result('message', 'Employee deleted successfully.');
@@ -131,7 +132,7 @@ final class EmployeeService
 
     public function salaries(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        return Salary::where('employee_code', $employeeId)->latest('created_at')->latest('id')
+        return Salary::where('employee_id', $employeeId)->latest('created_at')->latest('id')
             ->paginate($page->perPage, ['id', 'salary_date', 'total_salary', 'status', 'paid_date'], page: $page->page);
     }
 }

@@ -7,6 +7,7 @@ use App\Enums\Employee\EmploymentType;
 use App\Enums\Employee\ExitStatus;
 use App\Enums\Employee\ExitType;
 use App\Enums\Employee\MaritalStatus;
+use App\Models\Concerns\HasPublicUuid;
 use App\Rules\EmployeePhoneNumber;
 use App\Support\EmployeeDetails;
 use App\Support\PostalAddress;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Employee extends Model
 {
-    use Encrypt, HasFactory, SoftDeletes;
+    use Encrypt, HasFactory, HasPublicUuid, SoftDeletes;
 
     protected $tables = 'employees';
 
@@ -525,7 +526,7 @@ class Employee extends Model
     protected function documentUploadUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => route('employee.uploadDocumentsReferences', ['hashedID' => $this->encrypt($this->id)]),
+            get: fn () => route('employee.uploadDocumentsReferences', ['hashedID' => $this->encrypt($this->uuid)]),
         );
     }
 

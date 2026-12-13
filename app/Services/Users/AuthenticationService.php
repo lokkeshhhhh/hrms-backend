@@ -4,6 +4,7 @@ namespace App\Services\Users;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -18,7 +19,7 @@ final class AuthenticationService
 
         return [
             'user' => $user,
-            'token' => $user->createToken($deviceName, expiresAt: now()->addDay())->plainTextToken,
+            'token' => Str::after($user->createToken($deviceName, expiresAt: now()->addDay())->plainTextToken, '|'),
         ];
     }
 

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,6 +12,7 @@ return new class extends Migration
     {
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique()->default(new Expression('gen_random_uuid()'));
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('employee_code', 191)->nullable()->unique()->comment('Issued employee identifier retained after soft deletion');
 
@@ -81,6 +83,7 @@ return new class extends Migration
         self::constrainDetails();
         self::constrainContacts();
         self::constrainLifecycle();
+        self::constrainReferences();
         self::constrainOrganization();
     }
 
@@ -205,7 +208,7 @@ return new class extends Migration
         SQL);
     }
 
-    public static function constrainLifecycle(): void
+    public static function constrainReferences(): void
     {
         DB::unprepared(<<<'SQL'
             CREATE FUNCTION employees_valid_references(items jsonb) RETURNS boolean
@@ -213,17 +216,25 @@ return new class extends Migration
                 SELECT CASE WHEN jsonb_typeof(items) = 'array' THEN NOT EXISTS (
                     SELECT 1 FROM jsonb_array_elements(items) AS entry(item)
                     WHERE (jsonb_typeof(item) = 'object'
-                        AND jsonb_typeof(item->'id') = 'number'
-                        AND item->>'id' ~ '^[1-9][0-9]*$'
+                        AND jsonb_typeof(item->'id') = 'string'
+                        AND item->>'id' ~ '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$'
                         AND (item->>'is_verified' IS NULL OR
                             (jsonb_typeof(item->'is_verified') = 'number' AND item->>'is_verified' IN ('0', '1')))
                     ) IS NOT TRUE
                 ) ELSE false END
             $$;
 
+            ALTER TABLE employees ADD CONSTRAINT employees_references_shape
+                CHECK (employees_valid_references("references") IS TRUE);
+            CREATE INDEX employees_references_gin ON employees USING gin ("references" jsonb_path_ops);
+        SQL);
+    }
+
+    public static function constrainLifecycle(): void
+    {
+        DB::unprepared(<<<'SQL'
             ALTER TABLE employees
                 ADD CONSTRAINT employees_address_shape CHECK (hrms_valid_postal_address(address) IS TRUE),
-                ADD CONSTRAINT employees_references_shape CHECK (employees_valid_references("references") IS TRUE),
                 ADD CONSTRAINT employees_amounts_check CHECK (
                     ctc >= 0 AND ctc <> 'NaN'::numeric AND buyout_amount >= 0 AND buyout_amount <> 'NaN'::numeric
                 ),

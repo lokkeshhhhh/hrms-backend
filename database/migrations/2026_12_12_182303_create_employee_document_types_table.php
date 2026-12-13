@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,6 +11,7 @@ return new class extends Migration
     {
         Schema::create('employee_document_types', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique()->default(new Expression('gen_random_uuid()'));
             $table->string('name', 191);
             $table->string('code', 100)->unique()->comment('Stable identifier for integrations');
             $table->enum('category', ['identity_proof', 'address_proof', 'educational', 'previous_employment', 'banking_and_financial', 'legal_and_compliance', 'medical', 'professional_certifications', 'personal', 'other'])->default('other');

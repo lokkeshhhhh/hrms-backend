@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,6 +11,7 @@ return new class extends Migration
     {
         Schema::create('employee_documents', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique()->default(new Expression('gen_random_uuid()'));
             $table->foreignId('employee_document_request_id')->constrained(indexName: 'employee_docs_request_fk')->cascadeOnDelete();
             $table->string('file_name', 191)->comment('Original filename shown when downloading');
             $table->string('file_path')->unique()->comment('One file on the private local storage disk');

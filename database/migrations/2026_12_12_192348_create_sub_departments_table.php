@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,6 +11,7 @@ return new class extends Migration
     {
         Schema::create('sub_departments', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique()->default(new Expression('gen_random_uuid()'));
             $table->foreignId('department_id')->constrained()->restrictOnDelete();
             $table->string('name', 191);
             $table->smallInteger('status')->default(1);
