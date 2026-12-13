@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\Employee\EmployeeStatus;
 use App\Models\Concerns\HasPublicUuid;
+use App\Services\Employee\EmployeeAccountService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +23,8 @@ class User extends Authenticatable
      *
      * @var string[]
      */
+    protected $attributes = ['status' => 1];
+
     protected $fillable = [
         'id',
         'name',
@@ -61,11 +63,9 @@ class User extends Authenticatable
         }
 
         // A deleted employee still owns the account and must pass the access check.
-        $employee = $this->employee()->withTrashed()->first(['id', 'status', 'last_working_date', 'deleted_at']);
+        $employee = $this->employee()->withTrashed()->first(['id', 'status', 'separation_type', 'last_working_date', 'deleted_at']);
 
-        return $employee === null || (! $employee->trashed()
-            && in_array($employee->status, EmployeeStatus::working(), true)
-            && (! $employee->last_working_date || $employee->last_working_date >= today()->toDateString()));
+        return $employee === null || app(EmployeeAccountService::class)->employeeEligibleForAccess($employee);
     }
 
     // * Relations

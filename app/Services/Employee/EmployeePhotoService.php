@@ -2,27 +2,52 @@
 
 namespace App\Services\Employee;
 
-use App\Support\LegacyImage;
+use App\Models\Employee;
+use App\Models\ManagedFile;
+use App\Services\Storage\ManagedFileService;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 final class EmployeePhotoService
 {
-    public function storeMedia(UploadedFile $file): string
-    {
-        $directory = 'storage/images/employees';
-        File::ensureDirectoryExists($directory);
-        $filename = Str::ulid().'.'.$file->extension();
-        LegacyImage::make($file->getRealPath())->save($directory.'/'.$filename);
+    public function __construct(private readonly ManagedFileService $files) {}
 
-        return $filename;
+    public function upload(Employee $employee, UploadedFile $file, ?int $actor): ManagedFile
+    {
+        $stored = null;
+        try {
+            return DB::transaction(function () use ($employee, $file, $actor, &$stored) {
+                $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+                $stored = $this->files->upload($file, 'employees/'.$employee->uuid.'/profile', $actor);
+                $employee->forceFill(['profile_file_id' => $stored->id, 'profile_image' => null])->save();
+
+                return $stored;
+            });
+        } catch (Throwable $error) {
+            if ($stored !== null) {
+                $this->files->discard($stored);
+            }
+            throw $error;
+        }
     }
 
-    public function delete(string $filename): void
+    public function discard(ManagedFile $file): void
     {
-        if (basename($filename) === $filename) {
-            File::delete('storage/images/employees/'.$filename);
+        $this->files->discard($file);
+    }
+
+    public function download(Employee $employee): StreamedResponse
+    {
+        if ($employee->profileFile !== null) {
+            return $this->files->download($employee->profileFile);
         }
+        $name = $employee->profile_image;
+        abort_unless(filled($name) && basename($name) === $name, 404);
+        $path = base_path('storage/images/employees/'.$name);
+        abort_unless(is_file($path), 404);
+
+        return response()->streamDownload(fn () => readfile($path), $name, ['Cache-Control' => 'private, no-store']);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\Api\Employee\EmployeeAccountController;
 use App\Http\Controllers\Api\Users\AuthenticationController;
 use App\Http\Controllers\Api\Users\PermissionController;
 use App\Http\Controllers\Api\Users\RoleController;
@@ -8,6 +9,9 @@ use App\Http\Controllers\Api\Users\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthenticationController::class, 'login'])->middleware('throttle:10,1')->name('auth.login');
+
+Route::post('auth/employee-account/setup', [EmployeeAccountController::class, 'acceptSetup'])
+    ->middleware('throttle:10,1')->name('auth.employee.setup');
 
 Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('auth/me', [AuthenticationController::class, 'me'])->name('auth.me');

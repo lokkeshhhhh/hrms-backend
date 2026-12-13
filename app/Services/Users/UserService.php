@@ -45,6 +45,9 @@ class UserService
         }
 
         DB::transaction(function () use ($user, $data): void {
+            abort_if($user->employee()->withTrashed()->exists()
+                && ($user->email !== ($data['email'] ?? $user->email) || isset($data['password'])),
+                422, 'Use the employee identity and account setup operations for linked employees.');
             $user->update($data);
             if (isset($data['password'])) {
                 $user->tokens()->delete();

@@ -11,6 +11,7 @@ use App\Models\EmployeeDocument;
 use App\Models\EmployeeDocumentRequest;
 use App\Models\EmployeeDocumentType;
 use App\Models\User;
+use App\Services\Storage\ManagedFileService;
 use App\Support\ApiPagination;
 use App\Support\PrivateMedia;
 use App\Traits\Encrypt;
@@ -19,7 +20,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -29,7 +29,7 @@ final class DocumentService
 {
     use Encrypt;
 
-    public function __construct(private readonly ReferenceService $references) {}
+    public function __construct(private readonly ReferenceService $references, private readonly ManagedFileService $files) {}
 
     public function documentTypes(ApiPagination $page, ?int $employeeId = null): LengthAwarePaginator
     {
@@ -81,11 +81,11 @@ final class DocumentService
 
     public function employeeForToken(string $token, bool $lock = false): Employee
     {
-        $id = $this->decrypt($token);
+        [$id, $version] = $this->decrypt($token) ?? [null, null];
         $employee = $id === null ? null : Employee::query()
             ->when($lock, fn ($query) => $query->lockForUpdate())
             ->where(is_int($id) ? 'id' : 'uuid', $id)->first();
-        abort_unless($employee, 400, 'Invalid onboarding link.');
+        abort_unless($employee && $employee->onboarding_invitation_version === $version, 400, 'Invalid onboarding link.');
 
         return $employee;
     }
@@ -227,8 +227,9 @@ final class DocumentService
         }
 
         // Take locks in the same order as a policy update to keep fulfillment consistent.
-        $typeId = (clone $requests)->findOrFail($id, ['employee_document_type_id'])->employee_document_type_id;
-        $type = EmployeeDocumentType::withTrashed()->sharedLock()->findOrFail($typeId);
+        $record = (clone $requests)->findOrFail($id, ['employee_id', 'employee_document_type_id']);
+        Employee::query()->lockForUpdate()->findOrFail($record->employee_id);
+        $type = EmployeeDocumentType::withTrashed()->sharedLock()->findOrFail($record->employee_document_type_id);
 
         return $requests->lockForUpdate()->findOrFail($id)->setRelation('documentType', $type);
     }
@@ -238,7 +239,9 @@ final class DocumentService
         $employee = $document->documentRequest?->employee;
         abort_unless($employee, 404);
 
-        $download = PrivateMedia::downloadPath($document->file_path, $document->file_name);
+        $download = $document->managedFile === null
+            ? PrivateMedia::downloadPath($document->file_path, $document->file_name)
+            : $this->files->download($document->managedFile);
         EmployeeDocumentAccessed::dispatch($employee, 'Employee document downloaded.');
 
         return $download;
@@ -296,7 +299,7 @@ final class DocumentService
                     'status' => $request->status->value,
                     'status_label' => $request->status_label,
                     'document_status' => $request->status->legacyStatus(),
-                    'document' => $latest ? basename($latest->file_path) : null,
+                    'document' => $latest ? basename($latest->managedFile?->path ?? $latest->file_path ?? '') : null,
                     'document_url' => $canDownload ? $latest?->document_url : null,
                     'is_physically_received' => (int) ($latest?->physically_received_at !== null),
                     'document_type' => $request->documentType,
@@ -410,15 +413,11 @@ final class DocumentService
     {
         $request = $this->findRequest($request->id, lock: true);
         $metadata = DocumentUploadPolicy::validate($request->documentType, $file, $metadata);
-        $directory = 'employee-documents/'.$request->employee_id;
-        $filename = PrivateMedia::store($file, $this->uploadField($request), $directory);
-        $newPaths[] = $path = PrivateMedia::path($directory, $filename);
+        $stored = $this->files->upload($file, 'employees/'.$request->employee->uuid.'/documents', $actor);
+        $newPaths[] = $stored;
 
         $document = $request->submissions()->make($metadata + [
-            'file_name' => Str::limit($file->getClientOriginalName(), 191, ''),
-            'file_path' => $path,
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
+            'managed_file_id' => $stored->id,
             'status' => $request->documentType->requires_verification ? DocumentStatus::PendingVerification : DocumentStatus::Verified,
         ]);
         $message = $actor === null ? 'Document uploaded by hiree.' : 'Document uploaded by admin team.';
@@ -464,8 +463,8 @@ final class DocumentService
 
     public function discardUploads(array $paths): void
     {
-        if ($paths !== []) {
-            Storage::disk('local')->delete($paths);
+        foreach ($paths as $file) {
+            $this->files->discard($file);
         }
     }
 }

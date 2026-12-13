@@ -19,6 +19,7 @@ return [
     'intern_role_id' => (int) env('INTERN_ROLE_ID', 6),
     'contract_employee_role_id' => (int) env('CONTRACT_EMPLOYEE_ROLE_ID', 9),
     'geocode_key' => env('GEOCODE_KEY'),
+    'workflow_mailbox_enabled' => env('HRMS_WORKFLOW_MAILBOX_ENABLED', false),
     'email_generator_url' => env('EMAIL_GENERATOR_URL'),
     'email_generator_domain' => env('EMAIL_GENERATOR_DOMAIN'),
     'email_generator_username' => env('EMAIL_GENERATOR_USERNAME'),

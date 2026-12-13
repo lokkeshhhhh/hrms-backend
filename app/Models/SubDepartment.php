@@ -17,7 +17,7 @@ class SubDepartment extends Model
 
     protected $table = 'sub_departments';
 
-    protected $fillable = ['department_id', 'name', 'status'];
+    protected $fillable = ['department_id', 'name', 'status', 'code'];
 
     protected $casts = ['status' => 'integer'];
 

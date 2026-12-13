@@ -15,12 +15,14 @@ class EmployeeDocument extends Model
     use HasFactory, HasPublicUuid, SoftDeletes;
 
     protected $fillable = [
-        'file_name', 'file_path', 'mime_type', 'file_size', 'document_number', 'issue_date', 'expiry_date',
+        'managed_file_id', 'file_name', 'file_path', 'mime_type', 'file_size', 'document_number', 'issue_date', 'expiry_date',
         'issuing_authority', 'status', 'actioned_by', 'actioned_at', 'action_reason',
         'physically_received_by', 'physically_received_at', 'remarks',
     ];
 
-    protected $hidden = ['file_path', 'remarks', 'deleted_at'];
+    protected $with = ['managedFile'];
+
+    protected $hidden = ['file_path', 'managed_file_id', 'managedFile', 'remarks', 'deleted_at'];
 
     protected $appends = ['document_url', 'status_label'];
 
@@ -33,6 +35,26 @@ class EmployeeDocument extends Model
         'physically_received_at' => 'datetime',
         'remarks' => 'array',
     ];
+
+    public function managedFile(): BelongsTo
+    {
+        return $this->belongsTo(ManagedFile::class);
+    }
+
+    protected function fileName(): Attribute
+    {
+        return Attribute::get(fn ($value) => $this->managedFile?->original_filename ?? $value);
+    }
+
+    protected function mimeType(): Attribute
+    {
+        return Attribute::get(fn ($value) => $this->managedFile?->mime_type ?? $value);
+    }
+
+    protected function fileSize(): Attribute
+    {
+        return Attribute::get(fn ($value) => $this->managedFile?->size_bytes ?? $value);
+    }
 
     public function documentRequest(): BelongsTo
     {

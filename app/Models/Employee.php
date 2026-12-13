@@ -17,8 +17,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Employee extends Model
@@ -98,7 +100,7 @@ class Employee extends Model
         'sec_hq_id',
         'employee_code', 'work_email', 'profile_image', 'primary_hq_id', 'secondary_hq_id',
         'probation_period_days', 'notice_period_days', 'pan_number', 'gst_number',
-        'employment_type', 'probation_end_date', 'confirmation_date', 'last_working_date',
+        'termination_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'last_working_date',
         'separation_type', 'separation_reason', 'marital_status', 'nationality',
         'address_line_1', 'address_line_2', 'address_line_3', 'area', 'postal_code', 'account_holder_name',
     ];
@@ -121,6 +123,12 @@ class Employee extends Model
         'emergency_contact_details' => 'array',
         'document_details' => 'array',
         'mailbox_pending' => 'boolean',
+        'offboarding_review' => 'array',
+        'probation_review' => 'array',
+        'onboarding_review' => 'array',
+        'onboarding_completed_at' => 'datetime',
+        'fnf_completed_at' => 'datetime',
+        'account_setup_expires_at' => 'datetime',
         'references' => 'array',
     ];
 
@@ -129,13 +137,13 @@ class Employee extends Model
         'pan', 'gst', 'pan_number', 'gst_number', 'uan_number', 'esic_number', 'account_holder_name',
         'basic_salary', 'ctc', 'buyout_amount', 'received_documents', 'document_details', 'references',
         'bank_details', 'emergency_contact_details', 'payroll_details', 'address_line_one', 'address_line_two', 'address_line_three', 'contact_details', 'emergency_contacts',
-        'personal_email', 'dob', 'address', 'zip_code', 'postal_code', 'mailbox_pending',
+        'account_setup_token_hash', 'account_setup_expires_at', 'onboarding_invitation_version', 'onboarding_review', 'probation_review', 'offboarding_review',
+        'profile_file_id', 'personal_email', 'dob', 'address', 'zip_code', 'postal_code', 'mailbox_pending',
         'address_line_1', 'address_line_2', 'address_line_3', 'area', 'blood_group', 'marital_status', 'nationality', 'separation_reason',
         'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code', 'emergency_contact_relation',
     ];
 
     protected $appends = [
-        'is_probation',
         'is_recently_joined',
         'is_deboarded',
         'is_serving_notice_period',
@@ -296,7 +304,14 @@ class Employee extends Model
 
     protected function isSuspended(): Attribute
     {
-        return Attribute::make(get: fn () => $this->status?->isSuspended() ?? false);
+        return Attribute::make(get: function (): bool {
+            if (array_key_exists('account_status', $this->attributes)) {
+                return $this->account_status !== null && ! (bool) $this->account_status;
+            }
+
+            return $this->relationLoaded('user') && $this->user !== null
+                ? ! $this->user->status : ($this->status?->isSuspended() ?? false);
+        });
     }
 
     protected function exitType(): Attribute
@@ -311,7 +326,7 @@ class Employee extends Model
 
     public function activeStatus(): EmployeeStatus
     {
-        return $this->is_probation
+        return $this->is_probation && $this->confirmation_date === null
             ? EmployeeStatus::Probation : EmployeeStatus::Active;
     }
 
@@ -322,14 +337,7 @@ class Employee extends Model
 
     public function activationDetails(): array
     {
-        $status = $this->activeStatus();
-        $details = ['status' => $status];
-        if ($status === EmployeeStatus::Active && $this->probation_end_date !== null
-            && $this->probation_end_date <= today()->toDateString() && $this->confirmation_date === null) {
-            $details['confirmation_date'] = today()->toDateString();
-        }
-
-        return $details;
+        return ['status' => $this->activeStatus()];
     }
 
     public function scopeWorking(Builder $query): void
@@ -390,6 +398,16 @@ class Employee extends Model
     public function peopleManager()
     {
         return $this->belongsTo(User::class, 'people_manager_id', 'id');
+    }
+
+    public function profileFile(): BelongsTo
+    {
+        return $this->belongsTo(ManagedFile::class);
+    }
+
+    public function settlement(): HasOne
+    {
+        return $this->hasOne(EmployeeSettlement::class);
     }
 
     public function assignedAssets()
@@ -482,7 +500,7 @@ class Employee extends Model
     protected function isRecentlyJoined(): Attribute
     {
         return Attribute::make(
-            get: fn () => Carbon::today()->diffInMonths(Carbon::parse($this->joining_date), true) <= 3,
+            get: fn () => $this->joining_date !== null && Carbon::today()->diffInMonths(Carbon::parse($this->joining_date), true) <= 3,
         );
     }
 
@@ -491,7 +509,7 @@ class Employee extends Model
      */
     protected function isDeboarded(): Attribute
     {
-        return Attribute::make(get: fn () => $this->exit_status !== ExitStatus::Pending || ($this->last_working_date && $this->last_working_date < today()->toDateString()));
+        return Attribute::make(get: fn () => $this->exit_status !== ExitStatus::Pending);
     }
 
     /**
@@ -530,14 +548,7 @@ class Employee extends Model
     protected function documentUploadUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => route('employee.uploadDocumentsReferences', ['hashedID' => $this->encrypt($this->uuid)]),
-        );
-    }
-
-    protected function isProbation(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => (bool) $value && ($this->probation_end_date ?? $this->appointment_date) > today()->toDateString(),
+            get: fn () => route('employee.uploadDocumentsReferences', ['hashedID' => $this->encrypt($this->uuid, $this->onboarding_invitation_version)]),
         );
     }
 

@@ -4,6 +4,7 @@ namespace App\Services\Employee;
 
 use App\Enums\Employee\DocumentRequestStatus;
 use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Permission;
 use App\Mail\EmployeeJoiningConfirmed;
 use App\Mail\ExpiredLinkRequested;
 use App\Mail\RejectedDocumentsReupload;
@@ -13,6 +14,7 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -24,66 +26,58 @@ final class OnboardingService
         private readonly EmployeeIdService $ids,
         private readonly DocumentService $documents,
         private readonly EmployeePhotoService $photos,
+        private readonly ProbationService $probation,
+        private readonly OnboardingReadinessService $readiness,
+        private readonly WorkEmailService $email,
     ) {}
 
     public function store(array $data, User $actor): Employee
     {
+        abort_unless($actor->can(Permission::EmployeeOnboardingCreateWithAccount->value) && $actor->can(Permission::EmployeeCreate->value), 403);
         $image = null;
+        $employee = null;
         try {
-            $employee = DB::transaction(function () use ($data, $actor, &$image) {
-                $this->ids->lock();
-                abort_if(Employee::withTrashed()->where('employee_code', $data['employee_code'])->exists(), 422, 'Employee ID is already in use.');
-                $user = $this->accounts->createAccount($actor, $data['fname'].' '.$data['lname'], $data['work_email'], $data['password']);
-
+            return DB::transaction(function () use ($data, $actor, &$image, &$employee) {
+                $employee = $this->storeInitialData(Arr::except($data, ['profile_image', 'employee_code', 'work_email', 'code_reason', 'provision_account']));
                 if ($data['profile_image'] ?? null) {
-                    $image = $this->photos->storeMedia($data['profile_image']);
+                    $image = $this->photos->upload($employee, $data['profile_image'], $actor->id);
+                }
+                if (isset($data['employee_code'])) {
+                    $this->ids->assign($employee, $actor, $data['employee_code'], $data['code_reason'] ?? null);
+                } elseif ($data['provision_account'] ?? false) {
+                    $this->ids->assign($employee, $actor);
+                }
+                if (isset($data['work_email'])) {
+                    $this->email->assign($employee, $actor, $data['work_email']);
+                }
+                if ($data['provision_account'] ?? false) {
+                    $this->accounts->provision($employee, $actor);
                 }
 
-                $probationDays = ($data['is_probation'] ?? true) ? (int) ($data['probation_period_days'] ?? 0) : 0;
-                $appointment = $this->setup->appointmentDate($data['joining_date'], $probationDays);
-                $employee = Employee::create(Arr::except($data, ['profile_image', 'password', 'probation_period_days', 'status', 'is_hidden', 'is_probation']) + [
-                    'status' => ! empty($data['is_hidden']) ? EmployeeStatus::Hidden
-                        : (isset($data['status']) && (int) $data['status'] === EmployeeStatus::Inactive->value
-                            ? EmployeeStatus::Inactive : EmployeeStatus::Suspended),
-                    'user_id' => $user->id,
-                    'mailbox_pending' => true,
-                    'profile_image' => $image,
-                    'is_probation' => $probationDays > 0,
-                    'probation_period_days' => $probationDays,
-                    'appointment_date' => $appointment,
-                    'probation_end_date' => $probationDays > 0 ? $appointment : null,
-                ]);
-                $this->setup->initialize($employee);
-
-                return $employee;
+                return $employee->refresh();
             });
         } catch (Throwable $error) {
-            if ($image) {
-                $this->photos->delete($image);
+            if ($image !== null && ! Employee::query()->whereKey($employee->id)->exists()) {
+                $this->photos->discard($image);
             }
             throw $error;
         }
-
-        DB::transaction(function () use ($employee, $data) {
-            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            if ($employee->mailbox_pending) {
-                $this->accounts->provisionMailbox($employee, $data['password']);
-            }
-        });
-
-        return $employee;
     }
 
     public function storeInitialData(array $data): Employee
     {
-        $appointment = $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period_days']);
-
-        return Employee::create(Arr::except($data, 'appointment_date') + [
-            'is_probation' => $data['probation_period_days'] > 0,
-            'appointment_date' => $appointment,
-            'probation_end_date' => $data['probation_period_days'] > 0 ? $appointment : null,
+        $employee = new Employee(Arr::except($data, ['is_probation', 'probation_period_days', 'probation_end_date', 'confirmation_date']) + [
             'status' => EmployeeStatus::Onboarding,
+            'employment_type' => null,
         ]);
+        if ($employee->joining_date !== null && $employee->employment_type !== null) {
+            $employee->fill($this->probation->terms($employee, $data));
+        } elseif (! empty($data['probation_period_days'])) {
+            throw ValidationException::withMessages(['probation_period_days' => 'Set the joining date and employment type before defining probation.']);
+        }
+        $employee->save();
+
+        return $employee;
     }
 
     public function sendJoiningConfirmationEmail(array $data, int $actor): string
@@ -142,23 +136,56 @@ final class OnboardingService
         });
     }
 
-    public function activateEmployee(Employee $employee): void
+    public function activateEmployee(Employee $employee, User $actor): void
     {
-        DB::transaction(function () use ($employee) {
+        abort_unless($actor->can(Permission::EmployeeActivate->value), 403);
+        DB::transaction(function () use ($employee, $actor) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             if (in_array($employee->status, [EmployeeStatus::Active, EmployeeStatus::Probation], true)) {
                 return;
             }
             abort_unless($employee->status === EmployeeStatus::Onboarding, 422, 'Only onboarding employees can be activated.');
+            $this->readiness->enforce($employee, 'activate');
             $employee->update($employee->activationDetails());
+            $this->setup->initialize($employee);
+            activity('onboarding')->performedOn($employee)->causedBy($actor)
+                ->event('employment_activated')->log('Employment activated');
+        });
+    }
+
+    public function complete(Employee $employee, User $actor): void
+    {
+        abort_unless($actor->can(Permission::EmployeeOnboardingReview->value), 403);
+        DB::transaction(function () use ($employee, $actor) {
+            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+            if ($employee->onboarding_completed_at !== null) {
+                return;
+            }
+            $this->readiness->enforce($employee, 'complete');
+            $employee->forceFill(['onboarding_completed_at' => now(), 'is_doc_link_expired' => true])->save();
+            activity('onboarding')->performedOn($employee)->causedBy($actor)
+                ->event('completed')->log('Onboarding completed');
+        });
+    }
+
+    public function revokeUploadLink(Employee $employee, User $actor): void
+    {
+        abort_unless($actor->can(Permission::EmployeeOnboardingInvitationSend->value), 403);
+        DB::transaction(function () use ($employee, $actor) {
+            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+            $employee->forceFill(['is_doc_link_expired' => true, 'onboarding_invitation_version' => (string) Str::uuid()])->save();
+            activity('onboarding')->performedOn($employee)->causedBy($actor)
+                ->event('invitation_revoked')->log('Candidate invitation revoked');
         });
     }
 
     private function openUploadLink(Employee $employee): void
     {
-        $employee->update([
+        abort_if($employee->exit_type !== null || $employee->onboarding_completed_at !== null, 422, 'The employee is unavailable for candidate uploads.');
+        $employee->forceFill([
+            'onboarding_invitation_version' => (string) Str::uuid(),
             'doc_link_expiry_date' => today()->addDays(30)->toDateString(),
             'is_doc_link_expired' => false,
-        ]);
+        ])->save();
     }
 }

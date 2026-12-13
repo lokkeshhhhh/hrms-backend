@@ -13,9 +13,11 @@ final class EmployeeRequest extends EmployeeDetailsRequest
     {
         return $this->phoneRules() + $this->personalInformationRules() + $this->employmentRules()
             + PostalAddress::rules() + $this->emergencyContactRules(false) + EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id')) + [
-                'employee_code' => 'required|string|max:191|unique:employees,employee_code',
-                'work_email' => 'required|email|max:191|unique:users,email',
-                'password' => 'required|string|min:8|max:72',
+                'employee_code' => 'sometimes|required|string|max:191',
+                'code_reason' => 'required_with:employee_code|string|max:500',
+                'work_email' => 'sometimes|required|email|max:191',
+                'password' => 'prohibited',
+                'provision_account' => 'sometimes|boolean',
                 'fname' => 'required|string|max:191',
                 'mname' => 'nullable|string|max:191',
                 'lname' => 'required|string|max:191',
@@ -32,7 +34,9 @@ final class EmployeeRequest extends EmployeeDetailsRequest
                 'dob' => 'required|date|before:today',
                 'gender' => 'nullable|string|max:191',
                 'ctc' => 'nullable|numeric|decimal:0,2|min:0|max:9999999999.99',
-                'status' => ['sometimes', 'required', Rule::enum(EmployeeStatus::class)->only([EmployeeStatus::Active, EmployeeStatus::Inactive])],
+                'status' => 'prohibited',
+                'appointment_date' => 'nullable|date',
+                'confirmation_date' => 'prohibited',
                 'account_holder_name' => 'nullable|string|max:191',
                 'bank_name' => 'nullable|string|max:191',
                 'branch_name' => 'nullable|string|max:191',
@@ -43,7 +47,7 @@ final class EmployeeRequest extends EmployeeDetailsRequest
                 'esic_number' => 'nullable|string|digits:17',
                 'received_documents' => 'nullable|array|list|max:50',
                 'received_documents.*' => 'required|string|max:191',
-                'is_hidden' => 'sometimes|boolean',
+                'is_hidden' => 'prohibited',
                 'is_wfh' => 'sometimes|boolean',
                 'personal_email' => 'nullable|email|max:191',
                 'profile_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
@@ -58,12 +62,5 @@ final class EmployeeRequest extends EmployeeDetailsRequest
             $this->merge(['ctc' => $this->input('basic_salary') * 12]);
         }
 
-        $email = $this->input('work_email');
-        if (is_string($email) && $email !== '') {
-            $this->merge(['work_email' => strtolower(explode('@', $email, 2)[0]).'@lancersglobal.co.in']);
-        }
-        if (is_string($id = $this->input('employee_code'))) {
-            $this->merge(['employee_code' => strtoupper($id)]);
-        }
     }
 }

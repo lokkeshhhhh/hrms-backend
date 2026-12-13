@@ -3,9 +3,11 @@
 use App\Enums\Permission;
 use App\Http\Controllers\Api\Employee\EmployeeAccountController;
 use App\Http\Controllers\Api\Employee\EmployeeCareerHistoryController;
+use App\Http\Controllers\Api\Employee\EmployeeCodeController;
 use App\Http\Controllers\Api\Employee\EmployeeController;
 use App\Http\Controllers\Api\Employee\EmployeeDetailsController;
 use App\Http\Controllers\Api\Employee\EmployeeDocumentController;
+use App\Http\Controllers\Api\Employee\EmployeeLifecycleController;
 use App\Http\Controllers\Api\Employee\EmployeeReferenceController;
 use App\Http\Controllers\Api\Employee\EmploymentLetterController;
 use App\Http\Controllers\Api\Employee\OffboardingController;
@@ -34,6 +36,29 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
         Route::delete('{id}', 'destroy')->name('destroy')->whereUuid('id')->middleware([Permission::EmployeeRecordDelete->middleware(), Permission::EmployeeDelete->middleware()]);
     });
 
+    Route::controller(EmployeeCodeController::class)->group(function () {
+        Route::get('settings/code', 'show')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::put('settings/code', 'update')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::get('settings/code/options', 'options')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::get('{employee}/code/preview', 'preview')->whereUuid('employee')->middleware(Permission::EmployeeCodeAssign->middleware());
+        Route::post('{employee}/code', 'assign')->whereUuid('employee')->middleware(Permission::EmployeeCodeAssign->middleware());
+    });
+
+    Route::controller(EmployeeLifecycleController::class)->group(function () {
+        Route::get('settings/onboarding', 'onboardingPolicy')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::put('settings/onboarding', 'updateOnboardingPolicy')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::get('settings/probation', 'probationPolicy')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::put('settings/probation', 'updateProbationPolicy')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::get('{employee}/onboarding/readiness', 'readiness')->whereUuid('employee')->middleware(Permission::EmployeeOnboardingReview->middleware());
+        Route::post('{employee}/onboarding/approvals', 'approve')->whereUuid('employee');
+        Route::post('{employee}/onboarding/exceptions', 'recordException')->whereUuid('employee')->middleware(Permission::EmployeeOnboardingException->middleware());
+        Route::post('{employee}/onboarding/complete', 'complete')->whereUuid('employee')->middleware(Permission::EmployeeOnboardingReview->middleware());
+        Route::delete('{employee}/onboarding/invitation', 'revokeInvitation')->whereUuid('employee')->middleware(Permission::EmployeeOnboardingInvitationSend->middleware());
+        Route::post('{employee}/probation/reviews', 'reviewProbation')->whereUuid('employee');
+        Route::post('{employee}/probation/extensions', 'extendProbation')->whereUuid('employee')->middleware(Permission::EmployeeProbationReview->middleware());
+        Route::post('{employee}/probation/confirm', 'confirmProbation')->whereUuid('employee')->middleware(Permission::EmployeeProbationReview->middleware());
+    });
+
     // Onboarding
     Route::controller(OnboardingController::class)->group(function () {
         Route::post('/', 'storeInitialData')->name('adminemployee.store')->middleware([Permission::EmployeeOnboardingCreate->middleware(), Permission::EmployeeCreate->middleware()]);
@@ -60,6 +85,9 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
     Route::controller(EmployeeDocumentController::class)->prefix('documents')->name('employee.')->group(function () {
         Route::post('search', 'uploadedDocuments')->name('documentsIndex')->middleware(Permission::EmployeeDocumentsView->middleware());
         Route::get('{employeeDocument}/download', 'download')->name('documents.download')->whereUuid('employeeDocument')->middleware(Permission::EmployeeDocumentsDownload->middleware());
+        Route::get('{employeeDocument}/download-link', 'downloadLink')->whereUuid('employeeDocument')->middleware(Permission::EmployeeDocumentsDownload->middleware());
+        Route::get('{employeeDocument}/temporary-download', 'temporaryDownload')->name('documents.temporary-download')
+            ->whereUuid('employeeDocument')->middleware(['signed:relative', Permission::EmployeeDocumentsDownload->middleware()]);
         Route::get('requests/{documentRequest}/submissions', 'submissions')->name('documents.submissions')->whereUuid('documentRequest')->middleware(Permission::EmployeeDocumentsView->middleware());
         Route::post('remarks', 'fetchEmployeeDocumentRemarks')->name('viewDocumentRemarks')->middleware(Permission::EmployeeDocumentRemarksView->middleware());
         Route::post('upload', 'hrDocumentUpload')->name('hrDocumentUpload')->middleware(Permission::EmployeeDocumentsUpload->middleware());
@@ -107,9 +135,13 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
 
     // Accounts and mailboxes
     Route::controller(EmployeeAccountController::class)->name('employee.')->group(function () {
-        Route::post('accounts/email-suggestions', 'generateEmailAddress')->name('generateEmailAddress')->middleware(Permission::EmployeeAccountEmailSuggest->middleware());
         Route::post('{employee}/account', 'createNewUser')->name('createNewUser')->whereUuid('employee')->middleware([Permission::EmployeeAccountCreate->middleware(), Permission::EmployeeCreate->middleware()]);
         Route::post('{employee}/account/suspension', 'toggleStatus')->name('toggleStatus')->whereUuid('employee')->middleware([Permission::EmployeeAccountSuspensionUpdate->middleware(), Permission::EmployeeUpdate->middleware()]);
+        Route::put('{employee}/work-email', 'updateWorkEmail')->whereUuid('employee')->middleware(Permission::EmployeeWorkEmailUpdate->middleware());
+        Route::post('{employee}/account/setup-invitation', 'resendSetup')->whereUuid('employee')->middleware(Permission::EmployeeAccountCreate->middleware());
+        Route::get('{employee}/mailbox', 'mailboxStatus')->whereUuid('employee')->middleware(Permission::EmployeeMailboxManage->middleware());
+        Route::put('{employee}/mailbox/suspension', 'suspendMailbox')->whereUuid('employee')->middleware(Permission::EmployeeMailboxManage->middleware());
+        Route::post('settings/mailbox/test', 'testMailbox')->middleware(Permission::EmployeeMailboxManage->middleware());
         Route::post('{employee}/mailbox', 'createMailAccount')->name('createEmail')->whereUuid('employee')->middleware(Permission::EmployeeMailboxCreate->middleware());
     });
 
@@ -147,10 +179,19 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
         Route::post('complete', 'finishDeboard')->name('finishDeboarding')->middleware(Permission::EmployeeOffboardingComplete->middleware());
     });
 
+    Route::get('settings/offboarding', [OffboardingController::class, 'policy'])->middleware(Permission::EmployeePolicyManage->middleware());
+    Route::put('settings/offboarding', [OffboardingController::class, 'updatePolicy'])->middleware(Permission::EmployeePolicyManage->middleware());
+
     // Notice and settlement
     Route::controller(OffboardingController::class)->prefix('{employee}/offboarding')->name('employee.')->where(['employee' => '[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}'])->group(function () {
         Route::post('notice-period', 'extendNoticePeriod')->name('extendNoticePeriod')->middleware(Permission::EmployeeNoticePeriodExtend->middleware());
         Route::get('dues', 'duesData')->name('duesData')->middleware(Permission::EmployeeDuesView->middleware());
+        Route::get('readiness', 'readiness')->middleware(Permission::EmployeeOffboardingReview->middleware());
+        Route::post('reviews', 'review')->middleware(Permission::EmployeeOffboardingReview->middleware());
+        Route::get('settlement', 'settlement')->middleware(Permission::EmployeeDuesView->middleware());
+        Route::put('settlement/calculation', 'calculate')->middleware(Permission::EmployeeSettlementCalculate->middleware());
+        Route::post('settlement/approval', 'approve')->middleware(Permission::EmployeeSettlementApprove->middleware());
+        Route::post('settlement/payment', 'recordPayment')->middleware(Permission::EmployeeSettlementPayment->middleware());
         Route::post('settlement', 'completeFnf')->name('completeFnf')->middleware(Permission::EmployeeSettlementComplete->middleware());
     });
 

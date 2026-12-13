@@ -26,7 +26,45 @@ enum Permission: string
         'ta',
     ];
 
+    #[PermissionDefinition('hr', 'Manage managed storage', 'Configure and migrate private storage.', ['admin'])]
+    case StorageManage = 'storage.manage';
+    #[PermissionDefinition('hr', 'Clean up retained storage sources', 'Delete verified storage source copies after retention.', ['admin'])]
+    case StorageSourceCleanup = 'storage.source.cleanup';
+
+    #[PermissionDefinition('hr', 'Manage employee workflows', 'Configure drafts and view employee workflow executions.', ['admin', 'hr'])]
+    case WorkflowManage = 'workflow.manage';
+    #[PermissionDefinition('hr', 'Publish employee workflows', 'Publish, activate and manage employee workflow executions.', ['admin', 'hr'])]
+    case WorkflowPublish = 'workflow.publish';
+    #[PermissionDefinition('hr', 'Resolve employee workflow tasks', 'Resolve employee workflow tasks with the applicable business permission.', ['admin', 'hr', 'manager', 'accounts', 'general-manager'])]
+    case WorkflowResolve = 'workflow.resolve';
+
     // Employee
+    #[PermissionDefinition('employee', 'View employee ID cards', 'Preview and download employee ID cards.', ['admin', 'hr'])]
+    case EmployeeCardView = 'employee.id_card.view';
+    #[PermissionDefinition('employee', 'Record employee settlement payment', 'Record employee settlement payment.', ['admin', 'accounts'])]
+    case EmployeeSettlementPayment = 'employee.settlement.payment';
+    #[PermissionDefinition('employee', 'Approve employee settlement', 'Approve employee settlement.', ['admin', 'accounts'])]
+    case EmployeeSettlementApprove = 'employee.settlement.approve';
+    #[PermissionDefinition('employee', 'Calculate employee settlement', 'Calculate employee settlement.', ['admin', 'accounts'])]
+    case EmployeeSettlementCalculate = 'employee.settlement.calculate';
+    #[PermissionDefinition('employee', 'Record separation and clearance reviews', 'Record separation and clearance reviews.', ['admin', 'hr'])]
+    case EmployeeOffboardingReview = 'employee.offboarding.review';
+    #[PermissionDefinition('employee', 'Manage employee policies', 'Manage employee policies.', ['admin', 'hr'])]
+    case EmployeePolicyManage = 'employee.policy.manage';
+    #[PermissionDefinition('employee', 'Assign employee codes', 'Assign employee codes.', ['admin', 'hr'])]
+    case EmployeeCodeAssign = 'employee.code.assign';
+    #[PermissionDefinition('employee', 'Assign and change manual employee codes', 'Assign and change manual employee codes.', ['admin', 'hr'])]
+    case EmployeeCodeOverride = 'employee.code.override';
+    #[PermissionDefinition('employee', 'Assign and change work email', 'Assign and change work email.', ['admin', 'hr'])]
+    case EmployeeWorkEmailUpdate = 'employee.work_email.update';
+    #[PermissionDefinition('employee', 'Review onboarding readiness and complete onboarding', 'Review onboarding readiness and complete onboarding.', ['admin', 'hr'])]
+    case EmployeeOnboardingReview = 'employee.onboarding.review';
+    #[PermissionDefinition('employee', 'Approve onboarding exceptions', 'Approve onboarding exceptions.', ['admin', 'hr'])]
+    case EmployeeOnboardingException = 'employee.onboarding.exception';
+    #[PermissionDefinition('employee', 'Review and confirm probation', 'Review and confirm probation.', ['admin', 'hr'])]
+    case EmployeeProbationReview = 'employee.probation.review';
+    #[PermissionDefinition('employee', 'View, suspend and restore employee mailboxes', 'View, suspend and restore employee mailboxes.', ['admin', 'hr'])]
+    case EmployeeMailboxManage = 'employee.mailbox.manage';
     #[PermissionDefinition('employee', 'Create new user for employee', 'Allows authorized users to create new user for employee.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case EmployeeAccountCreate = 'employee.account.create';
     #[PermissionDefinition('employee', 'Assign employment roles', 'Delegate the employee, intern and contract roles during onboarding.', ['hr', 'ta', 'general-manager'])]

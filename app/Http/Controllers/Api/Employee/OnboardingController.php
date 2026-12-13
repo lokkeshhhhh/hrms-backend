@@ -10,6 +10,7 @@ use App\Http\Requests\Employee\JoiningConfirmationRequest;
 use App\Models\Employee;
 use App\Services\Employee\OnboardingService;
 use App\Support\ApiPayload;
+use Illuminate\Http\Request;
 
 final class OnboardingController extends ApiController
 {
@@ -17,9 +18,9 @@ final class OnboardingController extends ApiController
 
     public function store(EmployeeRequest $request)
     {
-        $this->service->store($request->validated(), $request->user());
+        $employee = $this->service->store($request->validated(), $request->user());
 
-        return ApiPayload::send(message: 'Employee added successfully');
+        return ApiPayload::send(['employee' => $employee], 'Employee added successfully.', 201);
     }
 
     public function storeInitialData(InitialEmployeeCreationRequest $request)
@@ -50,9 +51,9 @@ final class OnboardingController extends ApiController
         return ApiPayload::send(message: $sent ? 'Document reupload mail sent successfully.' : 'No rejected documents found.');
     }
 
-    public function activateEmployee(Employee $employee)
+    public function activateEmployee(Request $request, Employee $employee)
     {
-        $this->service->activateEmployee($employee);
+        $this->service->activateEmployee($employee, $request->user());
 
         return ApiPayload::send(message: 'Employee status updated successfully.');
     }

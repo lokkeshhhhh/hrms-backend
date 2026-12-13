@@ -5,10 +5,14 @@ namespace App\Services\Employee;
 use App\Enums\Employee\EmployeeStatus;
 use App\Enums\Employee\ExitStatus;
 use App\Enums\Employee\ExitType;
+use App\Enums\Permission;
 use App\Models\Employee;
 use App\Models\EmployeeDocumentType;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -17,6 +21,7 @@ final class OffboardingService
     public function __construct(
         private readonly DocumentService $documents,
         private readonly EmployeeAccountService $accounts,
+        private readonly OffboardingReadinessService $readiness,
     ) {}
 
     public function finishDeboard(int $id, array $files, int $actor, array $metadata): void
@@ -28,7 +33,7 @@ final class OffboardingService
                 if ($employee->exit_status !== ExitStatus::Pending) {
                     return;
                 }
-                abort_unless($employee->exit_type, 422, 'Record the employee’s separation before deboarding.');
+                $this->readiness->enforce($employee, 'deboard');
                 if ($files !== []) {
                     $type = EmployeeDocumentType::active()->sharedLock()->find((int) config('variable.other_employee_document_type_id'));
                     abort_unless($type, 422, 'Configure the other document type before storing offboarding documents.');
@@ -41,7 +46,7 @@ final class OffboardingService
                     'status' => EmployeeStatus::exiting($employee->exit_type, ExitStatus::Deboarded),
                     'deboarding_date' => today()->toDateString(),
                 ]);
-                $this->accounts->syncMailboxSuspension($employee, true);
+                $this->accounts->setSuspension($employee, true);
             });
         } catch (Throwable $error) {
             $this->documents->discardUploads($paths);
@@ -53,21 +58,37 @@ final class OffboardingService
     {
         DB::transaction(function () use ($data, $canChangeExitDetails) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($data['id']);
-            abort_if($employee->exit_status === ExitStatus::Settled, 422, 'This employee’s settlement is complete.');
-            $employee->fill(Arr::only($data, ['last_working_date', 'fnf_date']) + ['fnf_date' => null]);
+            abort_unless($employee->exit_status === ExitStatus::Pending, 422, 'Deboarded or settled separations cannot be changed.');
+            $newSeparation = $employee->exit_type === null;
+            abort_if($newSeparation && ! in_array($employee->status, [EmployeeStatus::Active, EmployeeStatus::Probation], true),
+                422, 'Separation requires an existing employment relationship.');
+            $employee->fill(Arr::only($data, ['last_working_date', 'fnf_date']));
             if ($canChangeExitDetails) {
                 $type = ExitType::from($data['separation_type']);
+                if ($newSeparation && ! filled($data[$type === ExitType::Termination ? 'termination_date' : 'resignation_date'] ?? null)
+                    && ! ($type === ExitType::Termination && filled($data['resignation_date'] ?? null))) {
+                    throw ValidationException::withMessages(['separation_date' => 'Record the effective separation date.']);
+                }
                 $employee->separation_type = $type;
-                $employee->status = EmployeeStatus::exiting($type, $employee->exit_status, $employee->is_suspended);
-                $fields = ['resignation_date', 'opted_for_buyout', 'buyout_amount', 'resignation_acceptance_date', 'notice_period_days'];
-                $employee->fill(Arr::only($data, $fields) + array_fill_keys($fields, null));
+                $employee->status = EmployeeStatus::exiting($type);
+                $fields = ['resignation_date', 'termination_date', 'opted_for_buyout', 'buyout_amount', 'resignation_acceptance_date', 'notice_period_days'];
+                $employee->fill(Arr::only($data, $fields));
+                if ($type === ExitType::Termination && empty($data['termination_date']) && filled($data['resignation_date'] ?? null)) {
+                    $employee->termination_date = $data['resignation_date'];
+                    $employee->resignation_date = null;
+                }
             }
             $employee->fill(Arr::only($data, 'separation_reason'));
             abort_unless($employee->exit_type, 422, 'Record the employee’s separation first.');
             $this->validateDates($employee);
+            if ($employee->isDirty(['separation_type', 'last_working_date', 'resignation_date', 'termination_date'])) {
+                $review = $employee->offboarding_review ?? [];
+                unset($review['separation_approval']);
+                $employee->forceFill(['offboarding_review' => (object) $review]);
+            }
             $employee->save();
 
-            if ($employee->last_working_date < today()->toDateString() && ! $employee->is_suspended) {
+            if ($employee->last_working_date < today()->toDateString()) {
                 $this->accounts->setSuspension($employee, true);
             }
         });
@@ -77,7 +98,9 @@ final class OffboardingService
     {
         DB::transaction(function () use ($id) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($id);
-            abort_if($employee->exit_status === ExitStatus::Settled, 422, 'This employee’s settlement is complete.');
+            abort_if($employee->exit_status !== ExitStatus::Pending || $employee->exit_type === ExitType::Termination
+                || ($employee->last_working_date !== null && $employee->last_working_date < today()->toDateString()),
+                422, 'Only a pending resignation before the last working date can be revoked.');
             if (! $employee->exit_type) {
                 return;
             }
@@ -93,7 +116,7 @@ final class OffboardingService
                 'deboarding_date' => null,
                 'fnf_date' => null,
             ]);
-            $this->accounts->syncMailboxSuspension($employee, false);
+            $employee->forceFill(['offboarding_review' => (object) []])->save();
         });
     }
 
@@ -102,52 +125,61 @@ final class OffboardingService
         DB::transaction(function () use ($employee, $data) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             abort_unless($employee->exit_type && $employee->exit_status === ExitStatus::Pending, 422, 'A pending separation is required to extend notice.');
-            $employee->fill($data + ['fnf_date' => null]);
+            $revised = CarbonImmutable::parse($data['last_working_date'])->toDateString();
+            abort_unless($employee->last_working_date !== null && $revised > $employee->last_working_date
+                && $employee->last_working_date >= today()->toDateString(), 422, 'Extend a current notice period to a later date.');
+            $employee->fill($data);
             $this->validateDates($employee);
-            $this->accounts->setSuspension($employee, false);
+            $review = $employee->offboarding_review ?? [];
+            unset($review['separation_approval']);
+            $employee->forceFill(['offboarding_review' => (object) $review])->save();
         });
     }
 
     private function validateDates(Employee $employee): void
     {
-        if ($employee->last_working_date < $employee->joining_date) {
-            throw ValidationException::withMessages(['last_working_date' => 'The last working date must be on or after the joining date.']);
+        $last = CarbonImmutable::parse($employee->last_working_date)->toDateString();
+        $effectiveDate = $employee->separation_type === ExitType::Termination ? $employee->termination_date : $employee->resignation_date;
+        if ($employee->joining_date === null || $last < $employee->joining_date || ($effectiveDate !== null && $last < CarbonImmutable::parse($effectiveDate)->toDateString())) {
+            throw ValidationException::withMessages(['last_working_date' => 'The last working date must be on or after joining and the separation record date.']);
         }
         if ($employee->resignation_date && $employee->resignation_acceptance_date
-            && $employee->resignation_acceptance_date < $employee->resignation_date) {
+            && CarbonImmutable::parse($employee->resignation_acceptance_date)->lt(CarbonImmutable::parse($employee->resignation_date))) {
             throw ValidationException::withMessages(['resignation_acceptance_date' => 'The acceptance date must be on or after the resignation date.']);
         }
     }
 
     public function getDuesData(Employee $employee): array
     {
-        $employee->load([
-            'assignedAssets:id,employee_id,is_recovered,asset_stock_id,assigned_on' => [
-                'assetStock:id,asset_type_id,serial_number,asset_code' => [
-                    'assetType:id,brand,model',
-                ],
-            ],
-            'Salaries' => fn ($query) => $query->where('status', 2),
-        ]);
+        $assets = Schema::hasTable('assets') ? $employee->assignedAssets()
+            ->select(['uuid', 'asset_stock_id', 'assigned_on'])
+            ->with('assetStock:id,serial_number,asset_code')->get()->map(fn ($asset) => [
+                'id' => $asset->uuid, 'assigned_on' => $asset->assigned_on,
+                'serial_number' => $asset->assetStock?->serial_number, 'asset_code' => $asset->assetStock?->asset_code,
+            ]) : [];
+        $salaries = Schema::hasTable('salaries') ? $employee->salaries()->where('status', 2)
+            ->get(['uuid', 'salary_date', 'total_salary', 'is_fully_paid'])
+            ->map(fn ($salary) => ['id' => $salary->uuid, 'date' => $salary->salary_date,
+                'total_salary' => $salary->total_salary, 'fully_paid' => (bool) $salary->is_fully_paid]) : [];
 
-        return [
-            'unrecovered_assets' => $employee->assignedAssets,
-            'on_hold_salaries' => $employee->Salaries,
-        ];
+        return ['unrecovered_assets' => $assets, 'on_hold_salaries' => $salaries];
     }
 
-    public function completeFnf(Employee $employee): void
+    public function completeFnf(Employee $employee, User $actor): void
     {
-        DB::transaction(function () use ($employee) {
+        abort_unless($actor->can(Permission::EmployeeSettlementComplete->value), 403);
+        DB::transaction(function () use ($employee, $actor) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             if ($employee->exit_status === ExitStatus::Settled) {
                 return;
             }
-
-            abort_unless($employee->exit_type, 422, 'Record the employee’s separation before settlement.');
-            $employee->update(['status' => EmployeeStatus::exiting($employee->exit_type, ExitStatus::Settled)]);
-            $employee->user?->update(['status' => false]);
-            $this->accounts->syncMailboxSuspension($employee, true);
+            $this->readiness->enforce($employee, 'close');
+            $employee->forceFill([
+                'status' => EmployeeStatus::exiting($employee->exit_type, ExitStatus::Settled),
+                'fnf_completed_at' => now(),
+            ])->save();
+            $this->accounts->setSuspension($employee, true);
+            activity('settlement')->performedOn($employee)->causedBy($actor)->event('closed')->log('Employee settlement closed');
         });
     }
 }

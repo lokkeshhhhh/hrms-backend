@@ -18,7 +18,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Throwable;
 
 final class EmployeeService
 {
@@ -26,18 +25,19 @@ final class EmployeeService
 
     public function index(string $group, ApiPagination $page): LengthAwarePaginator
     {
-        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_days', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'work_email', 'employee_code', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'is_suspended', 'user_id', 'deboarding_date', 'last_working_date', 'separation_type', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
+        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'fnf_completed_at', 'termination_date', 'onboarding_completed_at', 'opted_for_buyout', 'buyout_amount', 'notice_period_days', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'work_email', 'employee_code', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'is_suspended', 'user_id', 'deboarding_date', 'last_working_date', 'separation_type', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
             fn ($query) => $query->whereIn('status', EmployeeStatus::archived()),
             fn ($query) => $query->whereNotIn('status', EmployeeStatus::archived()),
-        )->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
-            $query->where('status', DocumentRequestStatus::PendingUpload->value);
-        }, 'documentRequests as total_uploaded_documents' => function ($query) {
-            $query->where('status', DocumentRequestStatus::PendingVerification->value);
-        }, 'documentRequests as total_verified_documents' => function ($query) {
-            $query->whereIn('status', [DocumentRequestStatus::Fulfilled->value, DocumentRequestStatus::PendingPhysicalReceipt->value]);
-        }, 'documentRequests as total_rejected_documents' => function ($query) {
-            $query->where('status', DocumentRequestStatus::Rejected->value);
-        }])->with(['department:id,name', 'subDepartment:id,name', 'designation:id,name'])->orderBy('fname')->orderBy('id');
+        )->addSelect(['account_status' => User::select('status')->whereColumn('users.id', 'employees.user_id')])
+            ->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
+                $query->where('status', DocumentRequestStatus::PendingUpload->value);
+            }, 'documentRequests as total_uploaded_documents' => function ($query) {
+                $query->where('status', DocumentRequestStatus::PendingVerification->value);
+            }, 'documentRequests as total_verified_documents' => function ($query) {
+                $query->whereIn('status', [DocumentRequestStatus::Fulfilled->value, DocumentRequestStatus::PendingPhysicalReceipt->value]);
+            }, 'documentRequests as total_rejected_documents' => function ($query) {
+                $query->where('status', DocumentRequestStatus::Rejected->value);
+            }])->with(['department:id,name', 'subDepartment:id,name', 'designation:id,name'])->orderBy('fname')->orderBy('id');
         match ($group) {
             'onboarding' => $query->where('status', EmployeeStatus::Onboarding),
             'exiting' => $query->whereIn('status', EmployeeStatus::separating()),
@@ -79,13 +79,7 @@ final class EmployeeService
     public function updateProfile(User $actor, UploadedFile $file): void
     {
         $employee = $actor->employee()->firstOrFail();
-        $filename = $this->photos->storeMedia($file);
-        try {
-            $employee->update(['profile_image' => $filename]);
-        } catch (Throwable $error) {
-            $this->photos->delete($filename);
-            throw $error;
-        }
+        $this->photos->upload($employee, $file, $actor->id);
     }
 
     public function destroyNew(int $id)

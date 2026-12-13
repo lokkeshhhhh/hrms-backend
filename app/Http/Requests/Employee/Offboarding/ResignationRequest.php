@@ -37,6 +37,7 @@ final class ResignationRequest extends EmployeeDetailsRequest
             'separation_type' => [Rule::requiredIf($this->routeIs('employee.resignationProcess') || $this->user()->hasRole('admin')), 'nullable', Rule::enum(ExitType::class)],
             'separation_reason' => 'sometimes|nullable|string',
             'resignation_date' => 'nullable|date',
+            'termination_date' => 'nullable|date',
             'opted_for_buyout' => 'nullable|boolean',
             'buyout_amount' => 'nullable|numeric|decimal:0,2|min:0|max:9999999999.99',
             'resignation_acceptance_date' => 'nullable|date',

@@ -3,66 +3,33 @@
 namespace App\Http\Requests\Employee;
 
 use App\Support\EmployeeDetails;
-use Illuminate\Contracts\Validation\ValidationRule;
 
 class InitialEmployeeCreationRequest extends EmployeeDetailsRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
-        return $this->phoneRules() + $this->personalInformationRules() + $this->employmentRules() + EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id')) + [
-            'fname' => 'required|string|max:191',
-            'mname' => 'nullable|string|max:191',
-            'lname' => 'required|string|max:191',
-            'personal_email' => 'required|email|max:191',
-            'joining_date' => 'required|date',
-            'is_probation' => $this->probationFlagRules(),
-            'probation_period_days' => 'required|integer|between:0,32767',
-            'appointment_date' => 'required|date',
-            'ctc' => 'nullable|numeric|decimal:0,2|min:0|max:9999999999.99',
-        ];
+        return $this->phoneRules() + $this->personalInformationRules() + $this->employmentRules()
+            + EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id'), 'sometimes') + [
+                'fname' => 'required|string|max:191',
+                'mname' => 'nullable|string|max:191',
+                'lname' => 'required|string|max:191',
+                'personal_email' => 'required|email|max:191',
+                'dob' => 'sometimes|nullable|date|before:today',
+                'joining_date' => 'sometimes|required|date',
+                'is_probation' => $this->probationFlagRules(),
+                'probation_period_days' => 'sometimes|required|integer|between:0,32767',
+                'appointment_date' => 'sometimes|nullable|date',
+                'confirmation_date' => 'prohibited',
+                'ctc' => 'nullable|numeric|decimal:0,2|min:0|max:9999999999.99',
+            ];
     }
 
-    public function messages(): array
+    public function after(): array
     {
-        return [
-            'fname.required' => 'First name field is required',
-            'fname.max' => 'Field cannot be more than 191 characters long',
-            'mname.max' => 'Field cannot be more than 191 characters long',
-            'lname.required' => 'Last name field is required',
-            'personal_email.required' => 'Personal email field is required',
-            'personal_email.email' => 'Field must be a valid email',
-            'personal_email.max' => 'Field cannot be more than 191 characters long',
-            'pri_country_code.required' => 'Country code field is required',
-            'pri_phone_number.required' => 'Phone number field is required',
-            'pri_phone_number.numeric' => 'Phone number field can only accept positive numeric values',
-            'pri_phone_number.integer' => 'Phone number field can only accept positive numeric values',
-            'pri_phone_number.min_digits' => 'Field cannot be less than 10 numbers',
-            'department_id.required' => 'Department field is required',
-            'department_id.exists' => 'Invalid department field value',
-            'sub_department_id.required' => 'Sub department field is required',
-            'sub_department_id.exists' => 'Invalid sub department field value',
-            'designation_id.required' => 'Designation field is required',
-            'designation_id.exists' => 'Invalid designation field value',
-            'joining_date.required' => 'Joining date field is required',
-            'joining_date.date' => 'Field must be a valid date',
-            'probation_period_days.required' => 'Probation period is required',
-            'probation_period_days.integer' => 'Invalid probation period',
-            'probation_period_days.min' => 'Probation period cannot be less than 0',
-            'appointment_date.required' => 'Appointment date field is required',
-            'appointment_date.date' => 'Field must be a valid date',
-        ];
+        return [function ($validator): void {
+            if ($this->anyFilled(['sub_department_id', 'designation_id']) && ! $this->filled('department_id')) {
+                $validator->errors()->add('department_id', 'Provide the parent department.');
+            }
+        }];
     }
 }

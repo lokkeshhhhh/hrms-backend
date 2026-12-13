@@ -3,80 +3,104 @@
 namespace App\Services\Employee;
 
 use App\Enums\Employee\EmploymentType;
+use App\Enums\Permission;
+use App\Models\Employee;
+use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
-class EmployeeEmailService
+final class EmployeeEmailService
 {
-    private $url;
-
-    private $domain;
-
-    private $username;
-
-    private $password;
-
-    public function __construct()
+    public function provision(Employee $employee, User $actor, string $password): void
     {
-        $this->url = config('variable.email_generator_url');
-        $this->domain = config('variable.email_generator_domain');
-        $this->username = config('variable.email_generator_username');
-        $this->password = config('variable.email_generator_password');
+        abort_unless($actor->can(Permission::EmployeeMailboxCreate->value), 403);
+        $email = $this->providerEmail((string) $employee->work_email);
+        abort_if($this->status($email)['exists'], 409, 'A mailbox already exists for this address.');
+        $this->call('add_pop', [
+            'email' => strstr($email, '@', true),
+            'password' => $password,
+            'quota' => $employee->employment_type === EmploymentType::FTE ? 500 : 100,
+            'domain' => config('variable.email_generator_domain'),
+        ]);
+        Employee::whereKey($employee->id)->where('work_email', $email)->update(['mailbox_pending' => false]);
+        activity('employee-mailbox')->performedOn($employee)->causedBy($actor)
+            ->event('provisioned')->log('External employee mailbox provisioned');
     }
 
-    public function create(array $request)
+    public function status(string $email): array
     {
-        $password = $request['password'];
-        $email = explode('@', $request['email_address']);
-
-        $quota = $request['employment_type'] === EmploymentType::FTE ? '500' : '100';
-
-        $emailCreationUrl = $this->url.'add_pop?email='.urlencode($email[0]).'&password='.urlencode($password).'&quota='.$quota.'&domain='.$this->domain;
-
-        $response = Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($emailCreationUrl)->json();
-        $isSuccessful = (bool) ($response['status'] ?? false);
-        if (! $isSuccessful) {
-            logger()->warning('The mailbox provider declined an account creation request.');
+        $email = $this->providerEmail($email);
+        $data = $this->call('list_pops_with_disk', ['email' => $email]);
+        foreach ($data as $mailbox) {
+            if (strcasecmp((string) ($mailbox['email'] ?? ''), $email) === 0) {
+                return [
+                    'exists' => true,
+                    'login_suspended' => isset($mailbox['suspended_login'])
+                        ? filter_var($mailbox['suspended_login'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null,
+                    'outgoing_suspended' => isset($mailbox['suspended_outgoing'])
+                        ? filter_var($mailbox['suspended_outgoing'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null,
+                ];
+            }
         }
 
-        return $isSuccessful;
+        return ['exists' => false, 'login_suspended' => null, 'outgoing_suspended' => null];
     }
 
-    public function suspend(string $emailAddress)
+    public function setSuspended(Employee $employee, User $actor, bool $suspended): void
     {
-        $urls = [
-            $this->url.'suspend_login?email='.urlencode($emailAddress).'&domain='.urlencode($this->domain),
-            $this->url.'suspend_outgoing?email='.urlencode($emailAddress).'&domain='.urlencode($this->domain),
-        ];
-
-        foreach ($urls as $key => $url) {
-            Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($url);
-        }
+        abort_unless($actor->can(Permission::EmployeeMailboxManage->value), 403);
+        $email = $this->providerEmail((string) $employee->work_email);
+        $prefix = $suspended ? 'suspend_' : 'unsuspend_';
+        $this->call($prefix.'login', ['email' => $email]);
+        $this->call($prefix.'outgoing', ['email' => $email]);
+        activity('employee-mailbox')->performedOn($employee)->causedBy($actor)
+            ->event($suspended ? 'suspended' : 'restored')->log('External employee mailbox access updated');
     }
 
-    public function unsuspend(string $emailAddress)
+    public function updatePassword(array $data): bool
     {
-        $urls = [
-            $this->url.'unsuspend_login?email='.urlencode($emailAddress).'&domain='.urlencode($this->domain),
-            $this->url.'unsuspend_outgoing?email='.urlencode($emailAddress).'&domain='.urlencode($this->domain),
-        ];
+        $this->call('passwd_pop', [
+            'email' => $this->providerEmail($data['email']),
+            'password' => $data['password'],
+        ]);
 
-        foreach ($urls as $key => $url) {
-            Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($url);
-        }
+        return true;
     }
 
-    public function updatePassword(array $request)
+    public function testConnection(): void
     {
-        $email = urlencode($request['email']);
-        $password = urlencode($request['password']);
-        $passwordUpdateUrl = $this->url.'passwd_pop?email='.$email.'&password='.$password;
-        $response = Http::timeout(10)->withBasicAuth($this->username, $this->password)->get($passwordUpdateUrl)->json();
+        $this->call('list_pops_with_disk', ['email' => 'hrms-connection-check@'.config('variable.email_generator_domain')]);
+    }
 
-        $isSuccessful = (bool) ($response['status'] ?? false);
-        if (! $isSuccessful) {
-            logger()->warning('The mailbox provider declined a password update request.');
+    private function providerEmail(string $email): string
+    {
+        abort_unless(filter_var($email, FILTER_VALIDATE_EMAIL), 422, 'Set a valid employee work email.');
+        abort_unless(strcasecmp(substr(strrchr($email, '@'), 1), (string) config('variable.email_generator_domain')) === 0,
+            422, 'The email address is outside the configured mailbox domain.');
+
+        return strtolower($email);
+    }
+
+    private function call(string $operation, array $parameters): array
+    {
+        $url = config('variable.email_generator_url');
+        $username = config('variable.email_generator_username');
+        $password = config('variable.email_generator_password');
+        abort_unless(is_string($url) && parse_url($url, PHP_URL_SCHEME) === 'https'
+            && is_string($username) && filled($username) && is_string($password) && filled($password)
+            && filled(config('variable.email_generator_domain')), 503, 'The mailbox provider is not configured.');
+
+        try {
+            $response = Http::timeout(10)->withoutRedirecting()->withBasicAuth($username, $password)->asForm()
+                ->post(rtrim($url, '/').'/'.$operation, $parameters);
+        } catch (ConnectionException) {
+            abort(502, 'The mailbox provider could not be reached.');
         }
+        $result = $response->json();
+        $result = $result['result'] ?? $result;
+        abort_unless($response->successful() && in_array($result['status'] ?? null, [1, true, '1'], true),
+            502, 'The mailbox provider declined the request.');
 
-        return $isSuccessful;
+        return (array) ($result['data'] ?? []);
     }
 }
