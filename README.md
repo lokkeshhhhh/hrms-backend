@@ -38,7 +38,7 @@ Employee management and self-service routes are under `/api/v1/employees`.
 | --- | --- |
 | View the directory | `GET /api/v1/employees` |
 | Start onboarding | `POST /api/v1/employees` |
-| Create an employee with an account | `POST /api/v1/employees/onboarding/direct` |
+| Create an employee through direct onboarding | `POST /api/v1/employees/onboarding/direct` |
 | Send a joining invitation | `POST /api/v1/employees/onboarding/invitations` |
 | Manage document types | `/api/v1/employees/document-types` |
 | Download an employee document | `GET /api/v1/employees/documents/{employeeDocument}/download` |
@@ -47,7 +47,7 @@ Employee management and self-service routes are under `/api/v1/employees`.
 | Open a candidate upload link | `GET /api/v1/employee-onboarding/{hashedID}` |
 | Submit candidate documents | `POST /api/v1/employee-onboarding/submissions` |
 
-See the [employee API reference](docs/employee-api.md) for request IDs, file and metadata fields, and document review states.
+See the [employee API reference](docs/employee-api.md) and [lifecycle, managed storage and workflow guide](docs/lifecycle-storage-workflows.md) for the API contracts, Postman collection, and deployment instructions.
 
 The templates under `resources/views` generate documents, spreadsheets, and email. Employee onboarding documents and recruitment attachments uploaded through the API use private storage.
 
@@ -55,10 +55,14 @@ The templates under `resources/views` generate documents, spreadsheets, and emai
 
 Configure the HRMS settings in `.env.example` for the workflows in use. Set the corresponding task statuses, leave types, recruitment statuses, document types, and other reference IDs after creating their records. Attendance uses configured office IP addresses and optional geocoding. Onboarding and interview emails use Laravel mail and queues. Public document submission uses the configured reCAPTCHA secret.
 
-Run `php artisan queue:work` to process queued jobs and `php artisan schedule:work` for local scheduled tasks. The database queue uses `queues`, since `jobs` holds recruitment positions.
+Run workers for the `default`, `employee-workflows`, and `storage-migrations` queues. Run `php artisan schedule:work` locally or Laravel’s minute scheduler in production. The database queue uses `queues`, since `jobs` holds recruitment positions. The storage queue worker requires `--timeout=600` with a longer queue retry window.
 
 ## Tests
 
+Create a disposable PostgreSQL database named `hrms_backend_testing`. The test suite includes PostgreSQL integration tests that require the schema. Override `DB_HOST`, `DB_PORT`, `DB_USERNAME` and `DB_PASSWORD` for the test instance as needed.
+
 ```sh
-php artisan test
+APP_ENV=testing DB_DATABASE=hrms_backend_testing DB_URL= php artisan migrate
+DB_DATABASE=hrms_backend_testing DB_URL= php artisan test
+vendor/bin/pint --test --dirty
 ```

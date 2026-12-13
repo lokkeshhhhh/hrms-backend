@@ -577,7 +577,7 @@ class SalaryService
             // share data to view
             $pdf = Pdf::loadView('backend.salary.pdf', SalarySlip::data($employee, $salary));
             // download PDF file with download method
-            $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').$employee->employee_id.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
+            $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
 
             return $pdf->stream($filename);
         } else {

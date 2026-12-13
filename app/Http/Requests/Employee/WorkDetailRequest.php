@@ -25,7 +25,7 @@ class WorkDetailRequest extends EmployeeDetailsRequest
     {
         return EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id')) + [
             'people_manager' => ['nullable', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
-            'reporting_manager_id' => ['required', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
+            'reporting_manager_id' => ['nullable', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
             'sub_manager_id' => ['nullable', 'integer', Rule::exists('employees', 'user_id')->whereNull('deleted_at')],
         ];
     }
@@ -38,7 +38,6 @@ class WorkDetailRequest extends EmployeeDetailsRequest
             'designation_id.required' => 'Please select designation',
             'designation_id.exists' => 'Designation does not exist',
             'people_manager.exists' => 'People Manager does not exist',
-            'reporting_manager_id.required' => 'Please select Reporting Manager',
             'reporting_manager_id.exists' => 'Reporting Manager does not exist',
             'sub_department_id.required' => 'Please select Sub Department',
             'sub_department_id.exists' => 'Sub Department does not exist',

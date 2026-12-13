@@ -29,7 +29,7 @@ final class EmploymentLetterService
                 $issueDate = Carbon::today()->format('d F Y');
             }
             $pdf = Pdf::loadView('backend.onBoardingDoc.assetPolicy', compact('assets', 'employee', 'issueDate'));
-            $filename = 'Asset_Policy-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Asset_Policy-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -49,10 +49,10 @@ final class EmploymentLetterService
             $employee->agreement_date = now()->format('d F, Y');
             if (! $employee->isIntern()) {
                 $view = 'backend.onBoardingDoc.employeeAgreementV2';
-                $filename = 'Employee_Agreement-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+                $filename = 'Employee_Agreement-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             } else {
                 $view = 'backend.onBoardingDoc.internAgreementV2';
-                $filename = 'Intern_Agreement-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+                $filename = 'Intern_Agreement-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             }
             $pdf = Pdf::loadView($view, compact('employee', 'employmentLabel'));
             EmployeeDocumentAccessed::dispatch($employee, 'Agreement V2 document accessed.');
@@ -76,7 +76,7 @@ final class EmploymentLetterService
         if ($salaryBifurcation) {
             $fixedSalary = $salaryBifurcation->ctc ?? $employee->ctc ?? $employee->basic_salary * 12;
             $pdf = Pdf::loadView('backend.onBoardingDoc.appointmentLetter', compact('employee', 'appointmentDate', 'employeeName', 'hrManager', 'salaryBifurcation', 'fixedSalary'));
-            $filename = 'Appointment_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Appointment_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             EmployeeDocumentAccessed::dispatch($employee, 'Job Appointment letter accessed.');
 
             return $pdf->stream($filename);
@@ -90,7 +90,7 @@ final class EmploymentLetterService
         $employee = Employee::where('id', $id)->first();
         if ($employee) {
             $pdf = Pdf::loadView('backend.deboardingDoc.consent', compact('employee'));
-            $filename = 'Consent_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Consent_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -104,7 +104,7 @@ final class EmploymentLetterService
         if ($employee) {
             $designationName = $this->hrDesignationName();
             $pdf = Pdf::loadView('backend.deboardingDoc.internCertificate', compact('employee', 'designationName'));
-            $filename = 'Internship_Certificate-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Internship_Certificate-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -117,7 +117,7 @@ final class EmploymentLetterService
         $employee = Employee::where('id', $id)->first();
         if ($employee) {
             $pdf = Pdf::loadView('backend.deboardingDoc.documentConsent', compact('employee'));
-            $filename = 'Document_Consent-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Document_Consent-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -131,7 +131,7 @@ final class EmploymentLetterService
         if ($employee) {
             $designationName = $this->hrDesignationName();
             $pdf = Pdf::loadView('backend.deboardingDoc.fnfSettlement', compact('employee', 'designationName'));
-            $filename = 'FNF_Settlement-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'FNF_Settlement-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             EmployeeDocumentAccessed::dispatch($employee, 'FnF Settlement letter accessed.');
 
             return $pdf->stream($filename);
@@ -146,7 +146,7 @@ final class EmploymentLetterService
         if ($employee) {
             $designationName = $this->hrDesignationName();
             $pdf = Pdf::loadView('backend.deboardingDoc.experienceLetter', compact('employee', 'character', 'designationName'));
-            $filename = 'Experience_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Experience_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             EmployeeDocumentAccessed::dispatch($employee, 'Experience letter accessed.');
 
             return $pdf->stream($filename);
@@ -164,7 +164,7 @@ final class EmploymentLetterService
         if ($employee) {
             $designationName = $this->hrDesignationName();
             $pdf = Pdf::loadView('backend.deboardingDoc.relievingLetter', compact('employee', 'resignationDate', 'noticePeriodType', 'type', 'designationName'));
-            $filename = 'Relieving_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Relieving_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             EmployeeDocumentAccessed::dispatch($employee, 'Relieving letter accessed.');
 
             return $pdf->stream($filename);
@@ -184,7 +184,7 @@ final class EmploymentLetterService
             $noticePeriodType = $employee->opted_for_buyout;
             $designationName = $this->hrDesignationName();
             $pdf = Pdf::loadView('backend.deboardingDoc.relievingLetter', compact('employee', 'designationName', 'type', 'noticePeriodType'));
-            $filename = 'Relieving_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Relieving_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
             EmployeeDocumentAccessed::dispatch($employee, 'Relieving letter accessed.');
 
             return $pdf->stream($filename);
@@ -198,7 +198,7 @@ final class EmploymentLetterService
         $employee = Employee::where('id', $id)->first();
         if ($employee) {
             $pdf = Pdf::loadView('backend.deboardingDoc.certificate', compact('employee'))->setPaper('a4', 'landscape');
-            $filename = 'Certificate-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Certificate-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -213,7 +213,7 @@ final class EmploymentLetterService
             $allProjects = ProjectEmployee::where('employee_id', $employee->id)->with('project')->get();
             $projects = $allProjects->pluck('project')->where('status', '1')->where('is_completed', '0');
             $pdf = Pdf::loadView('backend.deboardingDoc.acknowledgementLetter', compact('employee', 'projects'));
-            $filename = 'Acknowledgement_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Acknowledgement_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -228,7 +228,7 @@ final class EmploymentLetterService
             $allProjects = ProjectEmployee::where('employee_id', $employee->id)->with('project')->get();
             $projects = $allProjects->pluck('project')->where('status', '1')->where('is_completed', '0');
             $pdf = Pdf::loadView('backend.deboardingDoc.internAcknowledgementLetter', compact('employee', 'projects'));
-            $filename = 'Intern_Acknowledgement_Letter-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Intern_Acknowledgement_Letter-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {
@@ -241,7 +241,7 @@ final class EmploymentLetterService
         $employee = Employee::where('id', $id)->first();
         if ($employee) {
             $pdf = Pdf::loadView('backend.deboardingDoc.exitInterview', compact('employee'));
-            $filename = 'Exit_Interview-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
+            $filename = 'Exit_Interview-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'.pdf';
 
             return $pdf->stream($filename);
         } else {

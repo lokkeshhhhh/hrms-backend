@@ -19,6 +19,7 @@ use App\Services\Employee\DocumentService;
 use App\Support\ApiPagination;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class EmployeeDocumentController extends ApiController
@@ -58,6 +59,22 @@ final class EmployeeDocumentController extends ApiController
     public function download(EmployeeDocument $employeeDocument): StreamedResponse
     {
         return $this->service->download($employeeDocument);
+    }
+
+    public function downloadLink(EmployeeDocument $employeeDocument, Request $request)
+    {
+        $expires = now()->addMinutes(5);
+        $path = URL::temporarySignedRoute('employee.documents.temporary-download', $expires,
+            ['employeeDocument' => $employeeDocument->uuid, 'viewer' => $request->user()->uuid], absolute: false);
+
+        return ApiPayload::send(['path' => $path, 'expires_at' => $expires->toISOString()]);
+    }
+
+    public function temporaryDownload(EmployeeDocument $employeeDocument, Request $request): StreamedResponse
+    {
+        abort_unless($request->query('viewer') === $request->user()->uuid, 403);
+
+        return $this->download($employeeDocument);
     }
 
     public function uploadDocumentsReferences(string $hashedID)

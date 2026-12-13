@@ -2,6 +2,8 @@
 
 This reference covers employee lifecycle and organization catalog routes. [Employee route declarations](../routes/api/employee.php)
 
+The [lifecycle, managed storage and workflow guide](lifecycle-storage-workflows.md) documents policy configuration, code formats, independent account setup, settlement approval and payment, provider migration, digital ID cards and workflows.
+
 ## Contents
 
 - [Access and database conventions](#access-and-database-conventions)
@@ -22,9 +24,7 @@ This reference covers employee lifecycle and organization catalog routes. [Emplo
 - Protected routes use Sanctum, the active-user check, and the permissions shown for the route. When a route accepts alternative permissions, a direct grant or an inherited grant is sufficient. Scope checks still apply. Public candidate routes use an encrypted employee token and throttling at 15 requests per minute. Upload submissions also validate reCAPTCHA. [Middleware registration](../bootstrap/app.php) · [EnsureUserIsActive](../app/Http/Middleware/EnsureUserIsActive.php) · [Permission](../app/Enums/Permission.php) · [Encrypt](../app/Traits/Encrypt.php)
 - An employee row ID is `employees.id`. The issued employee code is `employees.employee_id`. The attached login uses `employees.user_id`. Route parameters and body fields identify different record types in some workflows, which each route documents. [Employee](../app/Models/Employee.php)
 - **Reads** and **Writes** list the tables used by the handler, validation, relationships, and downstream actions. The common access checks can use `users`, `employees`, `personal_access_tokens`, and the Spatie tables `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, and `role_has_permissions`. Those checks are shared by protected routes. A write to `queues` applies when mail uses the database queue. External calls and private files are described in the route logic. [User](../app/Models/User.php) · [Queue configuration](../config/queue.php) · [PrivateMedia](../app/Support/PrivateMedia.php)
-- The staged workflow starts with a candidate record, then document collection and review, followed by ID and work email assignment, HRMS account creation, and mailbox provisioning. HRMS account creation checks identity, role, and both email addresses. Document approval remains an HR workflow step without an account-creation gate. [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [EmployeeAccountService::createEmail](../app/Services/Employee/EmployeeAccountService.php#L141)
-
-The invitation, expired-link, rejected-document, HRMS credentials, and webmail credential mailables each reference a view that is missing from this checkout. The routes show where the messages are queued. Delivering those messages requires the corresponding templates. [EmployeeJoiningConfirmed](../app/Mail/EmployeeJoiningConfirmed.php) · [ExpiredLinkRequested](../app/Mail/ExpiredLinkRequested.php) · [RejectedDocumentsReupload](../app/Mail/RejectedDocumentsReupload.php) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php) · [WebmailAccountCreated](../app/Mail/WebmailAccountCreated.php)
+- The staged workflow collects and verifies candidate information, finalizes employment details, assigns identity and checks readiness before provisioning. Employment activation, access enablement, onboarding completion and external mailboxes use independent operations. [Lifecycle guide](lifecycle-storage-workflows.md#onboarding-and-accounts)
 
 ## Public identifiers
 
@@ -59,7 +59,7 @@ The active migrations create the login, role, permission, and country tables. Ot
 
 ### Employee detail objects
 
-Detail write routes accept JSON objects with the keys below that belong to the route. Existing flat request fields are also accepted where applicable. The API rejects unknown object keys. PostgreSQL enforces the shape of stored JSONB objects and the type and constraints of individual columns. Department, sub-department and designation are required for both onboarding paths. The API checks that the sub-department and designation belong to the selected department and that a team-specific designation matches the selected sub-department. PostgreSQL enforces department and team consistency for employee assignments, including changes to a designation’s team.
+Detail write routes accept JSON objects with the keys below that belong to the route. Existing flat request fields are also accepted where applicable. The API rejects unknown object keys. PostgreSQL enforces the shape of stored JSONB objects and the type and constraints of individual columns. Department, sub-department and designation may be omitted when creating a staged record. Direct onboarding and account provisioning require these assignments. The API checks that the sub-department and designation belong to the selected department and that a team-specific designation matches the selected sub-department. PostgreSQL enforces department and team consistency for employee assignments, including changes to a designation’s team.
 
 | Object | Fields |
 | --- | --- |
@@ -74,9 +74,9 @@ Detail write routes accept JSON objects with the keys below that belong to the r
 
 `organization_details`, `employment_details`, and `payroll_details` group related fields in the API. Their values are stored as individual PostgreSQL columns. Employment dates use the date type and CTC uses `numeric(12,2)`. The API validates CTC as nonnegative with up to two decimal places, employment periods as nonnegative whole numbers, and UAN and ESIC as 12- and 17-digit strings.
 
-The joining date is required. The employee identifier fields are `employee_code` and `work_email`. The employee record also stores `profile_image`, `blood_group`, `marital_status`, `nationality`, `pan_number`, and `gst_number`. Direct onboarding can provide `document_details.received_documents` as a list of labels. HRMS manages the upload-link expiry date and closure flag.
+The joining date can be supplied during employment finalization. The employee identifier fields are `employee_code` and `work_email`. The employee record also stores `profile_image`, `blood_group`, `marital_status`, `nationality`, `pan_number`, and `gst_number`. Direct onboarding can provide `document_details.received_documents` as a list of labels. HRMS manages the upload-link expiry date and closure flag.
 
-Age is calculated from date of birth. Annual CTC appears in `payroll_details` in the API. Monthly CTC is derived when needed, and actual basic pay remains part of salary calculations. The probation flag in the employment object records the employee’s probation terms. The status enum represents their current workflow stage. [Employee details validation](../app/Http/Requests/Employee/EmployeeDetailsRequest.php) · [Employee model](../app/Models/Employee.php)
+Age is calculated from date of birth. Annual CTC appears in `payroll_details` in the API. Monthly CTC is derived when needed, and actual basic pay remains part of salary calculations. The probation flag records the employee’s probation terms. The status enum includes the employment and legacy exit stages. Account access is stored separately on the user. [Employee details validation](../app/Http/Requests/Employee/EmployeeDetailsRequest.php) · [Employee model](../app/Models/Employee.php)
 
 | Employee status | Values |
 | --- | --- |
@@ -163,21 +163,13 @@ Soft-deletes the employee by writing `deleted_at`. The employee row and its issu
 
 **Route name** `adminemployee.store` · **Access** `employee.onboarding.create` and `employee.create`
 
-Creates a candidate in status `2` after verifying that the selected active sub-department and designation belong to the department. The request requires an appointment date, and the saved appointment date is calculated from the joining date and probation. Weekends and applicable holidays are skipped when probation applies. Returns 201 with the employee record. The default Employee role is assigned to the linked user when the HRMS account is created.
-
-- **Reads** [countries](../app/Models/Country.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [holidays](../app/Models/Holiday.php).
-- **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L39) · [OnboardingController::storeInitialData](../app/Http/Controllers/Api/Employee/OnboardingController.php#L30) · [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [InitialEmployeeCreationRequest](../app/Http/Requests/Employee/InitialEmployeeCreationRequest.php#L24) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php)
+Creates a candidate in status `2` with basic personal and contact details. Returns 201. Employment details may be finalized later. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `POST /api/v1/employees/onboarding/direct`
 
 **Route name** `employee.store` · **Access** `employee.onboarding.create_with_account` and `employee.create`
 
-Creates the HRMS user and employee in one transaction after checking the supplied employee code and work email. Assigns the default Employee role to the new user. An optional photo is stored, the appointment date is calculated, and leave quotas and configured default projects are initialized. The employee is marked as awaiting mailbox provisioning. A second transaction attempts provisioning after the records commit and clears the flag on success. The account starts suspended unless a hidden or inactive status applies. Restoring access starts probation if the employee is still within their probation period.
-
-- **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [sub_departments](../app/Models/SubDepartment.php), [holidays](../app/Models/Holiday.php), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
-- **Writes** [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php).
-- **Code** [Route declaration](../routes/api/employee.php) · [OnboardingController::store](../app/Http/Controllers/Api/Employee/OnboardingController.php#L23) · [OnboardingService::store](../app/Services/Employee/OnboardingService.php#L48) · [EmployeeRequest](../app/Http/Requests/Employee/EmployeeRequest.php#L11) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [EmployeeAccountService::createAccount](../app/Services/Employee/EmployeeAccountService.php#L45) · [EmployeePhotoService](../app/Services/Employee/EmployeePhotoService.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [Employee configuration](../config/variable.php)
+Creates an onboarding employee using the staged business services. Optionally assigns a supplied work email and code or provisions a disabled account when `provision_account` is true and readiness is satisfied. Returns 201. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `POST /api/v1/employees/onboarding/invitations`
 
@@ -203,11 +195,7 @@ Reopens document submission for 30 days for the selected employee and queues an 
 
 **Route name** `employee.activate` · **Access** `employee.onboarding.activate`
 
-Activates an onboarding employee as Active or Probation according to their appointment date. Account creation and suspension are handled separately. First-time ID and work email assignment through work settings requires the employee to still be in Onboarding.
-
-- **Reads** [employees](../app/Models/Employee.php).
-- **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L43) · [OnboardingController::activateEmployee](../app/Http/Controllers/Api/Employee/OnboardingController.php#L58) · [OnboardingService::activateEmployee](../app/Services/Employee/OnboardingService.php#L163) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46)
+Activates an onboarding employee after the joining date is reached and readiness is satisfied. Initializes configured employment records. It leaves account access and onboarding completion to their respective operations. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `DELETE /api/v1/employees/{id}/onboarding`
 
@@ -443,11 +431,7 @@ Updates organization and reporting-line details. Validates that the designation 
 
 **Route name** `employee.additionalWorkDetails` · **Access** `employee.work_settings.update`
 
-Checks HQ capacity for a move to on-site work and recalculates probation and appointment dates. For an onboarding employee without an issued code or work email, it checks the department and employment-type sequence, validates email uniqueness, and saves both.
-
-- **Reads** [employees](../app/Models/Employee.php), [headquarters](../app/Models/Headquarter.php), [users](../app/Models/User.php), [departments](../app/Models/Department.php), [holidays](../app/Models/Holiday.php).
-- **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L90) · [EmployeeDetailsController::additionalWorkDetails](../app/Http/Controllers/Api/Employee/EmployeeDetailsController.php#L50) · [EmployeeDetailsService::updateAdditionalWorkDetails](../app/Services/Employee/EmployeeDetailsService.php#L46) · [AdditionalWorkDetailRequest](../app/Http/Requests/Employee/AdditionalWorkDetailRequest.php#L23) · [EmployeeIdService](../app/Services/Employee/EmployeeIdService.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [DateCalculator](../app/Actions/DateCalculator.php) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [Employee configuration](../config/variable.php)
+Finalizes employment type, joining date, formal appointment date, probation terms and work location. It validates office capacity for an on-site move. Assign code and work email through their dedicated endpoints. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `POST /api/v1/employees/{employee}/banking-details`
 
@@ -521,45 +505,25 @@ Interprets body `id` as the linked user ID. Updates `is_wfh` from boolean `statu
 
 ## Accounts and self-service
 
-### `POST /api/v1/employees/accounts/email-suggestions`
-
-**Route name** `employee.generateEmailAddress` · **Access** `employee.account.email.suggest`
-
-Accepts first name, last name, and date of birth. Builds a lowercase work-email local part using the first name and day/month. Tries one-character last-name alternatives when the address is already used, including by a soft-deleted row. Returns the available local part or an empty string. This is a suggestion and does not reserve or create an address.
-
-- **Reads** [users](../app/Models/User.php), [employees](../app/Models/Employee.php).
-- **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L110) · [EmployeeAccountController::generateEmailAddress](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L16) · [EmployeeAccountService::generateUniqueEmailAddress](../app/Services/Employee/EmployeeAccountService.php#L28) · [EmployeeEmailAddressRequest](../app/Http/Requests/Employee/EmployeeEmailAddressRequest.php#L9) · [Employee configuration](../config/variable.php)
+Assign a manually supplied work email via `PUT /api/v1/employees/{employee}/work-email`. [Accounts and work email](lifecycle-storage-workflows.md#onboarding-and-accounts)
 
 ### `POST /api/v1/employees/{employee}/account`
 
 **Route name** `employee.createNewUser` · **Access** `employee.account.create` and `employee.create`
 
-Requires an issued employee code, work email, personal email, and no existing linked user. Creates the user with a generated password, assigns the default Employee role, links and unsuspends the employee, initializes leave and configured projects, then queues credentials to the personal email after commit. Sets the employee’s `mailbox_pending` flag. Document and reference approvals are not checked by this action.
-
-- **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
-- **Writes** [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [employees](../app/Models/Employee.php), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L111) · [EmployeeAccountController::createNewUser](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L29) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [EmployeeAccountService::createAccount](../app/Services/Employee/EmployeeAccountService.php#L45) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php) · [Employee configuration](../config/variable.php)
+Provisions an inactive account using the applicable role and queues an expiring one-time setup invitation. The operation is idempotent for linked accounts. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `POST /api/v1/employees/{employee}/account/suspension`
 
 **Route name** `employee.toggleStatus` · **Access** `employee.account.suspension.update` and `employee.update`
 
-Flips suspension on the employee. When unsuspending a record with no linked user it runs the account creation flow, which also requires `employee.create`. Otherwise only suspension is saved and the configured mailbox provider is notified after commit outside local and test environments. Account-related tables and queued credentials apply only to the creation branch.
-
-- **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1241), [leave_types](../app/Models/LeaveType.php), [leave_quotas](../app/Models/LeaveQuota.php), [settings](../app/Models/Setting.php), [project_employees](../app/Models/ProjectEmployee.php).
-- **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php), [model_has_roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L966), [leave_quotas](../app/Models/LeaveQuota.php), [project_employees](../app/Models/ProjectEmployee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php) · [EmployeeAccountController::toggleStatus](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L24) · [EmployeeAccountService::toggleStatus](../app/Services/Employee/EmployeeAccountService.php#L90) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [EmploymentSetupService](../app/Services/Employee/EmploymentSetupService.php) · [RoleAssignment](../app/Support/RoleAssignment.php) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [EmployeeCredentialsGenerated](../app/Mail/EmployeeCredentialsGenerated.php)
+Accepts an explicit `enabled` boolean. Enabling requires an eligible employee and a completed setup. Suspension revokes active tokens without changing employment. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `POST /api/v1/employees/{employee}/mailbox`
 
 **Route name** `employee.createEmail` · **Access** `employee.mailbox.create`
 
-Requires the employee’s `mailbox_pending` flag and both email addresses. Generates a mailbox password, attempts provider provisioning, clears the flag on success, and queues separate webmail credentials. A provider failure returns HTTP 502 and keeps the flag set for retry. Local and test environments skip the external provisioning call.
-
-- **Reads** [employees](../app/Models/Employee.php).
-- **Writes** [employees](../app/Models/Employee.php), [queues](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php#L1157).
-- **Code** [Route declaration](../routes/api/employee.php#L113) · [EmployeeAccountController::createMailAccount](../app/Http/Controllers/Api/Employee/EmployeeAccountController.php#L34) · [EmployeeAccountService::createEmail](../app/Services/Employee/EmployeeAccountService.php#L141) · [EmployeeAccountService::provisionMailbox](../app/Services/Employee/EmployeeAccountService.php#L164) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php) · [WebmailAccountCreated](../app/Mail/WebmailAccountCreated.php) · [Employee configuration](../config/variable.php)
+Accepts an administrator-provided `password` and provisions the mailbox through the configured provider. Provider failures affect the mailbox operation alone. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `GET /api/v1/employees/me/profile`
 
@@ -595,7 +559,7 @@ Checks `current_password` and validates `new_password` against the confirmation 
 
 **Route name** `user.changeMailPassword` · **Access** `employee.self.mailbox.password.update`
 
-Validates the new password and confirmation and requires a linked employee. Uses the employee's login email for the mailbox provider update outside the local environment. The HRMS password and local database are not updated by this handler.
+Validates the new password and confirmation and requires a linked employee. Uses the employee’s work email to update the external mailbox through the configured provider.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** None.
@@ -699,7 +663,7 @@ Accepts the employee UUID as `id` and sets the employment type to full-time. Use
 
 **Route name** `employee.resignationProcess` · **Access** `employee.offboarding.resignation.create`
 
-Accepts the employee ID, a Resigned or Terminated status, the last working day, and optional dates, notice duration, and buyout details. The `separation_type` input accepts `0` for termination and `1` for resignation, and the request can include a `separation_reason`. Saves the inputs and rejects employees whose settlement is complete. If the last working day has passed, suspends the employee and schedules a mailbox suspension outside local and test environments.
+Accepts the employee ID, a Resigned or Terminated status, the last working day, and optional dates, notice duration, and buyout details. The `separation_type` input accepts `0` for termination and `1` for resignation, and the request can include a `separation_reason`. Records a pending separation and its effective date. If the last working day has passed, linked HRMS access is disabled. Mailbox administration is independent.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
@@ -729,21 +693,13 @@ Accepts body `employee_id`, clears separation, notice, buyout, and settlement de
 
 **Route name** `employee.finishDeboarding` · **Access** `employee.offboarding.complete`
 
-Processes a pending exit. Optional multipart file fields with an underscore use the configured active Other type. Send matching metadata as `document_metadata[<fileField>][<detail>]` where the type requires it. The files are stored privately as individual submissions before the employee is marked deboarded. This records the actual `deboarding_date`. The scheduled end of work is stored in `last_working_date`.
-
-- **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
-- **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
-- **Code** [Route declaration](../routes/api/employee.php#L147) · [OffboardingController::finishDeboard](../app/Http/Controllers/Api/Employee/OffboardingController.php#L18) · [FinishOffboardingRequest](../app/Http/Requests/Employee/Offboarding/FinishOffboardingRequest.php#L11) · [OffboardingService::finishDeboard](../app/Services/Employee/OffboardingService.php#L21) · [DocumentService::saveUpload](../app/Services/Employee/DocumentService.php#L421) · [DocumentUploadPolicy](../app/Services/Employee/DocumentUploadPolicy.php) · [PrivateMedia](../app/Support/PrivateMedia.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [Employee configuration](../config/variable.php)
+Checks the separation, applicable approvals, last working date, clearance and assets. It accepts existing multipart exit attachments and records the actual deboarding date. Linked HRMS access is disabled. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `POST /api/v1/employees/{employee}/offboarding/notice-period`
 
 **Route name** `employee.extendNoticePeriod` · **Access** `employee.offboarding.notice_period.extend`
 
-Updates the last working day and optional final settlement date for a pending separation. Clears suspension and attempts to unsuspend the mailbox after commit outside local and test environments.
-
-- **Reads** [employees](../app/Models/Employee.php).
-- **Writes** [employees](../app/Models/Employee.php).
-- **Code** [Route declaration](../routes/api/employee.php#L152) · [OffboardingController::extendNoticePeriod](../app/Http/Controllers/Api/Employee/OffboardingController.php#L51) · [OffboardingService::extendNoticePeriod](../app/Services/Employee/OffboardingService.php#L91) · [ExtendNoticePeriodRequest](../app/Http/Requests/Employee/Offboarding/ExtendNoticePeriodRequest.php#L7) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php)
+Extends an existing active notice period to a later date. The route validates the date and preserves the current account access state. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ### `GET /api/v1/employees/{employee}/offboarding/dues`
 
@@ -759,11 +715,7 @@ Returns unrecovered assigned assets and their stock and asset type, plus the emp
 
 **Route name** `employee.completeFnf` · **Access** `employee.offboarding.settlement.complete`
 
-Sets employee status to Resigned Settled or Terminated Settled. Disables the linked user and schedules mailbox suspension where configured. Repeating it on a settled employee returns success. This handler updates exit and account state without posting salary payments or recovering assets.
-
-- **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
-- **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
-- **Code** [Route declaration](../routes/api/employee.php#L154) · [OffboardingController::completeFnf](../app/Http/Controllers/Api/Employee/OffboardingController.php#L58) · [OffboardingService::completeFnf](../app/Services/Employee/OffboardingService.php#L118) · [EmployeeStatus](../app/Enums/Employee/EmployeeStatus.php) · [ExitStatus](../app/Enums/Employee/ExitStatus.php) · [EmployeeAccountService::setSuspension](../app/Services/Employee/EmployeeAccountService.php#L116) · [EmployeeEmailService](../app/Services/Employee/EmployeeEmailService.php)
+Closes an approved, recorded settlement after offboarding readiness is satisfied. Saves the actual completion time and disables HRMS access. Repeating closure returns success. [Lifecycle guide](lifecycle-storage-workflows.md)
 
 ## Letters and forms
 

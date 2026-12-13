@@ -12,6 +12,7 @@ final class EmployeeResource extends JsonResource
     {
         $employee = clone $this->resource;
         $user = $request->user();
+        $employee->loadMissing('user:id,status');
 
         if ($user->can(Permission::EmployeePersonalDetailsUpdate->value)) {
             $employee->makeVisible(['contact_details', 'personal_email', 'dob', 'address', 'address_line_one', 'address_line_two', 'address_line_three', 'zip_code', 'marital_status', 'nationality']);
@@ -35,7 +36,9 @@ final class EmployeeResource extends JsonResource
             }
         }
 
-        $result = $employee->append('status_label')->toArray();
+        $result = $employee->append('status_label')->makeHidden('user')->toArray();
+        $result['profile_photo_url'] = ($employee->profile_file_id !== null || $employee->profile_image !== null)
+            ? route('employee.profile.photo', $employee) : null;
         $payroll = [];
         if ($user->canAny([Permission::EmployeeBankingView->value, Permission::EmployeeBankingUpdate->value])) {
             $payroll += ['uan_number' => $employee->uan_number, 'esic_number' => $employee->esic_number];

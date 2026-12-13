@@ -45,22 +45,13 @@ class EmployeePortalService
 
     public function changeMailPassword(Request $request)
     {
-        $request->validate(['new_password' => [Password::defaults(), 'same:confirm_password']], ['new_password.same' => 'Password confirmation does not match']);
-        try {
-            $user = auth()->user();
-            $user->load('employee');
-            // TODO: Confirm if feature to be available only for employees
-            abort_if(is_null($user->employee), 400, 'Employee record not found.');
-            $isSuccessful = true;
-            if (! app()->isLocal()) {
-                $isSuccessful = (new EmployeeEmailService)->updatePassword(['email' => $user->email, 'password' => $request->new_password]);
-            }
-            abort_if(! $isSuccessful, 500, 'An error occurred while updating the password. Please contact administration.');
+        $data = $request->validate([
+            'new_password' => ['required', 'string', Password::defaults(), 'same:confirm_password'],
+        ], ['new_password.same' => 'Password confirmation does not match']);
+        $employee = $request->user()->employee()->firstOrFail();
+        app(EmployeeEmailService::class)->updatePassword(['email' => $employee->work_email, 'password' => $data['new_password']]);
 
-            return ApiPayload::result('message', 'Mail account password updated successfully.');
-        } catch (\Throwable $th) {
-            return ApiPayload::exception($th);
-        }
+        return ApiPayload::result('message', 'Mail account password updated successfully.');
     }
 
     public function kpiReportView()
@@ -218,7 +209,7 @@ class EmployeePortalService
         if ($salary) {
             $employee = Employee::where('id', $salary->employee_id)->visible()->first();
             $pdf = Pdf::loadView('backend.salary.pdf', SalarySlip::data($employee, $salary));
-            $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').$employee->employee_id.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
+            $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
 
             return $pdf->download($filename);
         } else {
@@ -235,7 +226,7 @@ class EmployeePortalService
             // share data to view
             $pdf = Pdf::loadView('backend.salary.pdf', SalarySlip::data($employee, $salary));
             // download PDF file with download method
-            $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').$employee->employee_id.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
+            $filename = 'Salary_Slip-'.Str::slug($employee->fullName, '_').'-'.$employee->uuid.'_'.Carbon::parse($salary->salary_date)->format('m').'_'.Carbon::parse($salary->salary_date)->format('Y').'.pdf';
 
             return $pdf->stream($filename);
         } else {

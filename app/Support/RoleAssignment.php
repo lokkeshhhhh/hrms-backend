@@ -15,8 +15,11 @@ final class RoleAssignment
         }
 
         $employmentRole = in_array($role->name, ['employee', 'intern', 'contract'], true);
+        $defaultPermissions = collect(Permission::cases())->filter(fn (Permission $permission) => in_array($role->name, $permission->definition()->defaultRoles, true))
+            ->map(fn (Permission $permission) => $permission->value);
+        $extraPermissions = $role->permissions->reject(fn ($permission) => $defaultPermissions->contains($permission->name));
         $allowed = ($employmentRole && $actor->can(Permission::EmployeeAssignEmploymentRole->value)
-                && ! $role->permissions->contains('name', Permission::UsersAssignAnyRole->value))
+                && $actor->hasAllPermissions($extraPermissions))
             || $actor->hasAllPermissions($role->permissions);
 
         abort_unless($allowed, 403, 'You cannot assign the selected role.');

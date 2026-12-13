@@ -251,7 +251,7 @@ class LeaveService
         // Initialize a variable to store the attachment URL
         $imageUrl = null;
         if ($request->hasFile('attachment')) {
-            $filename = time().$employee->employee_id;
+            $filename = 'leave-attachment';
             $imageUrl = storeMedia($request->file('attachment'), $filename, 'storage/files/leaves/');
         }
         $leavesToBeSavedCount = 0;
@@ -419,7 +419,7 @@ class LeaveService
             $leave->date = $leaveDate;
             $leave->memo = $request->memo;
             if ($request->hasFile('attachment')) {
-                $filename = time().$employee->employee_id;
+                $filename = 'leave-attachment';
                 $imageUrl = storeMedia($request->file('attachment'), $filename, 'storage/files/leaves/');
                 $leave->attachment = $imageUrl;
             }

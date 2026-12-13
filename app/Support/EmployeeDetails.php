@@ -17,7 +17,7 @@ final class EmployeeDetails
     ];
 
     public const EMPLOYMENT_DATES = [
-        'joining_date', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'fnf_date', 'deboarding_date',
+        'joining_date', 'appointment_date', 'resignation_date', 'termination_date', 'resignation_acceptance_date', 'fnf_date', 'deboarding_date',
         'probation_end_date', 'confirmation_date', 'last_working_date',
     ];
 
@@ -55,7 +55,7 @@ final class EmployeeDetails
         'employment_details' => [
             'joining_date' => 'joining_date', 'is_probation' => 'is_probation', 'probation_period_days' => 'probation_period_days',
             'employment_type' => 'employment_type', 'probation_end_date' => 'probation_end_date', 'confirmation_date' => 'confirmation_date',
-            'appointment_date' => 'appointment_date', 'resignation_date' => 'resignation_date',
+            'appointment_date' => 'appointment_date', 'resignation_date' => 'resignation_date', 'termination_date' => 'termination_date',
             'resignation_acceptance_date' => 'resignation_acceptance_date', 'notice_period_days' => 'notice_period_days',
             'fnf_date' => 'fnf_date', 'deboarding_date' => 'deboarding_date',
             'last_working_date' => 'last_working_date', 'separation_type' => 'separation_type', 'separation_reason' => 'separation_reason',

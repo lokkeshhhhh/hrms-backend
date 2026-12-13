@@ -817,10 +817,10 @@
                     "employees"
                   ]
                 },
-                "description": "Requires `employee.onboarding.create` and `employee.create`.\n\nLaravel route `adminemployee.store`.",
+                "description": "Create a staged employee. Employment details and identity can follow.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  }\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"lname\": \"Example\",\n  \"personal_email\": \"{{employee_personal_email}}\",\n  \"pri_country_code\": \"+91\",\n  \"pri_phone_number\": \"9876543210\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -842,10 +842,11 @@
                     ]
                   }
                 }
-              ]
+              ],
+              "response": []
             },
             {
-              "name": "Create employee and user account",
+              "name": "Create direct-hire onboarding record",
               "request": {
                 "method": "POST",
                 "header": [
@@ -868,10 +869,10 @@
                     "direct"
                   ]
                 },
-                "description": "The JSON example omits the optional photo. For an image, use multipart form-data with the same inputs and an image file.\n\nRequires `employee.onboarding.create_with_account` and `employee.create`.\n\nLaravel route `employee.store`.",
+                "description": "Use common onboarding services. Set provision_account to true to request independent provisioning after readiness checks. Omit employee_code and code_reason to assign an automatic code later.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"area\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"postal_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"pan_number\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"status\": 1\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"area\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"postal_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"pan_number\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"code_reason\": \"Approved direct-hire code\",\n  \"provision_account\": false\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -879,17 +880,7 @@
                   }
                 }
               },
-              "event": [
-                {
-                  "listen": "prerequest",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.variables.set(\"new_account_password_json\", JSON.stringify(pm.variables.get(\"new_account_password\") ?? \"\"));"
-                    ]
-                  }
-                }
-              ]
+              "response": []
             },
             {
               "name": "Send onboarding invitation",
@@ -1363,17 +1354,18 @@
                     "work-settings"
                   ]
                 },
-                "description": "Use the suggested employee code and work email for an onboarding record with no user. Omit those fields for an employee who already has a user.\n\nRequires `employee.work_settings.update`.\n\nLaravel route `employee.additionalWorkDetails`.",
+                "description": "Finalize employment terms. Use dedicated identity endpoints for email and employee code.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0\n  },\n  \"organization_details\": {\n    \"primary_hq_id\": \"{{headquarter_id}}\",\n    \"secondary_hq_id\": null\n  },\n  \"is_wfh\": false,\n  \"is_hidden\": false,\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\"\n}",
+                  "raw": "{\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"organization_details\": {\n    \"primary_hq_id\": \"{{headquarter_id}}\",\n    \"secondary_hq_id\": null\n  },\n  \"is_wfh\": false\n}",
                   "options": {
                     "raw": {
                       "language": "json"
                     }
                   }
                 }
-              }
+              },
+              "response": []
             },
             {
               "name": "Update banking details",
@@ -2262,43 +2254,7 @@
           "name": "Employee Accounts and Mailboxes",
           "item": [
             {
-              "name": "Suggest a work email address",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "{{base_url}}/api/{{api_version}}/employees/accounts/email-suggestions",
-                  "host": [
-                    "{{base_url}}"
-                  ],
-                  "path": [
-                    "api",
-                    "{{api_version}}",
-                    "employees",
-                    "accounts",
-                    "email-suggestions"
-                  ]
-                },
-                "description": "Requires `employee.account.email.suggest`.\n\nLaravel route `employee.generateEmailAddress`.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"lname\": \"Example\",\n  \"dob\": \"1995-05-15\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "Create HRMS account for employee",
+              "name": "Provision employee HRMS account",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2321,11 +2277,12 @@
                     "account"
                   ]
                 },
-                "description": "Requires `employee.account.create` and `employee.create`.\n\nLaravel route `employee.createNewUser`."
-              }
+                "description": "Provisions disabled access and queues the one-time account setup invitation."
+              },
+              "response": []
             },
             {
-              "name": "Toggle employee account suspension",
+              "name": "Set employee account access",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2349,8 +2306,18 @@
                     "suspension"
                   ]
                 },
-                "description": "Requires `employee.account.suspension.update` and `employee.update`.\n\nLaravel route `employee.toggleStatus`."
-              }
+                "description": "Set access explicitly. The employee must have completed setup before enabling access.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enabled\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             },
             {
               "name": "Provision employee mailbox",
@@ -2376,8 +2343,18 @@
                     "mailbox"
                   ]
                 },
-                "description": "Requires `employee.mailbox.create`.\n\nLaravel route `employee.createEmail`."
-              }
+                "description": "Provision the external mailbox independently. Supply the password through a private Postman variable.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"{{new_mailbox_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             }
           ]
         },
@@ -4649,6 +4626,2320 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Account Setup and Mailboxes",
+      "item": [
+        {
+          "name": "Accept setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/auth/employee-account/setup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "auth",
+                "employee-account",
+                "setup"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{account_setup_token}}\",\n  \"password\": \"{{new_account_password}}\",\n  \"password_confirmation\": \"{{new_account_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test mailbox",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/mailbox/test",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "mailbox",
+                "test"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/account/setup-invitation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "account",
+                "setup-invitation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mailbox status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/mailbox",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "mailbox"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Suspend mailbox",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/mailbox/suspension",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "mailbox",
+                "suspension"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"suspended\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update work email",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/work-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "work-email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"work_email\": \"{{employee_work_email}}\",\n  \"reason\": \"Approved directory address\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authorized Document Downloads",
+      "item": [
+        {
+          "name": "Download link",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/documents/{{document_submission_id}}/download-link",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "documents",
+                "{{document_submission_id}}",
+                "download-link"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open the signed document download",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Keep the original issuing user's bearer token.",
+            "url": "{{employee_document_download_url}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Digital ID Cards",
+      "item": [
+        {
+          "name": "Own preview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/me/id-card",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "me",
+                "id-card"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Own pdf",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/me/id-card/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "me",
+                "id-card",
+                "pdf"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Own photo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/me/profile/photo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "me",
+                "profile",
+                "photo"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Template",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/id-card",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "id-card"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Configure",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/id-card",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "id-card"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organization_name\": \"Example Organization\",\n  \"logo\": null,\n  \"template\": \"classic\",\n  \"orientation\": \"landscape\",\n  \"primary_color\": \"#12213D\",\n  \"secondary_color\": \"#E9EFF8\",\n  \"front_fields\": [\n    \"photo\",\n    \"name\",\n    \"employee_code\",\n    \"designation\"\n  ],\n  \"back_fields\": [\n    \"department\",\n    \"office\",\n    \"joining_date\"\n  ],\n  \"qr_verification\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/id-card/logo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "id-card",
+                "logo"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/id-card",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "id-card"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pdf",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/id-card/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "id-card",
+                "pdf"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Photo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/profile/photo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "profile",
+                "photo"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify a card QR code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Use the complete signed verification URL from card preview.",
+            "url": "{{employee_card_verification_url}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Employee Codes",
+      "item": [
+        {
+          "name": "Show",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "code"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "code"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"department_sequence\",\n  \"separator\": \"\",\n  \"scope\": \"department\",\n  \"start\": 2024,\n  \"padding\": 1,\n  \"reset\": \"never\",\n  \"mode\": \"automatic_with_override\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Options",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/code/options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "code",
+                "options"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Assign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "code"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/code/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "code",
+                "preview"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Assign or correct a manual employee code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Requires employee.code.assign and employee.code.override.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "code"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employee_code\": \"{{employee_code}}\",\n  \"reason\": \"Approved correction\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Offboarding Settlement and Policies",
+      "item": [
+        {
+          "name": "Policy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/offboarding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "offboarding"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update policy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/offboarding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "offboarding"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"require_separation_approval\": true,\n  \"required_clearance_departments\": [\n    \"{{department_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/readiness",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "offboarding",
+                "readiness"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/reviews",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "offboarding",
+                "reviews"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"departments\",\n  \"item\": \"{{department_id}}\",\n  \"resolution\": \"cleared\",\n  \"reason\": \"Department approved handover\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Settlement",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/settlement",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "offboarding",
+                "settlement"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/settlement/approval",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "offboarding",
+                "settlement",
+                "approval"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Calculate",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/settlement/calculation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "offboarding",
+                "settlement",
+                "calculation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"INR\",\n  \"items\": [\n    {\n      \"kind\": \"earning\",\n      \"label\": \"Outstanding pay\",\n      \"amount_minor\": 45000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Record payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/offboarding/settlement/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "offboarding",
+                "settlement",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"{{payment_reference}}\",\n  \"amount_minor\": 45000,\n  \"paid_at\": \"{{payment_at}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Onboarding and Probation Policies",
+      "item": [
+        {
+          "name": "Onboarding policy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/onboarding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "onboarding"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update onboarding policy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/onboarding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "onboarding"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minimum_references\": 0,\n  \"require_verified_references\": false,\n  \"required_employment_fields\": [\n    \"appointment_date\"\n  ],\n  \"require_hr_approval\": false,\n  \"require_manager_approval\": false,\n  \"policy_required_from\": \"provision\",\n  \"allow_pre_joining_access\": false,\n  \"require_enabled_account_for_completion\": true,\n  \"work_email_domains\": [],\n  \"access_during_notice\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Probation policy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/probation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "probation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update probation policy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/settings/probation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "settings",
+                "probation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employment_types\": [\n    1,\n    2\n  ],\n  \"duration_days\": 90,\n  \"day_type\": \"calendar\",\n  \"automatic_confirmation\": false,\n  \"manager_review_required\": true,\n  \"hr_approval_required\": true,\n  \"extensions_allowed\": true,\n  \"confirmation_document_type\": null,\n  \"reminder_days\": [\n    7,\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding/approvals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "onboarding",
+                "approvals"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approval\": \"hr\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "onboarding",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Record exception",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding/exceptions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "onboarding",
+                "exceptions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirement\": \"references\",\n  \"reason\": \"Alternative verification approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Revoke invitation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding/invitation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "onboarding",
+                "invitation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/onboarding/readiness",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "onboarding",
+                "readiness"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm probation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/probation/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "probation",
+                "confirm"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Extend probation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/probation/extensions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "probation",
+                "extensions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"probation_end_date\": \"{{probation_end_date}}\",\n  \"reason\": \"Scheduled follow-up review\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Review probation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/{{employee_id}}/probation/reviews",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "{{employee_id}}",
+                "probation",
+                "reviews"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approval\": \"hr\",\n  \"reason\": \"Reviewed probation records\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Managed Storage",
+      "item": [
+        {
+          "name": "Connections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/connections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "connections"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Configure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/connections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "connections"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Private S3\",\n  \"bucket\": \"{{s3_bucket}}\",\n  \"region\": \"ap-south-1\",\n  \"prefix\": \"hrms\",\n  \"authentication\": \"iam_role\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rotate",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/connections/{{storage_connection_id}}/credentials",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "connections",
+                "{{storage_connection_id}}",
+                "credentials"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authentication\": \"access_key\",\n  \"access_key\": \"{{aws_access_key}}\",\n  \"secret_key\": \"{{aws_secret_key}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preflight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/connections/{{storage_connection_id}}/migration-preflight",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "connections",
+                "{{storage_connection_id}}",
+                "migration-preflight"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/connections/{{storage_connection_id}}/test",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "connections",
+                "{{storage_connection_id}}",
+                "test"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Start",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destination\": \"{{storage_connection_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Progress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations/{{storage_migration_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations",
+                "{{storage_migration_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations/{{storage_migration_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations",
+                "{{storage_migration_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations/{{storage_migration_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations",
+                "{{storage_migration_id}}",
+                "items"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations/{{storage_migration_id}}/items/{{storage_migration_item_id}}/source",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations",
+                "{{storage_migration_id}}",
+                "items",
+                "{{storage_migration_item_id}}",
+                "source"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Retry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/storage/migrations/{{storage_migration_id}}/retry",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "storage",
+                "migrations",
+                "{{storage_migration_id}}",
+                "retry"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Workflows",
+      "item": [
+        {
+          "name": "Index",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Store",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Employee identity review\",\n  \"definition\": {\n    \"trigger\": \"onboarding_started\",\n    \"steps\": [\n      {\n        \"key\": \"assign_work_email\",\n        \"type\": \"request_work_email\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Executions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/executions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "executions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Execution",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/executions/{{workflow_instance_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "executions",
+                "{{workflow_instance_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Control",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/executions/{{workflow_instance_id}}/control",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "executions",
+                "{{workflow_instance_id}}",
+                "control"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"resume\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resolve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/executions/{{workflow_instance_id}}/steps/{{workflow_step_instance_id}}/resolution",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "executions",
+                "{{workflow_instance_id}}",
+                "steps",
+                "{{workflow_step_instance_id}}",
+                "resolution"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true,\n  \"reason\": \"Reviewed and completed the assigned task\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Options",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "options"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tasks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "tasks"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate definition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "validate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"definition\": {\n    \"trigger\": \"onboarding_started\",\n    \"steps\": [\n      {\n        \"key\": \"assign_work_email\",\n        \"type\": \"request_work_email\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/{{workflow_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "{{workflow_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/{{workflow_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "{{workflow_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save draft",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/{{workflow_id}}/draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "{{workflow_id}}",
+                "draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"definition\": {\n    \"trigger\": \"onboarding_started\",\n    \"steps\": [\n      {\n        \"key\": \"assign_work_email\",\n        \"type\": \"request_work_email\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/{{workflow_id}}/enabled",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "{{workflow_id}}",
+                "enabled"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/{{workflow_id}}/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "{{workflow_id}}",
+                "publish"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "See the lifecycle, managed storage and workflow guide.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/workflows/{{workflow_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "workflows",
+                "{{workflow_id}}",
+                "versions"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -4921,6 +7212,81 @@
       "value": "HRMS Postman",
       "type": "string",
       "description": "Label assigned to the token created by Sign in."
+    },
+    {
+      "key": "account_setup_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "aws_access_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "aws_secret_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee_card_verification_url",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employee_document_download_url",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_at",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_reference",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "probation_end_date",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s3_bucket",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storage_connection_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storage_migration_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storage_migration_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "workflow_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "workflow_instance_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "workflow_step_instance_id",
+      "value": "",
+      "type": "string"
     }
   ]
 }
