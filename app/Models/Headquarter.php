@@ -42,7 +42,7 @@ class Headquarter extends Model
     {
         return Attribute::get(function (): string {
             $address = $this->address ?? [];
-            $fields = ['address_line_1', 'address_line_2', 'area', 'city', 'state', 'country', 'postal_code'];
+            $fields = ['address_line_1', 'address_line_2', 'address_line_3', 'area', 'city', 'state', 'country', 'postal_code'];
             $parts = array_map(fn (string $field) => $address[$field] ?? null, $fields);
 
             return implode(', ', array_filter($parts, fn (?string $part) => $part !== null && $part !== ''));
@@ -53,7 +53,7 @@ class Headquarter extends Model
     {
         $query->withCount([
             'primaryOnSiteEmployees as priEmployees',
-            'priEmployee as wfhEmployees' => fn ($employees) => $employees->working()->where('is_wfh', 1),
+            'priEmployee as wfhEmployees' => fn ($employees) => $employees->working()->where('is_wfh', true),
         ]);
     }
 
@@ -74,17 +74,17 @@ class Headquarter extends Model
 
     public function priEmployee(): HasMany
     {
-        return $this->hasMany(Employee::class, 'pri_hq_id');
+        return $this->hasMany(Employee::class, 'primary_hq_id');
     }
 
     public function primaryOnSiteEmployees(): HasMany
     {
-        return $this->priEmployee()->working()->where('is_wfh', 0);
+        return $this->priEmployee()->working()->where('is_wfh', false);
     }
 
     public function secEmployee(): HasMany
     {
-        return $this->hasMany(Employee::class, 'sec_hq_id');
+        return $this->hasMany(Employee::class, 'secondary_hq_id');
     }
 
     public function keyEmployee(): HasMany

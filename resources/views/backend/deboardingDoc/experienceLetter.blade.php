@@ -4,7 +4,7 @@ Experience Letter
 @endsection
 @php
 $joiningDate = \Carbon\Carbon::parse($employee->joining_date);
-$deboardingDate = \Carbon\Carbon::parse($employee->deboarding_date);
+$deboardingDate = \Carbon\Carbon::parse($employee->last_working_date);
 $employmentDuration = $joiningDate->diff($deboardingDate)->format('%y years %m months');
 @endphp
 @section('content')
@@ -18,7 +18,7 @@ $employmentDuration = $joiningDate->diff($deboardingDate)->format('%y years %m m
     {{date('d F, Y',strtotime(\Carbon\Carbon::now()))}}
     <br />
     <p>
-        This is to certify that <b>{{ $employee->fullName }}</b> has worked with <b>Incretive Private Limited ("The Company")</b> as <b>@if($employee->designation) {{$employee->designation->name}}@endif</b> for <b>{{ $employmentDuration }}</b> starting from <b>{{date('d F, Y',strtotime($employee->joining_date))}}</b> upto <b>{{date('d F, Y',strtotime($employee->deboarding_date))}}</b>.
+        This is to certify that <b>{{ $employee->fullName }}</b> has worked with <b>Incretive Private Limited ("The Company")</b> as <b>@if($employee->designation) {{$employee->designation->name}}@endif</b> for <b>{{ $employmentDuration }}</b> starting from <b>{{date('d F, Y',strtotime($employee->joining_date))}}</b> upto <b>{{date('d F, Y',strtotime($employee->last_working_date))}}</b>.
     </p>
     @if($character == 0)
     <p>

@@ -21,17 +21,13 @@ class PersonalDetailRequest extends EmployeeDetailsRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->phoneRules() + $this->personalInformationRules() + [
             'fname' => 'required|string|max:191',
             'mname' => 'nullable|string|max:191',
             'lname' => 'required|string|max:191',
-            'pri_country_code' => 'required|integer|between:1,99999',
-            'pri_phone_number' => 'required|digits_between:10,20',
             'gender' => 'required|string|max:191',
-            'sec_country_code' => 'nullable|required_with:sec_phone_number|integer|between:1,99999',
-            'sec_phone_number' => 'nullable|required_with:sec_country_code|digits_between:5,20',
             'dob' => 'required|date|before:today',
-            'personal_email' => 'required|email|max:191',
+            'personal_email' => 'nullable|email|max:191',
         ];
     }
 
@@ -43,7 +39,6 @@ class PersonalDetailRequest extends EmployeeDetailsRequest
             'mname.max' => 'Middle name cannot be longer than 191 characters',
             'lname.required' => 'Please enter last name',
             'lname.max' => 'Last name cannot be longer than 191 characters',
-            'personal_email.required' => 'Please enter email address',
             'personal_email.email' => 'Please enter a valid email address',
             'personal_email.max' => 'Email cannot be longer than 191 characters',
             'gender.required' => 'Gender field is required',

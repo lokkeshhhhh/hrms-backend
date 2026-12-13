@@ -27,7 +27,7 @@ class EmployeeCareerHistoryService
     {
         return CareerHistory::whereHas('employee', fn ($query) => $query->when($ownCareer, fn ($query) => $query->where('user_id', $actor->id)))
             ->when($employeeId, fn ($query) => $query->where('employee_id', $employeeId))
-            ->with(['employee:id,employee_id,fname,mname,lname', 'dropdown:id,value',
+            ->with(['employee:id,employee_code,fname,mname,lname', 'dropdown:id,value',
                 'department:id,name', 'designation:id,name', 'user:id,name',
             ])
             ->orderByDesc('effective_date')->orderByDesc('id')
@@ -213,7 +213,7 @@ class EmployeeCareerHistoryService
     public function mail(int $id)
     {
         try {
-            $employeeCareer = CareerHistory::where('id', $id)->with(['employee:id,fname,mname,lname,email_address', 'department:id,name', 'designation:id,name', 'subDepartment:id,name'])->first();
+            $employeeCareer = CareerHistory::where('id', $id)->with(['employee:id,fname,mname,lname,work_email', 'department:id,name', 'designation:id,name', 'subDepartment:id,name'])->first();
             $data = ['employee_name' => $employeeCareer->employee->full_name, 'new_designation' => $employeeCareer->designation ? $employeeCareer->designation->name : 'N/A', 'effective_cycle' => $employeeCareer->effective_date, 'department' => $employeeCareer->department ? $employeeCareer->department->name : 'N/A', 'sub_department' => $employeeCareer->subDepartment ? $employeeCareer->subDepartment->name : 'N/A', 'basic_salary' => $employeeCareer->monthly_ctc, 'ctc' => $employeeCareer->ctc, 'additional_details' => null, 'signatory_name' => config('variable.signatory_name'), 'signatory_title' => config('variable.signatory_title'), 'subject' => 'Kudos '.$employeeCareer->employee->full_name.'✌️ You have been Promoted to '.$employeeCareer->designation->name.' Role 🚀'];
             Mail::to($employeeCareer->employee->email_address)->send(new SendCareerUpdate($data));
 

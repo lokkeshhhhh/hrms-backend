@@ -33,7 +33,7 @@ class ResponsesService
             $sources = $dropdowns->where('key', 'response_source')->values()->all();
             $leadStatuses = $dropdowns->where('key', 'lead_status')->values()->all();
             $employees = Employee::working()->where(function ($query) {
-                $query->whereNull('resignation_date')->whereNull('deboarding_date');
+                $query->whereNull('resignation_date')->whereNull('last_working_date');
             })->oldest('fname')->select('id', 'fname', 'mname', 'lname')->get();
             $designations = Designation::orderBy('name', 'asc')->select(['id', 'name'])->get();
             $skills = Skill::where('status', '1')->select(['id', 'name'])->get();
@@ -273,7 +273,7 @@ class ResponsesService
         $responses = Responses::where('job_vacancy_id', $vacancy->id)->select(['id', 'name', 'email', 'phone', 'linked_in_url', 'skills', 'resume', 'portfolio', 'created_at', 'status_id'])->with(['hrResponse:id,job_response_id', 'status:id,value', 'skillResponse:id,skill_responses.job_response_id,status,eligible_designation' => ['designation:id,name']])->get();
         $reasons = Dropdown::where('key', 'reason_for_rejection')->where('status', '1')->get();
         $employees = Employee::working()->where(function ($query) {
-            $query->whereNull('resignation_date')->whereNull('deboarding_date');
+            $query->whereNull('resignation_date')->whereNull('last_working_date');
         })->oldest('fname')->select('id', 'fname', 'mname', 'lname')->get();
         $designations = Designation::orderBy('name', 'asc')->get();
         $skills = Skill::where('status', '1')->get();

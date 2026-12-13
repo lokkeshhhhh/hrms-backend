@@ -53,22 +53,22 @@ The active migrations create the login, role, permission, and country tables. Ot
 
 ### Employee detail objects
 
-Detail write routes accept JSON objects with the keys below that belong to the route. Existing flat request fields are also accepted where applicable. The API rejects unknown object keys. PostgreSQL enforces the shape of stored JSONB objects and the type and constraints of individual columns. Department, sub-department and designation are required for both onboarding paths. The API checks that the sub-department and designation belong to the selected department and that a team-specific designation matches the selected sub-department. Foreign keys reference departments, sub-departments, designations, offices, and manager accounts.
+Detail write routes accept JSON objects with the keys below that belong to the route. Existing flat request fields are also accepted where applicable. The API rejects unknown object keys. PostgreSQL enforces the shape of stored JSONB objects and the type and constraints of individual columns. Department, sub-department and designation are required for both onboarding paths. The API checks that the sub-department and designation belong to the selected department and that a team-specific designation matches the selected sub-department. PostgreSQL enforces department and team consistency for employee assignments, including changes to a designation’s team.
 
 | Object | Fields |
 | --- | --- |
-| `contact_details` | `primary_phone` and optional `secondary_phone` objects with `country_code` and `mobile_number`, plus `personal_email` |
-| `address` | `address_line_one`, `address_line_two`, `address_line_three`, `city`, `state`, `country`, `zip_code` |
-| `bank_details` | `bank_name`, `branch_name`, `account_number`, `ifsc_code`, `upi_id` |
-| `emergency_contact_details` | `blood_group` and up to five `contacts` with `name`, `country_code`, `phone_number`, and `relation` |
+| `contact_details` | `primary_phone` and optional `secondary_phone` objects with string `country_code` and `phone_number`, plus nullable `personal_email` |
+| `address` | `address_line_1`, `address_line_2`, `address_line_3`, `area`, `city`, `state`, `country`, `postal_code` |
+| `bank_details` | `account_holder_name`, `bank_name`, `branch_name`, `account_number`, `ifsc_code`, `upi_id` |
+| `emergency_contact_details` | Up to five `contacts` with `name`, `country_code`, `phone_number`, and `relation` |
 | `payroll_details` | `ctc`, `uan_number`, `esic_number` |
-| `organization_details` | `department_id`, `sub_department_id`, `designation_id`, `pri_hq_id`, `sec_hq_id`, `people_manager_id`, `sub_manager_id`, `reporting_manager_id` |
+| `organization_details` | `department_id`, `sub_department_id`, `designation_id`, `primary_hq_id`, `secondary_hq_id`, `people_manager_id`, `sub_manager_id`, `reporting_manager_id` |
 | `document_details` | `doc_link_expiry_date`, `is_doc_link_expired`, `received_documents` |
-| `employment_details` | `joining_date`, `is_probation`, `probation_period`, `appointment_date`, `resignation_date`, `resignation_acceptance_date`, `notice_period_duration`, `fnf_date`, `deboarding_date` |
+| `employment_details` | `employment_type`, `joining_date`, `is_probation`, `probation_period_days`, `probation_end_date`, `confirmation_date`, `appointment_date`, `last_working_date`, `separation_type`, `separation_reason`, `resignation_date`, `resignation_acceptance_date`, `notice_period_days`, `fnf_date`, `deboarding_date` |
 
 `organization_details`, `employment_details`, and `payroll_details` group related fields in the API. Their values are stored as individual PostgreSQL columns. Employment dates use the date type and CTC uses `numeric(12,2)`. The API validates CTC as nonnegative with up to two decimal places, employment periods as nonnegative whole numbers, and UAN and ESIC as 12- and 17-digit strings.
 
-The joining date is required. Direct onboarding can provide `document_details.received_documents` as a list of labels. HRMS manages the upload-link expiry date and closure flag.
+The joining date is required. The employee identifier fields are `employee_code` and `work_email`. The employee record also stores `profile_image`, `blood_group`, `marital_status`, `nationality`, `pan_number`, and `gst_number`. Direct onboarding can provide `document_details.received_documents` as a list of labels. HRMS manages the upload-link expiry date and closure flag.
 
 Age is calculated from date of birth. Annual CTC appears in `payroll_details` in the API. Monthly CTC is derived when needed, and actual basic pay remains part of salary calculations. The probation flag in the employment object records the employee’s probation terms. The status enum represents their current workflow stage. [Employee details validation](../app/Http/Requests/Employee/EmployeeDetailsRequest.php) · [Employee model](../app/Models/Employee.php)
 
@@ -91,7 +91,7 @@ Organization routes use action permissions declared in the employee route file. 
 | Departments | `GET /department` lists departments. `POST /department` creates one. `GET /department/{id}` shows its teams and designations. `PATCH /department/{id}` updates it, `DELETE /department/{id}` deletes it, and `POST /department/toggleStatus` changes status. `POST /department/fetchDesignation` paginates a department's recruitment options by `resource`. | [Department](../app/Models/Department.php) · [Controller](../app/Http/Controllers/Api/Hr/DepartmentController.php) · [Service](../app/Services/Hr/DepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/DepartmentRequest.php) |
 | Sub-departments | `GET /sub-departments` lists teams and accepts `department_id`. Under `/sub-department`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`, and `POST /status` to create, view, update, delete, and change status. | [SubDepartment](../app/Models/SubDepartment.php) · [Controller](../app/Http/Controllers/Api/Hr/SubDepartmentController.php) · [Service](../app/Services/Hr/SubDepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/SubDepartmentRequest.php) |
 | Designations | `GET /designation` lists designations and accepts `department_id`. Under `/designation`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`, and `POST /toggleStatus` to create, view, update, delete, and change status. | [Designation](../app/Models/Designation.php) · [Controller](../app/Http/Controllers/Api/Hr/DesignationController.php) · [Service](../app/Services/Hr/DesignationService.php) · [Request](../app/Http/Requests/DesignationRequest.php) |
-| Headquarters | `GET /headquarter` lists offices with on-site and remote occupancy. Under `/headquarter`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, and `DELETE /delete` to create, view, update, and delete. Create and update accept `code`, `status`, `timezone`, `capacity`, `ip_address`, an `address` object, and an optional coordinate pair. The address has `address_line_1`, `address_line_2`, `postal_code`, `area`, `city`, `state`, and `country`. Send the postal code as a string, including any leading zeroes. Send `capacity: null` to clear the seat limit. The detail response includes `key_employee` for callers with `hr.headquarters.edit` so they can reference existing contacts. `POST /headquarter/employees` accepts `hqId` and returns a page of employees assigned to that primary office. | [Headquarter](../app/Models/Headquarter.php) · [HeadquarterKeyPerson](../app/Models/HeadquarterKeyPerson.php) · [Controller](../app/Http/Controllers/Api/Hr/HeadquarterController.php) · [Service](../app/Services/Hr/HeadquarterService.php) · [Request](../app/Http/Requests/Employee/Organization/HeadquarterRequest.php) |
+| Headquarters | `GET /headquarter` lists offices with on-site and remote occupancy. Under `/headquarter`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, and `DELETE /delete` to create, view, update, and delete. Create and update accept `code`, `status`, `timezone`, `capacity`, `ip_address`, an `address` object, and an optional coordinate pair. The address uses the same fields as an employee address, including optional `address_line_3` and `area`. Send the postal code as a string, including any leading zeroes. Send `capacity: null` to clear the seat limit. The detail response includes `key_employee` for callers with `hr.headquarters.edit` so they can reference existing contacts. `POST /headquarter/employees` accepts `hqId` and returns a page of employees assigned to that primary office. | [Headquarter](../app/Models/Headquarter.php) · [HeadquarterKeyPerson](../app/Models/HeadquarterKeyPerson.php) · [Controller](../app/Http/Controllers/Api/Hr/HeadquarterController.php) · [Service](../app/Services/Hr/HeadquarterService.php) · [Request](../app/Http/Requests/Employee/Organization/HeadquarterRequest.php) |
 
 Designation creation and updates accept `min_ctc` and `max_ctc` with up to two decimal places and `min_exp` and `max_exp` in whole years. `min_ctc` is required. When provided, `max_exp` must exceed `min_exp`. [Designations migration](../database/migrations/2026_12_12_192349_create_designations_table.php)
 
@@ -397,7 +397,7 @@ Uses the reference ID to locate and lock the owning employee. Replaces the pendi
 
 **Route name** `employee.personalDetails` · **Access** `employee.personal_details.update`
 
-Updates the employee's name, date of birth, gender, and `contact_details`. Primary phone and personal email are required, and a secondary phone requires both parts when supplied. The API derives age from date of birth. Clears omitted optional fields handled by the service. Synchronizes the linked user's display name when present.
+Updates the employee's name, date of birth, gender, and `contact_details`. The primary phone is required and the personal email can be null. Phone values use strings such as `"+91"` and `"9876543210"`. Validation uses the selected country’s numbering plan. A secondary phone requires both parts when supplied, and emergency contacts use the same convention. The API derives age from date of birth. Clears omitted optional fields handled by the service. Synchronizes the linked user's display name when present.
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
 - **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
@@ -693,7 +693,7 @@ Accepts numeric employee row `id`, checks assignment of the configured employee 
 
 **Route name** `employee.resignationProcess` · **Access** `employee.offboarding.resignation.create`
 
-Accepts the employee ID, a Resigned or Terminated status, the last working day, and optional dates, notice duration, and buyout details. The legacy `exit_type` input also maps to the corresponding status. Saves the inputs and rejects employees whose settlement is complete. If the last working day has passed, suspends the employee and schedules a mailbox suspension outside local and test environments.
+Accepts the employee ID, a Resigned or Terminated status, the last working day, and optional dates, notice duration, and buyout details. The `separation_type` input accepts `0` for termination and `1` for resignation, and the request can include a `separation_reason`. Saves the inputs and rejects employees whose settlement is complete. If the last working day has passed, suspends the employee and schedules a mailbox suspension outside local and test environments.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
@@ -723,7 +723,7 @@ Accepts body `employee_id`, clears separation, notice, buyout, and settlement de
 
 **Route name** `employee.finishDeboarding` · **Access** `employee.offboarding.complete`
 
-Processes a pending exit. Optional multipart file fields with an underscore use the configured active Other type. Send matching metadata as `document_metadata[<fileField>][<detail>]` where the type requires it. The files are stored privately as individual submissions before the employee is marked deboarded.
+Processes a pending exit. Optional multipart file fields with an underscore use the configured active Other type. Send matching metadata as `document_metadata[<fileField>][<detail>]` where the type requires it. The files are stored privately as individual submissions before the employee is marked deboarded. This records the actual `deboarding_date`. The scheduled end of work is stored in `last_working_date`.
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_document_types](../app/Models/EmployeeDocumentType.php).
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
@@ -753,7 +753,7 @@ Returns unrecovered assigned assets and their stock and asset type, plus the emp
 
 **Route name** `employee.completeFnf` · **Access** `employee.offboarding.settlement.complete`
 
-Sets employee status to Inactive, exit status to Settled, and suspension on. Disables the linked user and schedules mailbox suspension where configured. Repeating it on a settled employee returns success. This handler updates exit and account state without posting salary payments or recovering assets.
+Sets employee status to Resigned Settled or Terminated Settled. Disables the linked user and schedules mailbox suspension where configured. Repeating it on a settled employee returns success. This handler updates exit and account state without posting salary payments or recovering assets.
 
 - **Reads** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).
 - **Writes** [employees](../app/Models/Employee.php), [users](../app/Models/User.php).

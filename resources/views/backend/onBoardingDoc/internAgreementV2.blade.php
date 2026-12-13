@@ -28,7 +28,7 @@ AGREEMENT
     The Company and the Receiving Party are collectively referred to as "Parties". By signing this document, both the Parties willingly accept and agree to all the terms and conditions written in this Agreement.
     <br>
     <br>
-    You agree to work at the Company as a <b>{{ ucfirst($employee->employment_type) }}</b> from <b>{{ date('d F, Y', strtotime($employee->joining_date)) }}</b> at your will and have no objection to working with the Company. Any contrary representations that may have been made to you are superseded by this letter of agreement.
+    You agree to work at the Company as a <b>{{ $employmentLabel }}</b> from <b>{{ date('d F, Y', strtotime($employee->joining_date)) }}</b> at your will and have no objection to working with the Company. Any contrary representations that may have been made to you are superseded by this letter of agreement.
     <br>
     <h3>1. DEFINITIONS</h3>
     <b>1.1 "Business of the Company"</b> refers to all activities undertaken by the Company, including but not limited to developing, manufacturing, marketing, distributing, selling and/or anything being innovated or invented as a service or product in the Company.

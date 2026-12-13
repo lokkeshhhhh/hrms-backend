@@ -34,25 +34,27 @@ final class OnboardingService
         try {
             $employee = DB::transaction(function () use ($data, $actor, &$image) {
                 $this->ids->lock();
-                abort_if(Employee::withTrashed()->where('employee_id', $data['employee_id'])->exists(), 422, 'Employee ID is already in use.');
+                abort_if(Employee::withTrashed()->where('employee_code', $data['employee_code'])->exists(), 422, 'Employee ID is already in use.');
                 $role = Role::where('guard_name', 'web')->findOrFail($data['role_id']);
-                $user = $this->accounts->createAccount($actor, $role, $data['fname'].' '.$data['lname'], $data['email_address'], $data['password']);
+                $user = $this->accounts->createAccount($actor, $role, $data['fname'].' '.$data['lname'], $data['work_email'], $data['password']);
 
-                if ($data['image'] ?? null) {
-                    $image = $this->photos->storeMedia($data['image']);
+                if ($data['profile_image'] ?? null) {
+                    $image = $this->photos->storeMedia($data['profile_image']);
                 }
 
-                $probationDays = ($data['is_probation'] ?? true) ? (int) ($data['probation_period'] ?? 0) : 0;
-                $employee = Employee::create(Arr::except($data, ['image', 'password', 'probation_period', 'status', 'is_hidden', 'is_probation']) + [
+                $probationDays = ($data['is_probation'] ?? true) ? (int) ($data['probation_period_days'] ?? 0) : 0;
+                $appointment = $this->setup->appointmentDate($data['joining_date'], $probationDays);
+                $employee = Employee::create(Arr::except($data, ['profile_image', 'password', 'probation_period_days', 'status', 'is_hidden', 'is_probation']) + [
                     'status' => ! empty($data['is_hidden']) ? EmployeeStatus::Hidden
                         : (isset($data['status']) && (int) $data['status'] === EmployeeStatus::Inactive->value
                             ? EmployeeStatus::Inactive : EmployeeStatus::Suspended),
                     'user_id' => $user->id,
                     'mailbox_pending' => true,
-                    'image' => $image,
+                    'profile_image' => $image,
                     'is_probation' => $probationDays > 0,
-                    'probation_period' => $probationDays,
-                    'appointment_date' => $this->setup->appointmentDate($data['joining_date'], $probationDays),
+                    'probation_period_days' => $probationDays,
+                    'appointment_date' => $appointment,
+                    'probation_end_date' => $probationDays > 0 ? $appointment : null,
                 ]);
                 $this->setup->initialize($employee);
 
@@ -80,9 +82,12 @@ final class OnboardingService
         $role = Role::where('guard_name', 'web')->findOrFail($data['role_id']);
         RoleAssignment::assertAssignable($actor, $role);
 
+        $appointment = $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period_days']);
+
         return Employee::create(Arr::except($data, 'appointment_date') + [
-            'is_probation' => $data['probation_period'] > 0,
-            'appointment_date' => $this->setup->appointmentDate($data['joining_date'], (int) $data['probation_period']),
+            'is_probation' => $data['probation_period_days'] > 0,
+            'appointment_date' => $appointment,
+            'probation_end_date' => $data['probation_period_days'] > 0 ? $appointment : null,
             'status' => EmployeeStatus::Onboarding,
         ]);
     }
@@ -151,7 +156,7 @@ final class OnboardingService
                 return;
             }
             abort_unless($employee->status === EmployeeStatus::Onboarding, 422, 'Only onboarding employees can be activated.');
-            $employee->update(['status' => $employee->activeStatus()]);
+            $employee->update($employee->activationDetails());
         });
     }
 

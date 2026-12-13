@@ -26,7 +26,7 @@ final class EmployeeService
 
     public function index(string $group, ApiPagination $page): LengthAwarePaginator
     {
-        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_duration', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'email_address', 'employee_id', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'is_suspended', 'user_id', 'deboarding_date', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
+        $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'opted_for_buyout', 'buyout_amount', 'notice_period_days', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'work_email', 'employee_code', 'role_id', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'is_suspended', 'user_id', 'deboarding_date', 'last_working_date', 'separation_type', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
             fn ($query) => $query->whereIn('status', EmployeeStatus::archived()),
             fn ($query) => $query->whereNotIn('status', EmployeeStatus::archived()),
         )->selectRaw('jsonb_array_length("references") AS total_references')->withCount(['documentRequests as total_documents', 'documentRequests as total_asked_documents' => function ($query) {
@@ -53,7 +53,7 @@ final class EmployeeService
     {
         $employee = Employee::findOrFail($id);
         $data = ['employee' => EmployeeResource::make($employee)];
-        if ($includeIdPreview && $employee->employee_id === null) {
+        if ($includeIdPreview && $employee->employee_code === null) {
             $data['generatedEmployeeId'] = $this->ids->preview($employee);
         }
 
@@ -62,7 +62,7 @@ final class EmployeeService
 
     public function fetchActiveBifurcation(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        return SalaryBifurcation::where('employee_id', $employeeId)->latest('valid_from')->latest('id')
+        return SalaryBifurcation::where('employee_code', $employeeId)->latest('valid_from')->latest('id')
             ->paginate($page->perPage, page: $page->page);
     }
 
@@ -81,7 +81,7 @@ final class EmployeeService
         $employee = $actor->employee()->firstOrFail();
         $filename = $this->photos->storeMedia($file);
         try {
-            $employee->update(['image' => $filename]);
+            $employee->update(['profile_image' => $filename]);
         } catch (Throwable $error) {
             $this->photos->delete($filename);
             throw $error;
@@ -110,8 +110,8 @@ final class EmployeeService
     {
         DB::transaction(function () use ($userId, $remote): void {
             $employee = Employee::where('user_id', $userId)->lockForUpdate()->firstOrFail();
-            if (! $remote && $employee->is_wfh && $employee->pri_hq_id !== null) {
-                $headquarter = Headquarter::query()->lockForUpdate()->findOrFail($employee->pri_hq_id);
+            if (! $remote && $employee->is_wfh && $employee->primary_hq_id !== null) {
+                $headquarter = Headquarter::query()->lockForUpdate()->findOrFail($employee->primary_hq_id);
                 abort_if($headquarter->capacity !== null && $headquarter->primaryOnSiteEmployees()->count() >= $headquarter->capacity,
                     422, 'This headquarters has no available seats for on-site employees.');
             }
@@ -131,7 +131,7 @@ final class EmployeeService
 
     public function salaries(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
-        return Salary::where('employee_id', $employeeId)->latest('created_at')->latest('id')
+        return Salary::where('employee_code', $employeeId)->latest('created_at')->latest('id')
             ->paginate($page->perPage, ['id', 'salary_date', 'total_salary', 'status', 'paid_date'], page: $page->page);
     }
 }

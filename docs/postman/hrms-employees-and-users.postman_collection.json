@@ -820,7 +820,7 @@
                 "description": "Requires `employee.onboarding.create` and `employee.create`.\n\nLaravel route `adminemployee.store`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": 91,\n      \"mobile_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period\": 0\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\"\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -871,7 +871,7 @@
                 "description": "The JSON example omits the optional photo. For an image, use multipart form-data with the same inputs and an image file.\n\nRequires `employee.onboarding.create_with_account` and `employee.create`.\n\nLaravel route `employee.store`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_id\": \"{{employee_code}}\",\n  \"email_address\": \"{{employee_work_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": 91,\n      \"mobile_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_one\": \"100 Example Road\",\n    \"address_line_two\": null,\n    \"address_line_three\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"zip_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period\": 0\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\",\n  \"pan\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"status\": 1\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\",\n  \"password\": {{new_account_password_json}},\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  },\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"area\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"postal_code\": \"302001\"\n  },\n  \"organization_details\": {\n    \"department_id\": \"{{department_id}}\",\n    \"sub_department_id\": \"{{sub_department_id}}\",\n    \"designation_id\": \"{{designation_id}}\"\n  },\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0,\n    \"employment_type\": 1\n  },\n  \"payroll_details\": {\n    \"ctc\": 600000\n  },\n  \"role_id\": \"{{employee_role_id}}\",\n  \"pan_number\": \"EXAMP1234L\",\n  \"dob\": \"1995-05-15\",\n  \"gender\": \"Other\",\n  \"status\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1222,7 +1222,7 @@
                 "description": "Requires `employee.personal_details.update`.\n\nLaravel route `employee.personalDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"gender\": \"Other\",\n  \"dob\": \"1995-05-15\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": 91,\n      \"mobile_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  }\n}",
+                  "raw": "{\n  \"fname\": \"Avery\",\n  \"mname\": null,\n  \"lname\": \"Example\",\n  \"gender\": \"Other\",\n  \"dob\": \"1995-05-15\",\n  \"contact_details\": {\n    \"primary_phone\": {\n      \"country_code\": \"+91\",\n      \"phone_number\": \"9000000001\"\n    },\n    \"secondary_phone\": null,\n    \"personal_email\": \"{{employee_personal_email}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1258,7 +1258,7 @@
                 "description": "Requires `employee.emergency_contacts.update`.\n\nLaravel route `employee.emergencyDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"emergency_contact_details\": {\n    \"blood_group\": \"O+\",\n    \"contacts\": [\n      {\n        \"name\": \"Jamie Example\",\n        \"country_code\": \"91\",\n        \"phone_number\": \"9000000003\",\n        \"relation\": \"Sibling\"\n      }\n    ]\n  }\n}",
+                  "raw": "{\n  \"blood_group\": \"O+\",\n  \"emergency_contact_details\": {\n    \"contacts\": [\n      {\n        \"name\": \"Jamie Example\",\n        \"country_code\": \"+91\",\n        \"phone_number\": \"9000000003\",\n        \"relation\": \"Sibling\"\n      }\n    ]\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1294,7 +1294,7 @@
                 "description": "Requires `employee.address.update`.\n\nLaravel route `employee.addressDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"address\": {\n    \"address_line_one\": \"100 Example Road\",\n    \"address_line_two\": null,\n    \"address_line_three\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"zip_code\": \"302001\"\n  }\n}",
+                  "raw": "{\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"area\": null,\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\",\n    \"postal_code\": \"302001\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1366,7 +1366,7 @@
                 "description": "Use the suggested employee code and work email for an onboarding record with no user. Omit those fields for an employee who already has a user.\n\nRequires `employee.work_settings.update`.\n\nLaravel route `employee.additionalWorkDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"role_id\": \"{{employee_role_id}}\",\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period\": 0\n  },\n  \"organization_details\": {\n    \"pri_hq_id\": \"{{headquarter_id}}\",\n    \"sec_hq_id\": null\n  },\n  \"is_wfh\": false,\n  \"is_hidden\": false,\n  \"employee_id\": \"{{employee_code}}\",\n  \"email_address\": \"{{employee_work_email}}\"\n}",
+                  "raw": "{\n  \"role_id\": \"{{employee_role_id}}\",\n  \"employment_details\": {\n    \"joining_date\": \"{{joining_date}}\",\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"is_probation\": false,\n    \"probation_period_days\": 0\n  },\n  \"organization_details\": {\n    \"primary_hq_id\": \"{{headquarter_id}}\",\n    \"secondary_hq_id\": null\n  },\n  \"is_wfh\": false,\n  \"is_hidden\": false,\n  \"employee_code\": \"{{employee_code}}\",\n  \"work_email\": \"{{employee_work_email}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1402,7 +1402,7 @@
                 "description": "Requires `employee.banking.update`.\n\nLaravel route `employee.bankingDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"pan\": \"EXAMP1234L\",\n  \"bank_details\": {\n    \"bank_name\": \"Example Bank\",\n    \"branch_name\": \"Jaipur\",\n    \"account_number\": \"000000123456\",\n    \"ifsc_code\": \"EXAM0000001\",\n    \"upi_id\": null\n  },\n  \"payroll_details\": {\n    \"uan_number\": \"000000123456\",\n    \"esic_number\": \"00000000000123456\"\n  }\n}",
+                  "raw": "{\n  \"pan_number\": \"EXAMP1234L\",\n  \"bank_details\": {\n    \"bank_name\": \"Example Bank\",\n    \"branch_name\": \"Jaipur\",\n    \"account_number\": \"000000123456\",\n    \"ifsc_code\": \"EXAM0000001\",\n    \"upi_id\": null\n  },\n  \"payroll_details\": {\n    \"uan_number\": \"000000123456\",\n    \"esic_number\": \"00000000000123456\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3033,7 +3033,7 @@
                 "description": "Use status 6 for resignation or 7 for termination.\n\nRequires `employee.offboarding.resignation.create`.\n\nLaravel route `employee.resignationProcess`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"status\": 6,\n  \"opted_for_buyout\": false,\n  \"buyout_amount\": null,\n  \"employment_details\": {\n    \"resignation_date\": \"2027-01-04\",\n    \"resignation_acceptance_date\": \"2027-01-05\",\n    \"notice_period_duration\": 25,\n    \"deboarding_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"status\": 6,\n  \"opted_for_buyout\": false,\n  \"buyout_amount\": null,\n  \"employment_details\": {\n    \"resignation_date\": \"2027-01-04\",\n    \"resignation_acceptance_date\": \"2027-01-05\",\n    \"notice_period_days\": 25,\n    \"last_working_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3070,7 +3070,7 @@
                 "description": "Use status 6 for resignation or 7 for termination.\n\nRequires `employee.offboarding.resignation.update`.\n\nLaravel route `employee.updateResignationDetails`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"status\": 6,\n  \"opted_for_buyout\": false,\n  \"buyout_amount\": null,\n  \"employment_details\": {\n    \"resignation_date\": \"2027-01-04\",\n    \"resignation_acceptance_date\": \"2027-01-05\",\n    \"notice_period_duration\": 25,\n    \"deboarding_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
+                  "raw": "{\n  \"id\": \"{{employee_id}}\",\n  \"status\": 6,\n  \"opted_for_buyout\": false,\n  \"buyout_amount\": null,\n  \"employment_details\": {\n    \"resignation_date\": \"2027-01-04\",\n    \"resignation_acceptance_date\": \"2027-01-05\",\n    \"notice_period_days\": 25,\n    \"last_working_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3144,7 +3144,7 @@
                 "description": "The current backend is missing the EmployeeDetailsRequest import in ExtendNoticePeriodRequest. The route is registered, but the handler cannot load until that import is fixed.\n\nRequires `employee.offboarding.notice_period.extend`.\n\nLaravel route `employee.extendNoticePeriod`.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"employment_details\": {\n    \"deboarding_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
+                  "raw": "{\n  \"employment_details\": {\n    \"last_working_date\": \"{{last_working_date}}\",\n    \"fnf_date\": \"{{settlement_date}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4489,7 +4489,7 @@
                     "description": "Requires `hr.headquarters.store`.\n\nLaravel route `headquarters.store`.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"code\": \"POSTMAN-HQ\",\n  \"status\": 1,\n  \"timezone\": \"Asia/Kolkata\",\n  \"capacity\": 20,\n  \"ip_address\": \"192.0.2.10\",\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"postal_code\": \"302001\",\n    \"area\": \"Central Jaipur\",\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\"\n  },\n  \"latitude\": null,\n  \"longitude\": null,\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ]\n}",
+                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"code\": \"POSTMAN-HQ\",\n  \"status\": 1,\n  \"timezone\": \"Asia/Kolkata\",\n  \"capacity\": 20,\n  \"ip_address\": \"192.0.2.10\",\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"postal_code\": \"302001\",\n    \"area\": \"Central Jaipur\",\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\"\n  },\n  \"latitude\": null,\n  \"longitude\": null,\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ]\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -4565,7 +4565,7 @@
                     "description": "Use the matching existing key-person ID from the headquarters detail response to update that contact.\n\nRequires `hr.headquarters.update`.\n\nLaravel route `headquarters.update`.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"code\": \"POSTMAN-HQ\",\n  \"status\": 1,\n  \"timezone\": \"Asia/Kolkata\",\n  \"capacity\": 20,\n  \"ip_address\": \"192.0.2.10\",\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"postal_code\": \"302001\",\n    \"area\": \"Central Jaipur\",\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\"\n  },\n  \"latitude\": null,\n  \"longitude\": null,\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ],\n  \"keyperson_ids\": [\n    \"{{key_person_id}}\"\n  ]\n}",
+                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"code\": \"POSTMAN-HQ\",\n  \"status\": 1,\n  \"timezone\": \"Asia/Kolkata\",\n  \"capacity\": 20,\n  \"ip_address\": \"192.0.2.10\",\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"address_line_3\": null,\n    \"postal_code\": \"302001\",\n    \"area\": \"Central Jaipur\",\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\"\n  },\n  \"latitude\": null,\n  \"longitude\": null,\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ],\n  \"keyperson_ids\": [\n    \"{{key_person_id}}\"\n  ]\n}",
                       "options": {
                         "raw": {
                           "language": "json"

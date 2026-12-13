@@ -39,12 +39,12 @@ final class EmployeeIdService
         $suffix = $contract ? 'C' : '';
         $pattern = '/^'.preg_quote((string) $prefix, '/').'([A-Z](?:0[1-9]|[1-9][0-9]))([0-9]{2})'.$suffix.'$/D';
         if (! $prefix || ! preg_match($pattern, $id, $parts)) {
-            throw ValidationException::withMessages(['employee_id' => 'Use the employee ID format for the selected department and role.']);
+            throw ValidationException::withMessages(['employee_code' => 'Use the employee ID format for the selected department and role.']);
         }
 
         $latest = $this->latest($prefix, $parts[2], $contract);
         if ($latest !== null && strcmp($parts[1], $latest) <= 0) {
-            throw ValidationException::withMessages(['employee_id' => 'Employee ID is already in use or is earlier than the latest ID in this sequence.']);
+            throw ValidationException::withMessages(['employee_code' => 'Employee ID is already in use or is earlier than the latest ID in this sequence.']);
         }
     }
 
@@ -55,9 +55,9 @@ final class EmployeeIdService
 
         // Department changes and archived employees do not release issued IDs.
         return Employee::withTrashed()
-            ->whereRaw('left(employee_id, ?) = ?', [$prefixLength, $prefix])
-            ->whereRaw('substring(employee_id from cast(? as integer)) ~ ?', [$prefixLength + 1, '^[A-Z](0[1-9]|[1-9][0-9])'.$year.$suffix.'$'])
-            ->selectRaw('substring(employee_id from ? for 3) AS sequence', [$prefixLength + 1])
+            ->whereRaw('left(employee_code, ?) = ?', [$prefixLength, $prefix])
+            ->whereRaw('substring(employee_code from cast(? as integer)) ~ ?', [$prefixLength + 1, '^[A-Z](0[1-9]|[1-9][0-9])'.$year.$suffix.'$'])
+            ->selectRaw('substring(employee_code from ? for 3) AS sequence', [$prefixLength + 1])
             ->orderByDesc('sequence')
             ->value('sequence');
     }

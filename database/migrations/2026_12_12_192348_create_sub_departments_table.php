@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('name', 191);
             $table->smallInteger('status')->default(1);
             $table->index('department_id');
+            $table->unique(['id', 'department_id'], 'sub_departments_id_department_unique');
             $table->timestamps();
             $table->softDeletes();
         });

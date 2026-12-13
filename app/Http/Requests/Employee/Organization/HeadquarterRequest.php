@@ -4,6 +4,7 @@ namespace App\Http\Requests\Employee\Organization;
 
 use App\Enums\Employee\HeadquarterStatus;
 use App\Models\Headquarter;
+use App\Support\PostalAddress;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,6 +18,7 @@ final class HeadquarterRequest extends FormRequest
             $this->merge(['address' => [
                 'address_line_1' => $this->input('address_line_1'),
                 'address_line_2' => $this->input('address_line_2'),
+                'address_line_3' => $this->input('address_line_3'),
                 'postal_code' => is_int($postalCode) ? (string) $postalCode : $postalCode,
                 'area' => $this->input('hq_area'),
                 'city' => $this->input('city'),
@@ -39,14 +41,7 @@ final class HeadquarterRequest extends FormRequest
             'timezone' => ['sometimes', 'required', 'string', 'max:64', 'timezone'],
             'capacity' => ['nullable', 'integer', 'between:0,2147483647'],
             'ip_address' => ['nullable', 'ip'],
-            'address' => ['required', 'array:address_line_1,address_line_2,postal_code,area,city,state,country'],
-            'address.address_line_1' => ['required', 'string', 'max:191'],
-            'address.address_line_2' => ['nullable', 'string', 'max:191'],
-            'address.postal_code' => ['required', 'string', 'max:191'],
-            'address.area' => ['required', 'string', 'max:191'],
-            'address.city' => ['required', 'string', 'max:191'],
-            'address.state' => ['required', 'string', 'max:191'],
-            'address.country' => ['required', 'string', 'max:191'],
+            'address' => ['required', 'array:'.implode(',', array_keys(PostalAddress::DEFAULTS))],
             'latitude' => ['required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
             'names' => ['required', 'array', 'list'],
@@ -66,6 +61,9 @@ final class HeadquarterRequest extends FormRequest
             'country_codes.*' => ['nullable', 'integer', 'between:1,99999'],
             'keyperson_ids' => ['sometimes', 'array', 'list'],
             'keyperson_ids.*' => ['nullable', 'integer', 'min:1', 'distinct'],
-        ];
+        ] + array_combine(
+            array_map(fn (string $key) => 'address.'.$key, array_keys(PostalAddress::DEFAULTS)),
+            PostalAddress::rules(),
+        );
     }
 }

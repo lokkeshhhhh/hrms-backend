@@ -106,7 +106,7 @@
 </style>
 @php
     $from = \Carbon\Carbon::parse($employee->joining_date);
-    $to = \Carbon\Carbon::parse($employee->deboarding_date);
+    $to = \Carbon\Carbon::parse($employee->last_working_date);
     $diffInMonths = $from->diffInMonths($to);
 @endphp
 
@@ -258,10 +258,10 @@
             </tr>
         </table>
         <br />
-        In case of any future clarifications, I will be available at <u>+{{ $employee->pri_country_code }}
+        In case of any future clarifications, I will be available at <u>{{ $employee->pri_country_code }}
             {{ $employee->pri_phone_number }}</u>
         @if ($employee->sec_phone_number)
-            , <u>+{{ $employee->sec_country_code }} {{ $employee->sec_phone_number }}</u>
+            , <u>{{ $employee->sec_country_code }} {{ $employee->sec_phone_number }}</u>
             @endif and Email : @if ($employee->personal_email)
                 {{ $employee->personal_email }}
             @else

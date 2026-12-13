@@ -25,7 +25,7 @@ class ObserverService
         try {
             $start = now()->subDays(7);
             $end = now();
-            $observerLogs = ObserverLog::with(['user:id,name', 'user.employee:id,fname,mname,lname,employee_id,user_id'])->whereBetween('created_at', [$start, $end])->get();
+            $observerLogs = ObserverLog::with(['user:id,name', 'user.employee:id,fname,mname,lname,employee_code,user_id'])->whereBetween('created_at', [$start, $end])->get();
 
             return ['observerLogs' => $observerLogs, 'start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d'), 'models' => $this->getObserverModels(), 'model' => 'all'];
         } catch (\Throwable $th) {
@@ -50,7 +50,7 @@ class ObserverService
             if ($request->model != 'all') {
                 $observerLogs = $observerLogs->where('model_type', $request->model);
             }
-            $observerLogs = $observerLogs->whereBetween('created_at', [$start, $end])->with(['user:id,name', 'user.employee:id,fname,mname,lname,employee_id,user_id'])->get();
+            $observerLogs = $observerLogs->whereBetween('created_at', [$start, $end])->with(['user:id,name', 'user.employee:id,fname,mname,lname,employee_code,user_id'])->get();
 
             return ['observerLogs' => $observerLogs, 'start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d'), 'models' => $this->getObserverModels(), 'model' => $request->model];
         } catch (\Throwable $th) {

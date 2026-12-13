@@ -4,6 +4,7 @@ namespace App\Services\Hr;
 
 use App\Models\Headquarter;
 use App\Support\ApiPagination;
+use App\Support\PostalAddress;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class HeadquarterService
 
     private function attributes(array $data): array
     {
-        $data['address'] += ['address_line_2' => null];
+        $data['address'] += PostalAddress::DEFAULTS;
         if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data)) {
             $data += ['latitude' => null, 'longitude' => null];
         }

@@ -5,7 +5,7 @@ Relieving Letter
 @section('content')
 @php
 $from = date('d F Y', strtotime($employee->joining_date));
-$deboardingDate = date('d F Y', strtotime($employee->deboarding_date));
+$deboardingDate = date('d F Y', strtotime($employee->last_working_date));
 $resignationDate = date('d F Y', strtotime($employee->resignation_date));
 @endphp
 {{--

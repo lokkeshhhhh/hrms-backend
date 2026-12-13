@@ -14,6 +14,7 @@
         "ext-gd": "*",
         "ext-pdo_pgsql": "*",
         "barryvdh/laravel-dompdf": "^3.1",
+        "giggsey/libphonenumber-for-php-lite": "^9.0",
         "intervention/image": "^3.11",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",

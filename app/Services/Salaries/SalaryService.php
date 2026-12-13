@@ -108,7 +108,7 @@ class SalaryService
         $paidHolidays = getPaidHolidaysOfMonth($month, $year, $this->salaryStartDate, $this->salaryEndDate);
         $salaryPeriodDays = $this->salaryPeriod->count();
         /** @var Employee|null */
-        $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'user_id', 'is_hidden', 'fname', 'mname', 'lname', 'basic_salary', 'employee_id', 'joining_date', 'resignation_acceptance_date', 'deboarding_date', 'appointment_date'])->with(['SalaryBifurcations' => function (Builder $query) {
+        $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'user_id', 'is_hidden', 'fname', 'mname', 'lname', 'basic_salary', 'employee_id', 'joining_date', 'resignation_acceptance_date', 'last_working_date', 'appointment_date'])->with(['SalaryBifurcations' => function (Builder $query) {
             $query->with('master:id,pf_type,pf_percentage,employment_type')->where(function (Builder $query) {
                 $query->where('valid_to', '>=', $this->salaryEndDate->format('Y-m-d'))->orWhereNull('valid_to');
             })->where('valid_from', '<=', $this->salaryEndDate->format('Y-m-d'))->latest('id');
@@ -366,7 +366,7 @@ class SalaryService
     {
         if (auth()->user()->hasPermissionTo('salary_update')) {
             $salary = Salary::where('id', $id)->with(['employee' => function (Builder $query) {
-                $query->select(['id', 'employee_id', 'user_id', 'fname', 'mname', 'lname', 'employee_id'])->withSum(['Salaries as total_retention' => function (Builder $query) {
+                $query->select(['id', 'user_id', 'fname', 'mname', 'lname', 'employee_code'])->withSum(['Salaries as total_retention' => function (Builder $query) {
                     $query->where('status', '1')->whereNot('monthly_deduction', 0);
                 }], 'monthly_deduction');
             }])->first();
@@ -761,7 +761,7 @@ class SalaryService
         $selectedEndYear = $selectedStartYear + 1;
         $startOfYear = Carbon::parse("{$selectedStartYear}-04-01 00:00:00");
         $endOfYear = Carbon::parse("{$selectedEndYear}-03-31 23:59:59");
-        $employees = Employee::visible()->select(['id', 'fname', 'mname', 'lname', 'employee_id'])->whereHas('Salaries', function (Builder $query) use ($startOfYear, $endOfYear) {
+        $employees = Employee::visible()->select(['id', 'fname', 'mname', 'lname', 'employee_code'])->whereHas('Salaries', function (Builder $query) use ($startOfYear, $endOfYear) {
             $query->whereBetween('salary_date', [$startOfYear, $endOfYear])->where('status', '!=', '0')->whereNot('monthly_deduction', 0);
         })->with(['SalaryBifurcations' => function (Builder $query) {
             $query->where('valid_to', null)->select(['id', 'employee_id', 'basic_salary', 'valid_to'])->latest();

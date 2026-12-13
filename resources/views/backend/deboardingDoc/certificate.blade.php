@@ -48,7 +48,7 @@
     <h1 style="font-family: 'Courier New', monospace !important;">{{ $employee->fullName }}</h1>
     <p style="font-family: 'Montserrat', sans-serif !important">for outstanding performance as</p>
     <h2>{{$employee->designation->name}}</h2>
-    <p class="date">{{date('d F, Y',strtotime($employee->deboarding_date))}}</p>
+    <p class="date">{{date('d F, Y',strtotime($employee->last_working_date))}}</p>
 </body>
 
 </html>

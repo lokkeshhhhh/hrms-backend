@@ -22,7 +22,7 @@ class LeaveQuotaService
     public function index()
     {
         if (auth()->user()->hasPermissionTo('leave_quota.read')) {
-            $employees = Employee::working()->select('id', 'fname', 'mname', 'lname', 'employee_id')->get();
+            $employees = Employee::working()->select('id', 'fname', 'mname', 'lname', 'employee_code')->get();
             $leaveQuotas = LeaveQuota::whereIn('employee_id', $employees->pluck('id')->toArray())->get()->groupBy(['employee_id', 'leave_type_id'])->all();
             $leaveTypes = LeaveType::where('status', 1)->select('id', 'name')->toBase()->get();
 
@@ -40,7 +40,7 @@ class LeaveQuotaService
         if (auth()->user()->hasPermissionTo('leave_quota.create')) {
             $employees = Employee::where(function ($query) {
                 $query->working();
-            })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'employee_id', 'is_probation', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'deboarding_date'])->oldest('fname')->get();
+            })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'employee_id', 'is_probation', 'probation_end_date', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'last_working_date'])->oldest('fname')->get();
             $canAssignAllLeaves = auth()->user()->hasPermissionTo('leave_type.admin_only');
             $leaveTypes = LeaveType::where('status', 1)->select('id', 'name');
             if (! $canAssignAllLeaves) {
@@ -274,7 +274,7 @@ class LeaveQuotaService
             }
             $employees = $employeesQuery->where(function ($query) {
                 $query->working();
-            })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'is_wfh', 'employee_id', 'is_probation', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'deboarding_date'])->oldest('fname')->get();
+            })->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'is_wfh', 'employee_id', 'is_probation', 'probation_end_date', 'appointment_date', 'resignation_date', 'resignation_acceptance_date', 'last_working_date'])->oldest('fname')->get();
             $canAssignAllLeaves = auth()->user()->hasPermissionTo('leave_type.admin_only');
             $leaveTypes = LeaveType::where('status', 1)->select(['id', 'name', 'employee_monthly_quota', 'contract_hiree_monthly_quota', 'intern_monthly_quota']);
             if (! $canAssignAllLeaves) {

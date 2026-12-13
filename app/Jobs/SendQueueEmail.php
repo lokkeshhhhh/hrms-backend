@@ -45,7 +45,7 @@ class SendQueueEmail implements ShouldQueue
                     ],
                     'designation:id,name',
                 ],
-                'employee:id,fname,lname,email_address',
+                'employee:id,fname,lname,work_email',
             ])
             ->first();
 

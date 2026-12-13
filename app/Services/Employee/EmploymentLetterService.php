@@ -2,6 +2,7 @@
 
 namespace App\Services\Employee;
 
+use App\Enums\Employee\EmploymentType;
 use App\Enums\Employee\ExitType;
 use App\Events\EmployeeDocumentAccessed;
 use App\Models\Asset;
@@ -40,9 +41,11 @@ final class EmploymentLetterService
     {
         $employee = Employee::where('id', $id)->first();
         if ($employee) {
-            $types = [config('variable.employee_role_id') => 'FULL-TIME EMPLOYEE', config('variable.intern_role_id') => 'FULL-TIME INTERN'];
-            // Append properties to employee object
-            $employee->employment_type = $types[$employee->role_id] ?? 'FULL-TIME EMPLOYEE';
+            $employmentLabel = match (true) {
+                $employee->employment_type !== EmploymentType::FTE => $employee->employment_type->label(),
+                $employee->role_id == config('variable.intern_role_id') => 'FULL-TIME INTERN',
+                default => 'FULL-TIME EMPLOYEE',
+            };
             $employee->agreement_date = now()->format('d F, Y');
             if ($employee->role_id == config('variable.employee_role_id')) {
                 $view = 'backend.onBoardingDoc.employeeAgreementV2';
@@ -51,7 +54,7 @@ final class EmploymentLetterService
                 $view = 'backend.onBoardingDoc.internAgreementV2';
                 $filename = 'Intern_Agreement-'.Str::slug($employee->fullName, '_').$employee->employee_id.'.pdf';
             }
-            $pdf = Pdf::loadView($view, compact('employee'));
+            $pdf = Pdf::loadView($view, compact('employee', 'employmentLabel'));
             EmployeeDocumentAccessed::dispatch($employee, 'Agreement V2 document accessed.');
 
             return $pdf->stream($filename);
@@ -174,7 +177,7 @@ final class EmploymentLetterService
     {
         try {
             /** @var Employee|null */
-            $employee = Employee::where('id', $id)->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'employee_id', 'joining_date', 'exit_type', 'resignation_date', 'deboarding_date', 'designation_id', 'opted_for_buyout'])->first();
+            $employee = Employee::where('id', $id)->selectEmployeeFields(['id', 'fname', 'mname', 'lname', 'employee_id', 'joining_date', 'exit_type', 'resignation_date', 'last_working_date', 'designation_id', 'opted_for_buyout'])->first();
             abort_if(is_null($employee), 404, 'Employee not found.');
             $employee->load('designation:id,name');
             $type = ($employee->exit_type ?? ExitType::Resignation)->value;

@@ -2,7 +2,7 @@
 @section('content')
 @php
 $from = \Carbon\Carbon::parse($employee->joining_date);
-$to = \Carbon\Carbon::parse($employee->deboarding_date);
+$to = \Carbon\Carbon::parse($employee->last_working_date);
 $employmentDuration = $from->diff($to)->format('%y years %m months');
 @endphp
 <div class="fs-12">
@@ -81,7 +81,7 @@ $employmentDuration = $from->diff($to)->format('%y years %m months');
         @endif
     </table>
     <br>
-    In case of any future clarifications, I will be available at <u>+{{$employee->pri_country_code}} {{$employee->pri_phone_number}}</u> @if($employee->sec_phone_number) , <u>+{{$employee->sec_country_code}} {{$employee->sec_phone_number}}</u> @endif and Email : @if($employee->personal_email) {{$employee->personal_email}} @else _______________________________________ @endif
+    In case of any future clarifications, I will be available at <u>{{$employee->pri_country_code}} {{$employee->pri_phone_number}}</u> @if($employee->sec_phone_number) , <u>{{$employee->sec_country_code}} {{$employee->sec_phone_number}}</u> @endif and Email : @if($employee->personal_email) {{$employee->personal_email}} @else _______________________________________ @endif
     <br />
     <div class="sign-div">
         <div class="hr-div">

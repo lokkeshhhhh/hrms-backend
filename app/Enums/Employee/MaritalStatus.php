@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Enums\Employee;
+
+enum MaritalStatus: int
+{
+    case Single = 1;
+    case Married = 2;
+    case Divorced = 3;
+    case Widowed = 4;
+    case Separated = 5;
+    case Other = 6;
+}

@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Employee\EmploymentType;
 use App\Enums\Employee\ExitStatus;
 use App\Enums\Employee\ExitType;
 use App\Http\Requests\Employee\AddressDetailRequest;
@@ -19,13 +20,13 @@ final class EmployeeDetailsTest extends TestCase
     public function test_address_request_accepts_the_named_object(): void
     {
         $address = [
-            'address_line_one' => 'Main Road',
-            'address_line_two' => 'Suite 4',
-            'address_line_three' => null,
+            'address_line_1' => 'Main Road',
+            'address_line_2' => 'Suite 4',
+            'address_line_3' => null,
             'city' => 'Jaipur',
             'state' => 'Rajasthan',
             'country' => 'India',
-            'zip_code' => '012345',
+            'postal_code' => '012345',
         ];
 
         $request = $this->addressRequest($address);
@@ -81,7 +82,9 @@ final class EmployeeDetailsTest extends TestCase
         ]);
 
         $this->assertArrayNotHasKey('employment_details', $employee->getAttributes());
-        $this->assertSame(['joining_date' => '2026-12-01'], $employee->toArray()['employment_details']);
+        $this->assertSame([
+            'joining_date' => '2026-12-01', 'employment_type' => EmploymentType::FTE->value,
+        ], $employee->toArray()['employment_details']);
         $this->assertSame([
             'doc_link_expiry_date' => '2026-12-31',
             'is_doc_link_expired' => false,
@@ -107,7 +110,7 @@ final class EmployeeDetailsTest extends TestCase
             'fname' => 'Test', 'lname' => 'Employee', 'dob' => '2000-01-01', 'gender' => 'Other',
             'contact_details' => [
                 'personal_email' => 'fixture@example.test',
-                'primary_phone' => ['country_code' => 91, 'mobile_number' => '0999999999'],
+                'primary_phone' => ['country_code' => 91, 'mobile_number' => '9876543210'],
                 'secondary_phone' => ['country_code' => 91],
             ],
         ])->setContainer($this->app)->setRedirector($this->app->make(Redirector::class));
@@ -119,6 +122,29 @@ final class EmployeeDetailsTest extends TestCase
             $this->assertArrayHasKey('contact_details.secondary_phone', $error->errors());
             $this->assertArrayNotHasKey('pri_phone_number', $error->errors());
         }
+    }
+
+    public function test_phone_validation_uses_the_selected_calling_code(): void
+    {
+        $payload = [
+            'fname' => 'Test', 'lname' => 'Employee', 'dob' => '2000-01-01', 'gender' => 'Other',
+            'contact_details' => [
+                'primary_phone' => ['country_code' => '+354', 'phone_number' => '4101234'],
+                'secondary_phone' => null,
+                'personal_email' => null,
+            ],
+        ];
+        $request = PersonalDetailRequest::create('/', 'POST', $payload)
+            ->setContainer($this->app)->setRedirector($this->app->make(Redirector::class));
+        $request->validateResolved();
+        $employee = new Employee($request->validated());
+        $this->assertEquals($payload['contact_details'], $employee->contact_details);
+
+        $payload['contact_details']['primary_phone']['country_code'] = '+91';
+        $request = PersonalDetailRequest::create('/', 'POST', $payload)
+            ->setContainer($this->app)->setRedirector($this->app->make(Redirector::class));
+        $this->expectException(ValidationException::class);
+        $request->validateResolved();
     }
 
     public function test_emergency_contact_list_has_a_five_contact_limit(): void

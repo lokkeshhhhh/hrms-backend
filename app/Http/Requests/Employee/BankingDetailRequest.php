@@ -23,13 +23,15 @@ class BankingDetailRequest extends EmployeeDetailsRequest
     public function rules(): array
     {
         return [
-            'pan' => [
+            'pan_number' => [
                 'required',
                 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i',
-                Rule::unique('employees', 'pan')->where(function ($query) {
+                Rule::unique('employees', 'pan_number')->where(function ($query) {
                     $query->whereIn('status', [EmployeeStatus::Active->value, EmployeeStatus::Onboarding->value]);
                 })->ignore($this->route('employee')),
             ],
+            'gst_number' => 'sometimes|nullable|string|max:15',
+            'account_holder_name' => 'nullable|string|max:191',
             'account_number' => 'nullable|digits_between:1,34',
             'upi_id' => 'nullable|string|max:191',
             'ifsc_code' => 'nullable|string|max:191',
@@ -43,9 +45,9 @@ class BankingDetailRequest extends EmployeeDetailsRequest
     public function messages()
     {
         return [
-            'pan.regex' => 'Please enter valid PAN',
-            'pan.required' => 'Please enter PAN',
-            'pan.unique' => 'PAN already exists',
+            'pan_number.regex' => 'Please enter valid PAN',
+            'pan_number.required' => 'Please enter PAN',
+            'pan_number.unique' => 'PAN already exists',
             'uan_number.digits' => 'UAN must be exactly 12 digits.',
             'esic_number.digits' => 'ESIC must be exactly 17 digits.',
         ];
@@ -59,7 +61,7 @@ class BankingDetailRequest extends EmployeeDetailsRequest
         parent::prepareForValidation();
 
         $this->merge([
-            'pan' => is_string($this->input('pan')) ? strtoupper($this->input('pan')) : $this->input('pan'),
+            'pan_number' => is_string($this->input('pan_number')) ? strtoupper($this->input('pan_number')) : $this->input('pan_number'),
         ]);
     }
 }

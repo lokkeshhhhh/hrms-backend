@@ -23,6 +23,7 @@ return new class extends Migration
             $table->index('department_id');
             $table->index('sub_department_id');
             $table->index('order_id');
+            $table->unique(['id', 'department_id'], 'designations_id_department_unique');
             $table->timestamps();
             $table->softDeletes();
         });

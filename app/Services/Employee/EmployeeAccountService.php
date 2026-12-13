@@ -34,7 +34,7 @@ final class EmployeeAccountService
         foreach ($suffixes as $suffix) {
             $localPart = $fname.$suffix.$dob;
             if (! User::withTrashed()->where('email', $localPart.'@lancersglobal.co.in')->exists()
-                && ! Employee::withTrashed()->where('email_address', $localPart.'@lancersglobal.co.in')->exists()) {
+                && ! Employee::withTrashed()->where('work_email', $localPart.'@lancersglobal.co.in')->exists()) {
                 return $localPart;
             }
         }
@@ -48,7 +48,7 @@ final class EmployeeAccountService
         try {
             $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
         } catch (UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages(['email_address' => 'User with the given email address already exists.']);
+            throw ValidationException::withMessages(['work_email' => 'User with the given email address already exists.']);
         }
         $user->assignRole($role);
 
@@ -65,18 +65,17 @@ final class EmployeeAccountService
                 return response()->json(['message' => 'A user record is already associated with this employee, please check.'], 400);
             }
             abort_if($employee->exit_type || in_array($employee->status, EmployeeStatus::archived(), true), 422, 'This employee is unavailable for account creation.');
-            if (! $employee->employee_id || ! $employee->email_address || ! $employee->personal_email || ! $employee->role_id) {
+            if (! $employee->employee_code || ! $employee->work_email || ! $employee->personal_email || ! $employee->role_id) {
                 return response()->json(['message' => 'Complete the employee ID, role and email details before creating a user.'], 400);
             }
 
             $role = Role::where('guard_name', 'web')->findOrFail($employee->role_id);
             $password = generatePassword(16);
-            $user = $this->createAccount($actor, $role, $employee->fullName, $employee->email_address, $password);
+            $user = $this->createAccount($actor, $role, $employee->fullName, $employee->work_email, $password);
             $employee->update([
                 'user_id' => $user->id,
-                'status' => $employee->activeStatus(),
                 'mailbox_pending' => true,
-            ]);
+            ] + $employee->activationDetails());
             $this->setup->initialize($employee);
 
             DB::afterCommit(fn () => Mail::to($employee->personal_email)->queue(
@@ -117,9 +116,11 @@ final class EmployeeAccountService
     {
         $exitType = $employee->exit_type;
         if ($employee->exit_status === ExitStatus::Pending) {
-            $employee->status = $exitType
-                ? EmployeeStatus::exiting($exitType, suspended: $suspended)
-                : ($suspended ? EmployeeStatus::Suspended : $employee->activeStatus());
+            if ($exitType || $suspended) {
+                $employee->status = $exitType ? EmployeeStatus::exiting($exitType, suspended: $suspended) : EmployeeStatus::Suspended;
+            } else {
+                $employee->fill($employee->activationDetails());
+            }
         }
         $employee->save();
         $this->syncMailboxSuspension($employee, $suspended);
@@ -127,12 +128,12 @@ final class EmployeeAccountService
 
     public function syncMailboxSuspension(Employee $employee, bool $suspended): void
     {
-        if ($employee->email_address && ! app()->environment('local', 'testing')) {
+        if ($employee->work_email && ! app()->environment('local', 'testing')) {
             DB::afterCommit(function () use ($employee, $suspended) {
                 try {
-                    $suspended ? $this->mailboxes->suspend($employee->email_address) : $this->mailboxes->unsuspend($employee->email_address);
+                    $suspended ? $this->mailboxes->suspend($employee->work_email) : $this->mailboxes->unsuspend($employee->work_email);
                 } catch (Throwable $error) {
-                    logger()->warning('Employee mailbox suspension update failed.', ['employee_id' => $employee->id]);
+                    logger()->warning('Employee mailbox suspension update failed.', ['employee_code' => $employee->id]);
                 }
             });
         }
@@ -145,7 +146,7 @@ final class EmployeeAccountService
             if (! $employee->mailbox_pending) {
                 return response()->json(['success' => false, 'message' => 'Employee already has an email account.'], 400);
             }
-            if (! $employee->email_address || ! $employee->personal_email) {
+            if (! $employee->work_email || ! $employee->personal_email) {
                 return response()->json(['success' => false, 'message' => 'Complete the employee email details before creating a mailbox.'], 422);
             }
 
@@ -165,14 +166,14 @@ final class EmployeeAccountService
     {
         try {
             if (! app()->environment('local', 'testing') && ! $this->mailboxes->create([
-                'email_address' => $employee->email_address,
+                'email_address' => $employee->work_email,
                 'role_id' => $employee->role_id,
                 'password' => $password,
             ])) {
                 return false;
             }
         } catch (Throwable $error) {
-            logger()->warning('Employee mailbox creation failed.', ['employee_id' => $employee->id]);
+            logger()->warning('Employee mailbox creation failed.', ['employee_code' => $employee->id]);
 
             return false;
         }

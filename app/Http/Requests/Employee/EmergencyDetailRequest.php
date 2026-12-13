@@ -22,21 +22,17 @@ class EmergencyDetailRequest extends EmployeeDetailsRequest
     public function rules(): array
     {
         return $this->emergencyContactRules(true) + [
-            'blood_group' => 'required|string|max:191',
+            'blood_group' => 'sometimes|nullable|string|max:5',
         ];
     }
 
     public function messages()
     {
         return [
-            'blood_group.required' => 'Please specify blood group',
-            'blood_group.max' => 'Field cannot be longer than 191 characters',
             'emergency_contact_country_code.required' => 'Please specify country code of emergency contact person',
             'emergency_contact_name.required' => 'Please specify name of the person to contact in emergency',
             'emergency_contact_name.max' => 'Field cannot be longer than 191 characters',
             'emergency_contact_number.required' => 'Please specify contact person\'s number',
-            'emergency_contact_number.numeric' => 'Contact person\'s number must be a numeric value',
-            'emergency_contact_number.min' => 'Contact person\'s number must be minimum 10 numbers',
             'emergency_contact_relation.required' => 'Please specify relation to emergency contact person',
             'emergency_contact_relation.max' => 'Field cannot be longer than 191 characters',
         ];

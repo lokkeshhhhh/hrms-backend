@@ -3,8 +3,13 @@
 namespace App\Models;
 
 use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Employee\EmploymentType;
 use App\Enums\Employee\ExitStatus;
+use App\Enums\Employee\ExitType;
+use App\Enums\Employee\MaritalStatus;
+use App\Rules\EmployeePhoneNumber;
 use App\Support\EmployeeDetails;
+use App\Support\PostalAddress;
 use App\Traits\Encrypt;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,13 +96,24 @@ class Employee extends Model
         'sub_department_id',
         'pri_hq_id',
         'sec_hq_id',
+        'employee_code', 'work_email', 'profile_image', 'primary_hq_id', 'secondary_hq_id',
+        'probation_period_days', 'notice_period_days', 'pan_number', 'gst_number',
+        'employment_type', 'probation_end_date', 'confirmation_date', 'last_working_date',
+        'separation_type', 'separation_reason', 'marital_status', 'nationality',
+        'address_line_1', 'address_line_2', 'address_line_3', 'area', 'postal_code', 'account_holder_name',
     ];
 
-    protected $attributes = ['references' => '[]'];
+    protected $attributes = ['references' => '[]', 'employment_type' => EmploymentType::FTE->value];
 
     protected $casts = [
         'status' => EmployeeStatus::class,
+        'employment_type' => EmploymentType::class,
+        'separation_type' => ExitType::class,
+        'marital_status' => MaritalStatus::class,
         'is_probation' => 'boolean',
+        'is_wfh' => 'boolean',
+        'opted_for_buyout' => 'boolean',
+        'buyout_amount' => 'decimal:2',
         'ctc' => 'decimal:2',
         'address' => 'array',
         'contact_details' => 'array',
@@ -110,10 +126,11 @@ class Employee extends Model
 
     protected $hidden = [
         'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id',
-        'pan', 'gst', 'uan_number', 'esic_number',
+        'pan', 'gst', 'pan_number', 'gst_number', 'uan_number', 'esic_number', 'account_holder_name',
         'basic_salary', 'ctc', 'buyout_amount', 'received_documents', 'document_details', 'references',
         'bank_details', 'emergency_contact_details', 'payroll_details', 'address_line_one', 'address_line_two', 'address_line_three', 'contact_details', 'emergency_contacts',
-        'personal_email', 'dob', 'address', 'zip_code', 'mailbox_pending',
+        'personal_email', 'dob', 'address', 'zip_code', 'postal_code', 'mailbox_pending',
+        'address_line_1', 'address_line_2', 'address_line_3', 'area', 'blood_group', 'marital_status', 'nationality', 'separation_reason',
         'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code', 'emergency_contact_relation',
     ];
 
@@ -127,6 +144,7 @@ class Employee extends Model
 
     public function getAttribute($key)
     {
+        $key = EmployeeDetails::COLUMN_ALIASES[$key] ?? $key;
         if (is_string($key) && ! array_key_exists($key, $this->attributes)) {
             $location = EmployeeDetails::location($key);
             if ($location) {
@@ -144,8 +162,25 @@ class Employee extends Model
 
     public function setAttribute($key, $value)
     {
+        $key = EmployeeDetails::COLUMN_ALIASES[$key] ?? $key;
         if ($key === 'address' && is_string($value)) {
-            $key = 'address_line_one';
+            $key = 'address_line_1';
+        }
+        if ($key === 'address' && is_array($value)) {
+            $value = PostalAddress::normalize($value) + PostalAddress::DEFAULTS;
+        }
+        if ($key === 'contact_details' && is_array($value)) {
+            $value += ['secondary_phone' => null, 'personal_email' => null];
+            foreach (['primary_phone', 'secondary_phone'] as $phone) {
+                if (! is_array($value[$phone] ?? null)) {
+                    continue;
+                }
+                if (array_key_exists('mobile_number', $value[$phone])) {
+                    $value[$phone] += ['phone_number' => $value[$phone]['mobile_number']];
+                    unset($value[$phone]['mobile_number']);
+                }
+                $value[$phone]['country_code'] = EmployeePhoneNumber::normalizeCountryCode($value[$phone]['country_code'] ?? null);
+            }
         }
         if ($key === 'people_manager') {
             $key = 'people_manager_id';
@@ -159,10 +194,15 @@ class Employee extends Model
         }
 
         [$column, $field] = $location;
-        $group = parent::getAttribute($column) ?? ($column === 'emergency_contact_details' ? ['contacts' => []] : []);
+        $group = parent::getAttribute($column) ?? match ($column) {
+            'address' => PostalAddress::DEFAULTS,
+            'contact_details' => ['secondary_phone' => null, 'personal_email' => null],
+            'emergency_contact_details' => ['contacts' => []],
+            default => [],
+        };
         $value = match (true) {
             $value === null => null,
-            in_array($key, ['pri_country_code', 'sec_country_code'], true) => (int) $value,
+            in_array($key, ['pri_country_code', 'sec_country_code', 'emergency_contact_country_code'], true) => EmployeePhoneNumber::normalizeCountryCode($value),
             in_array($key, ['emergency_contacts', 'received_documents'], true) => $value,
             $key === 'is_doc_link_expired' => (bool) $value,
             $key === 'doc_link_expiry_date' => Carbon::parse($value)->toDateString(),
@@ -210,6 +250,11 @@ class Employee extends Model
         if (array_key_exists('people_manager_id', $result)) {
             $result['people_manager'] = $result['people_manager_id'];
         }
+        foreach (EmployeeDetails::COLUMN_ALIASES as $legacy => $current) {
+            if (array_key_exists($current, $result) && ! in_array($legacy, $this->getHidden(), true)) {
+                $result[$legacy] = $result[$current];
+            }
+        }
         if (array_key_exists('status', $this->attributes)) {
             $result += [
                 'is_hidden' => $this->is_hidden,
@@ -230,7 +275,7 @@ class Employee extends Model
     protected function formattedAddress(): Attribute
     {
         return Attribute::make(get: fn () => implode(', ', array_filter([
-            $this->address_line_one, $this->address_line_two, $this->address_line_three, $this->city, $this->state, $this->country, $this->zip_code,
+            $this->address_line_1, $this->address_line_2, $this->address_line_3, $this->area, $this->city, $this->state, $this->country, $this->postal_code,
         ], fn ($line) => $line !== null && $line !== '')));
     }
 
@@ -256,7 +301,7 @@ class Employee extends Model
 
     protected function exitType(): Attribute
     {
-        return Attribute::make(get: fn () => $this->status?->exitType());
+        return Attribute::make(get: fn () => $this->separation_type ?? $this->status?->exitType());
     }
 
     protected function exitStatus(): Attribute
@@ -268,6 +313,18 @@ class Employee extends Model
     {
         return $this->is_probation
             ? EmployeeStatus::Probation : EmployeeStatus::Active;
+    }
+
+    public function activationDetails(): array
+    {
+        $status = $this->activeStatus();
+        $details = ['status' => $status];
+        if ($status === EmployeeStatus::Active && $this->probation_end_date !== null
+            && $this->probation_end_date <= today()->toDateString() && $this->confirmation_date === null) {
+            $details['confirmation_date'] = today()->toDateString();
+        }
+
+        return $details;
     }
 
     public function scopeWorking(Builder $query): void
@@ -405,12 +462,12 @@ class Employee extends Model
 
     public function primaryHeadquarter()
     {
-        return $this->belongsTo(Headquarter::class, 'pri_hq_id', 'id');
+        return $this->belongsTo(Headquarter::class, 'primary_hq_id', 'id');
     }
 
     public function secondaryHeadquarter()
     {
-        return $this->belongsTo(Headquarter::class, 'sec_hq_id', 'id');
+        return $this->belongsTo(Headquarter::class, 'secondary_hq_id', 'id');
     }
 
     // * Attributes
@@ -429,7 +486,7 @@ class Employee extends Model
      */
     protected function isDeboarded(): Attribute
     {
-        return Attribute::make(get: fn () => $this->exit_status !== ExitStatus::Pending || ($this->deboarding_date && $this->deboarding_date < today()->toDateString()));
+        return Attribute::make(get: fn () => $this->exit_status !== ExitStatus::Pending || ($this->last_working_date && $this->last_working_date < today()->toDateString()));
     }
 
     /**
@@ -438,7 +495,9 @@ class Employee extends Model
     protected function isServingNoticePeriod(): Attribute
     {
         return Attribute::make(
-            get: fn () => (! is_null($this->resignation_acceptance_date)) && (Carbon::parse($this->resignation_acceptance_date))->isPast() && $this->deboarding_date >= date('Y-m-d'),
+            get: fn () => $this->resignation_acceptance_date !== null
+                && Carbon::parse($this->resignation_acceptance_date)->isPast()
+                && $this->last_working_date >= today()->toDateString(),
         );
     }
 
@@ -473,8 +532,7 @@ class Employee extends Model
     protected function isProbation(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => (bool) $value && $this->appointment_date
-                && $this->appointment_date > today()->toDateString(),
+            get: fn ($value) => (bool) $value && ($this->probation_end_date ?? $this->appointment_date) > today()->toDateString(),
         );
     }
 
@@ -485,6 +543,6 @@ class Employee extends Model
     public function scopePastDeboardingDate($query): void
     {
         $query->whereIn('status', [EmployeeStatus::Resigned, EmployeeStatus::Terminated])
-            ->where('deboarding_date', '<', today()->toDateString());
+            ->where('last_working_date', '<', today()->toDateString());
     }
 }

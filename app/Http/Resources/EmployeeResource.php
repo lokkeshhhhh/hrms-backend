@@ -14,16 +14,19 @@ final class EmployeeResource extends JsonResource
         $user = $request->user();
 
         if ($user->can(Permission::EmployeePersonalDetailsUpdate->value)) {
-            $employee->makeVisible(['contact_details', 'personal_email', 'dob', 'address', 'address_line_one', 'address_line_two', 'address_line_three', 'zip_code']);
+            $employee->makeVisible(['contact_details', 'personal_email', 'dob', 'address', 'address_line_one', 'address_line_two', 'address_line_three', 'zip_code', 'marital_status', 'nationality']);
         }
         if ($user->can(Permission::EmployeeEmergencyContactsUpdate->value)) {
-            $employee->makeVisible(['emergency_contact_details', 'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code', 'emergency_contact_relation']);
+            $employee->makeVisible(['blood_group', 'emergency_contact_details', 'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_country_code', 'emergency_contact_relation']);
         }
         if ($user->canAny([Permission::EmployeeBankingView->value, Permission::EmployeeBankingUpdate->value])) {
-            $employee->makeVisible(['bank_details', 'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id', 'pan', 'gst', 'uan_number', 'esic_number']);
+            $employee->makeVisible(['bank_details', 'account_holder_name', 'account_number', 'bank_name', 'branch_name', 'ifsc_code', 'upi_id', 'pan', 'gst', 'pan_number', 'gst_number', 'uan_number', 'esic_number']);
         }
         if ($user->can(Permission::EmployeeSalaryDetailsUpdate->value)) {
             $employee->makeVisible(['basic_salary', 'ctc', 'buyout_amount']);
+        }
+        if ($user->canAny([Permission::EmployeeResignationCreate->value, Permission::EmployeeResignationUpdate->value, Permission::EmployeeDuesView->value])) {
+            $employee->makeVisible('separation_reason');
         }
         if ($user->can(Permission::EmployeeOnboardingInvitationSend->value)) {
             $employee->makeVisible('document_details');
