@@ -11,7 +11,7 @@ final class UserRoleRequest extends FormRequest
     {
         return [
             'id' => ['required', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')],
-            'role' => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'role' => ['required', 'string', Rule::exists('roles', 'name')->withoutTrashed()->where('guard_name', 'web')],
         ];
     }
 }

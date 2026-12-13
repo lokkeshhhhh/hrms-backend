@@ -4,10 +4,10 @@ namespace App\Services\Hr;
 
 use App\Models\Department;
 use App\Models\KPI;
+use App\Models\Role;
 use App\Models\SubDepartment;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
 
 class KPIService
 {

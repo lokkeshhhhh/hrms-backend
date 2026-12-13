@@ -62,7 +62,7 @@ class SkillResponseRequest extends FormRequest
             'eligible_designation' => [
                 'nullable',
                 Rule::requiredIf($this->interviewerToFillAdditionalInputs && $this->status === 'shortlisted'),
-                'exists:designations,id',
+                Rule::exists('designations', 'id')->withoutTrashed(),
             ],
             'reason_id' => 'nullable|required_if:status,rejected|exists:dropdowns,id',
             'salary_justification' => [

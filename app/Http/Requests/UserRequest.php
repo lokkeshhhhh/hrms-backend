@@ -27,7 +27,7 @@ class UserRequest extends FormRequest
             'name' => ['required', 'string', 'max:191'],
             'email' => ['required', 'email', 'max:191', $email],
             'password' => [$creating ? 'required' : 'nullable', 'string', 'max:72', 'confirmed', Password::defaults()],
-            'role' => [$creating ? 'required' : 'sometimes', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'role' => [$creating ? 'required' : 'sometimes', 'string', Rule::exists('roles', 'name')->withoutTrashed()->where('guard_name', 'web')],
         ];
     }
 }

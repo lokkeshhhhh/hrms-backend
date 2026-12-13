@@ -4,10 +4,10 @@ namespace App\Services\Users;
 
 use App\Enums\Permission as PermissionKey;
 use App\Http\Requests\Users\PermissionRequest;
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class PermissionService
 {

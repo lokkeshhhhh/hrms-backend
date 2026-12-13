@@ -6,12 +6,12 @@ use App\Jobs\SendNoticeEmail;
 use App\Models\Department;
 use App\Models\Notice;
 use App\Models\NoticeConsent;
+use App\Models\Role;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Spatie\Permission\Models\Role;
 
 class NoticeService
 {

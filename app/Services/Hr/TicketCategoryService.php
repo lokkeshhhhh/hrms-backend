@@ -3,12 +3,12 @@
 namespace App\Services\Hr;
 
 use App\Models\Department;
+use App\Models\Permission;
 use App\Models\TicketCategory;
 use App\Models\User;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Permission;
 
 class TicketCategoryService
 {

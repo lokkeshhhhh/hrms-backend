@@ -4,10 +4,10 @@ namespace App\Services\Users;
 
 use App\Http\Requests\UserRequest;
 use App\Http\Requests\Users\UserRoleRequest;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\RoleAssignment;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
 
 class UserService
 {
@@ -90,7 +90,7 @@ class UserService
         abort_if($user->is(auth()->user()), 422, 'You cannot delete your own account.');
 
         DB::transaction(function () use ($user): void {
-            $user->tokens()->delete();
+            $user->tokens()->withTrashed()->forceDelete();
             $user->forceDelete();
         });
     }

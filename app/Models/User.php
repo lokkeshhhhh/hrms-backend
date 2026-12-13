@@ -59,9 +59,11 @@ class User extends Authenticatable
             return false;
         }
 
-        $employee = $this->employee()->first(['id', 'user_id', 'status', 'deboarding_date']);
+        // A deleted employee still owns the account and must pass the access check.
+        $employee = $this->employee()->withTrashed()->first(['id', 'status', 'deboarding_date', 'deleted_at']);
 
-        return $employee === null || (in_array($employee->status, EmployeeStatus::working(), true)
+        return $employee === null || (! $employee->trashed()
+            && in_array($employee->status, EmployeeStatus::working(), true)
             && (! $employee->deboarding_date || $employee->deboarding_date >= today()->toDateString()));
     }
 

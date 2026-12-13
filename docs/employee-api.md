@@ -42,7 +42,7 @@ Collection endpoints return an array in `data`. Use `page` and `per_page` as que
 | [sub_departments](../database/migrations/2026_12_12_192348_create_sub_departments_table.php) | Teams within a department. |
 | [designations](../database/migrations/2026_12_12_192349_create_designations_table.php) | Department and optional team assignments for job titles. |
 | [headquarters](../database/migrations/2026_12_12_192350_create_headquarters_table.php) | Primary and secondary offices. |
-| [headquarter_key_persons](../database/migrations/2026_12_12_203622_create_headquarter_key_persons_table.php) | Contact people attached to an office. Deleting an unassigned office also deletes its contacts. |
+| [headquarter_key_persons](../database/migrations/2026_12_12_203622_create_headquarter_key_persons_table.php) | Contact people attached to an office. Deleting an unassigned office also archives its contacts. |
 | [employees](../database/migrations/2026_12_12_192351_create_employees_table.php) | Employee identity, typed organization, employment, and payroll columns, grouped JSONB details, lifecycle status, and references. |
 | [employee_document_types](../database/migrations/2026_12_12_182303_create_employee_document_types_table.php) | Document category, instructions, upload rules, and default request flags. |
 | [employee_document_requests](../database/migrations/2026_12_12_192352_create_employee_document_requests_table.php) | Employee document assignments, due dates, status, and JSONB notes. |
@@ -91,7 +91,7 @@ Organization routes use action permissions declared in the employee route file. 
 | Departments | `GET /department` lists departments. `POST /department` creates one. `GET /department/{id}` shows its teams and designations. `PATCH /department/{id}` updates it, `DELETE /department/{id}` deletes it, and `POST /department/toggleStatus` changes status. `POST /department/fetchDesignation` paginates a department's recruitment options by `resource`. | [Department](../app/Models/Department.php) · [Controller](../app/Http/Controllers/Api/Hr/DepartmentController.php) · [Service](../app/Services/Hr/DepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/DepartmentRequest.php) |
 | Sub-departments | `GET /sub-departments` lists teams and accepts `department_id`. Under `/sub-department`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`, and `POST /status` to create, view, update, delete, and change status. | [SubDepartment](../app/Models/SubDepartment.php) · [Controller](../app/Http/Controllers/Api/Hr/SubDepartmentController.php) · [Service](../app/Services/Hr/SubDepartmentService.php) · [Request](../app/Http/Requests/Employee/Organization/SubDepartmentRequest.php) |
 | Designations | `GET /designation` lists designations and accepts `department_id`. Under `/designation`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, `DELETE /{id}`, and `POST /toggleStatus` to create, view, update, delete, and change status. | [Designation](../app/Models/Designation.php) · [Controller](../app/Http/Controllers/Api/Hr/DesignationController.php) · [Service](../app/Services/Hr/DesignationService.php) · [Request](../app/Http/Requests/DesignationRequest.php) |
-| Headquarters | `GET /headquarter` lists offices with on-site and remote occupancy. Under `/headquarter`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, and `DELETE /delete` to create, view, update, and delete. The detail response includes `key_employee` for callers with `hr.headquarters.edit` so they can reference existing contacts. `POST /headquarter/employees` accepts `hqId` and returns a page of employees assigned to that primary office. | [Headquarter](../app/Models/Headquarter.php) · [HeadquarterKeyPerson](../app/Models/HeadquarterKeyPerson.php) · [Controller](../app/Http/Controllers/Api/Hr/HeadquarterController.php) · [Service](../app/Services/Hr/HeadquarterService.php) · [Request](../app/Http/Requests/Employee/Organization/HeadquarterRequest.php) |
+| Headquarters | `GET /headquarter` lists offices with on-site and remote occupancy. Under `/headquarter`, use `POST /store`, `GET /{id}`, `PATCH /{id}`, and `DELETE /delete` to create, view, update, and delete. Create and update accept `code`, `status`, `timezone`, `capacity`, `ip_address`, an `address` object, and an optional coordinate pair. The address has `address_line_1`, `address_line_2`, `postal_code`, `area`, `city`, `state`, and `country`. Send the postal code as a string, including any leading zeroes. Send `capacity: null` to clear the seat limit. The detail response includes `key_employee` for callers with `hr.headquarters.edit` so they can reference existing contacts. `POST /headquarter/employees` accepts `hqId` and returns a page of employees assigned to that primary office. | [Headquarter](../app/Models/Headquarter.php) · [HeadquarterKeyPerson](../app/Models/HeadquarterKeyPerson.php) · [Controller](../app/Http/Controllers/Api/Hr/HeadquarterController.php) · [Service](../app/Services/Hr/HeadquarterService.php) · [Request](../app/Http/Requests/Employee/Organization/HeadquarterRequest.php) |
 
 Designation creation and updates accept `min_ctc` and `max_ctc` with up to two decimal places and `min_exp` and `max_exp` in whole years. `min_ctc` is required. When provided, `max_exp` must exceed `min_exp`. [Designations migration](../database/migrations/2026_12_12_192349_create_designations_table.php)
 
@@ -127,7 +127,7 @@ Validates multipart `id` (the encrypted token), `g-recaptcha-response`, files, m
 
 **Route name** `employee.index` · **Access** `employee.view` and `employee.directory.access`
 
-Returns one page of employee records. Use `group=active|onboarding|exiting|archived` to filter the directory. The default `group=all` includes active, onboarding, and exiting records. Archived records require `employee.archive.view`. Each row includes `directory_group`, a status label, request and reference counts, and the `pending_email_creation` flag. Soft-deleted employees are excluded.
+Returns one page of employee records. Use `group=active|onboarding|exiting|archived` to filter the directory. The default `group=all` includes active, onboarding, and exiting records. Archived records require `employee.archive.view`. Each row includes `directory_group`, a status label, request and reference counts, and the `pending_email_creation` flag. Deleted employee records are excluded from every directory group.
 
 - **Reads** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [departments](../app/Models/Department.php), [sub_departments](../app/Models/SubDepartment.php), [designations](../app/Models/Designation.php), [roles](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php).
 - **Writes** None.
@@ -147,7 +147,7 @@ Finds one employee by numeric row ID and serializes it through EmployeeResource.
 
 **Route name** `employee.destroy` · **Access** `employee.record.delete` and `employee.delete`
 
-Soft-deletes the employee by writing `deleted_at`. The employee row and its issued code stay in the database.
+Soft-deletes the employee by writing `deleted_at`. The employee row and its issued code stay in the database. A linked account loses access while the employee record is deleted.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php).
@@ -207,7 +207,7 @@ Activates an onboarding employee as Active or Probation according to their appoi
 
 **Route name** `employee.destroyNew` · **Access** `employee.onboarding.delete` and `employee.delete`
 
-Locks and permanently deletes an onboarding record only when it has no linked user account. Requests, their submissions, and JSONB notes are deleted by foreign-key cascades. A linked record such as career history can prevent deletion. This operation leaves private files on disk.
+Locks and soft-deletes an onboarding record when it has no linked user account. Document requests, submissions, notes, and private files stay available for retention. The deleted employee is excluded from onboarding and document workflows.
 
 - **Reads** [employees](../app/Models/Employee.php).
 - **Writes** [employees](../app/Models/Employee.php), [employee_document_requests](../app/Models/EmployeeDocumentRequest.php), [employee_documents](../app/Models/EmployeeDocument.php).
@@ -671,7 +671,7 @@ Loads the career change from body `id`, prepares the employee's new role, organi
 
 **Route name** `employee.career.revoke` · **Access** `employee.career.revoke` and `employee.career.revoke_access`
 
-Only the latest career change can be revoked. Restores the employee's previous organization or salary values from the saved snapshot or available earlier records. For a salary change, removes the affected bifurcation and reopens the previous version when found. Deletes the career history row in the same transaction.
+Only the latest career change can be revoked. Restores the employee's previous organization or salary values from the saved snapshot or available earlier records. For a salary change, removes the affected bifurcation and reopens the previous version when found. Soft-deletes the career history row in the same transaction.
 
 - **Reads** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).
 - **Writes** [career_histories](../app/Models/CareerHistory.php), [employees](../app/Models/Employee.php), [salary_bifurcations](../app/Models/SalaryBifurcation.php).

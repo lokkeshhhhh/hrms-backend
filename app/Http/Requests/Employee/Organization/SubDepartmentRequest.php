@@ -10,8 +10,8 @@ final class SubDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:191', Rule::unique('sub_departments')->ignore($this->route('subDepartment')?->getKey())],
-            'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'name' => ['required', 'string', 'max:191', Rule::unique('sub_departments')->withoutTrashed()->ignore($this->route('subDepartment')?->getKey())],
+            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')->withoutTrashed()],
         ];
     }
 }

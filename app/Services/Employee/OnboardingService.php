@@ -9,13 +9,13 @@ use App\Mail\ExpiredLinkRequested;
 use App\Mail\RejectedDocumentsReupload;
 use App\Models\Employee;
 use App\Models\EmployeeDocumentRequest;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\RoleAssignment;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 use Throwable;
 
 final class OnboardingService

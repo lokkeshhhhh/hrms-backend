@@ -22,7 +22,7 @@ class HeadquarterService
             $headquarter = Headquarter::create($this->attributes($data));
             $this->saveKeyPeople($headquarter, $data);
 
-            return $headquarter;
+            return $headquarter->refresh();
         });
     }
 
@@ -30,7 +30,8 @@ class HeadquarterService
     {
         return DB::transaction(function () use ($headquarter, $data) {
             $headquarter = Headquarter::withOccupancy()->lockForUpdate()->findOrFail($headquarter->id);
-            if ($headquarter->priEmployees > $data['capacity']) {
+            $capacity = $data['capacity'] ?? null;
+            if ($capacity !== null && $headquarter->primaryOnSiteEmployees()->count() > $capacity) {
                 throw ValidationException::withMessages(['capacity' => 'The capacity cannot be lower than the number of on-site primary employees.']);
             }
 
@@ -50,14 +51,12 @@ class HeadquarterService
 
     private function attributes(array $data): array
     {
-        return Arr::only($data, ['name', 'capacity', 'address_line_1', 'city', 'state', 'country']) + [
-            'ipv4' => $data['ipv4'] ?? null,
-            'address_line_2' => $data['address_line_2'] ?? null,
-            'pin' => $data['pin_code'],
-            'area' => $data['hq_area'],
-            'latitude' => $data['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? null,
-        ];
+        $data['address'] += ['address_line_2' => null];
+        if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data)) {
+            $data += ['latitude' => null, 'longitude' => null];
+        }
+
+        return Arr::only($data, ['name', 'code', 'status', 'timezone', 'capacity', 'ip_address', 'address', 'latitude', 'longitude']);
     }
 
     private function saveKeyPeople(Headquarter $headquarter, array $data): void

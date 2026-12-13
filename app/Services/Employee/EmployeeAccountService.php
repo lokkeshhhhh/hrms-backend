@@ -8,6 +8,7 @@ use App\Enums\Permission;
 use App\Mail\EmployeeCredentialsGenerated;
 use App\Mail\WebmailAccountCreated;
 use App\Models\Employee;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\RoleAssignment;
 use Carbon\Carbon;
@@ -15,7 +16,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 use Throwable;
 
 final class EmployeeAccountService

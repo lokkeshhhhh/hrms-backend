@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('currency_minor_name', 191)->nullable();
             $table->integer('currency_code')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

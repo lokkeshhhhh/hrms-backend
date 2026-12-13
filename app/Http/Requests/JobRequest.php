@@ -40,20 +40,20 @@ class JobRequest extends FormRequest
         return [
             'department_id' => [
                 'required',
-                Rule::exists('departments', 'id')->where(function ($query) {
+                Rule::exists('departments', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('status', 1);
                 }),
             ],
             'sub_department_id' => [
                 'nullable',
-                Rule::exists('sub_departments', 'id')->where(function ($query) {
+                Rule::exists('sub_departments', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('department_id', $this->department_id)->where('status', 1);
                 }),
             ],
             'designation_id' => [
                 'nullable',
                 'required_without:title',
-                Rule::exists('designations', 'id')->where(function ($query) {
+                Rule::exists('designations', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('department_id', $this->department_id)->where('status', 1);
                 }),
             ],

@@ -3,8 +3,8 @@
 namespace App\Support;
 
 use App\Enums\Permission;
+use App\Models\Role;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
 
 final class RoleAssignment
 {

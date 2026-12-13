@@ -24,21 +24,21 @@ class DesignationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $name = Rule::unique('designations', 'name')->ignore($this->route('designation')?->getKey());
+        $name = Rule::unique('designations', 'name')->withoutTrashed()->ignore($this->route('designation')?->getKey());
 
         $rules = [
             'name' => ['required', 'string', 'max:191', $name],
             'department_id' => [
                 'required',
                 'integer',
-                Rule::exists('departments', 'id')->where(function (Builder $query) {
+                Rule::exists('departments', 'id')->withoutTrashed()->where(function (Builder $query) {
                     $query->where('status', 1);
                 }),
             ],
             'sub_department_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('sub_departments', 'id')->where(function (Builder $query) {
+                Rule::exists('sub_departments', 'id')->withoutTrashed()->where(function (Builder $query) {
                     $query->where('status', 1)->where('department_id', $this->integer('department_id'));
                 }),
             ],

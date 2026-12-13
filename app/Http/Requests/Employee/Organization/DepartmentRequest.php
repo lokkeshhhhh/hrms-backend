@@ -19,8 +19,8 @@ final class DepartmentRequest extends FormRequest
         $id = $this->route('department')?->getKey();
 
         return [
-            'name' => ['required', 'string', 'max:191', Rule::unique('departments')->ignore($id)],
-            'code' => ['required', 'string', 'max:191', Rule::unique('departments')->ignore($id)],
+            'name' => ['required', 'string', 'max:191', Rule::unique('departments')->withoutTrashed()->ignore($id)],
+            'code' => ['required', 'string', 'max:191', Rule::unique('departments')->withoutTrashed()->ignore($id)],
         ];
     }
 }

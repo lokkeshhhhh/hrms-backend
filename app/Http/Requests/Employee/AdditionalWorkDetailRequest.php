@@ -23,13 +23,13 @@ class AdditionalWorkDetailRequest extends EmployeeDetailsRequest
     public function rules(): array
     {
         $rules = [
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('guard_name', 'web')],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->withoutTrashed()->where('guard_name', 'web')],
             'joining_date' => 'required|date',
             'is_probation' => $this->probationFlagRules(),
             'probation_period' => 'required|integer|between:0,32767',
             'appointment_date' => 'required|date',
-            'pri_headquarter_id' => 'required|integer|exists:headquarters,id',
-            'sec_headquarter_id' => 'nullable|integer|different:pri_headquarter_id|exists:headquarters,id',
+            'pri_headquarter_id' => ['required', 'integer', Rule::exists('headquarters', 'id')->withoutTrashed()],
+            'sec_headquarter_id' => ['nullable', 'integer', 'different:pri_headquarter_id', Rule::exists('headquarters', 'id')->withoutTrashed()],
             'is_wfh' => 'sometimes|boolean',
             'is_hidden' => 'sometimes|boolean',
         ];

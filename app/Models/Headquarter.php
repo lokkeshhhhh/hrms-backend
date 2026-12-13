@@ -2,43 +2,51 @@
 
 namespace App\Models;
 
+use App\Enums\Employee\HeadquarterStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Headquarter extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'headquarters';
 
     protected $fillable = [
         'name',
+        'code',
+        'status',
+        'timezone',
         'capacity',
-        'ipv4',
-        'address_line_1',
-        'address_line_2',
-        'pin',
-        'area',
-        'city',
-        'state',
-        'country',
+        'ip_address',
+        'address',
         'latitude',
         'longitude',
     ];
 
-    protected $casts = ['capacity' => 'integer', 'pin' => 'integer'];
+    protected $casts = [
+        'status' => HeadquarterStatus::class,
+        'capacity' => 'integer',
+        'address' => 'array',
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
+    ];
 
     protected $appends = ['label', 'formatted_address'];
 
     protected function formattedAddress(): Attribute
     {
-        return Attribute::get(fn () => implode(', ', array_filter([
-            $this->address_line_1, $this->address_line_2, $this->area,
-            $this->city, $this->state, $this->country, $this->pin,
-        ])));
+        return Attribute::get(function (): string {
+            $address = $this->address ?? [];
+            $fields = ['address_line_1', 'address_line_2', 'area', 'city', 'state', 'country', 'postal_code'];
+            $parts = array_map(fn (string $field) => $address[$field] ?? null, $fields);
+
+            return implode(', ', array_filter($parts, fn (?string $part) => $part !== null && $part !== ''));
+        });
     }
 
     public function scopeWithOccupancy(Builder $query): void

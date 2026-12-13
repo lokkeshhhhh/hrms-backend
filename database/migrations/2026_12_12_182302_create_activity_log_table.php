@@ -19,6 +19,7 @@ return new class extends Migration
             $table->jsonb('attribute_changes')->nullable();
             $table->jsonb('properties')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -23,6 +23,7 @@ return new class extends Migration
             $table->text('managment_remark');
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
+            $table->softDeletes();
             $table->decimal('previous_ctc', 12, 2)->nullable();
             $table->decimal('previous_monthly_ctc', 12, 2)->nullable();
             $table->unsignedBigInteger('previous_department_id')->nullable();

@@ -1007,7 +1007,7 @@
               }
             },
             {
-              "name": "Permanently delete unused onboarding record",
+              "name": "Archive unused onboarding record",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -4489,7 +4489,7 @@
                     "description": "Requires `hr.headquarters.store`.\n\nLaravel route `headquarters.store`.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"capacity\": 20,\n  \"ipv4\": \"192.0.2.10\",\n  \"address_line_1\": \"100 Example Road\",\n  \"address_line_2\": null,\n  \"pin_code\": 302001,\n  \"hq_area\": \"Central Jaipur\",\n  \"city\": \"Jaipur\",\n  \"state\": \"Rajasthan\",\n  \"country\": \"India\",\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ]\n}",
+                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"code\": \"POSTMAN-HQ\",\n  \"status\": 1,\n  \"timezone\": \"Asia/Kolkata\",\n  \"capacity\": 20,\n  \"ip_address\": \"192.0.2.10\",\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"postal_code\": \"302001\",\n    \"area\": \"Central Jaipur\",\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\"\n  },\n  \"latitude\": null,\n  \"longitude\": null,\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ]\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -4565,7 +4565,7 @@
                     "description": "Use the matching existing key-person ID from the headquarters detail response to update that contact.\n\nRequires `hr.headquarters.update`.\n\nLaravel route `headquarters.update`.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"capacity\": 20,\n  \"ipv4\": \"192.0.2.10\",\n  \"address_line_1\": \"100 Example Road\",\n  \"address_line_2\": null,\n  \"pin_code\": 302001,\n  \"hq_area\": \"Central Jaipur\",\n  \"city\": \"Jaipur\",\n  \"state\": \"Rajasthan\",\n  \"country\": \"India\",\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ],\n  \"keyperson_ids\": [\n    \"{{key_person_id}}\"\n  ]\n}",
+                      "raw": "{\n  \"name\": \"Postman Example Office\",\n  \"code\": \"POSTMAN-HQ\",\n  \"status\": 1,\n  \"timezone\": \"Asia/Kolkata\",\n  \"capacity\": 20,\n  \"ip_address\": \"192.0.2.10\",\n  \"address\": {\n    \"address_line_1\": \"100 Example Road\",\n    \"address_line_2\": null,\n    \"postal_code\": \"302001\",\n    \"area\": \"Central Jaipur\",\n    \"city\": \"Jaipur\",\n    \"state\": \"Rajasthan\",\n    \"country\": \"India\"\n  },\n  \"latitude\": null,\n  \"longitude\": null,\n  \"names\": [\n    \"Taylor Example\"\n  ],\n  \"phones\": [\n    \"9000000004\"\n  ],\n  \"emails\": [\n    \"office@example.test\"\n  ],\n  \"designations\": [\n    \"Office Coordinator\"\n  ],\n  \"country_codes\": [\n    91\n  ],\n  \"keyperson_ids\": [\n    \"{{key_person_id}}\"\n  ]\n}",
                       "options": {
                         "raw": {
                           "language": "json"

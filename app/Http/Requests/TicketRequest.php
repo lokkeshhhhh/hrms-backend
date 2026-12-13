@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TicketRequest extends FormRequest
 {
@@ -24,7 +25,7 @@ class TicketRequest extends FormRequest
     {
         return [
             'category_id' => 'required|exists:ticket_categories,id',
-            'department_id' => 'required|exists:departments,id',
+            'department_id' => ['required', Rule::exists('departments', 'id')->withoutTrashed()],
             'description' => 'required',
             'file' => 'nullable|mimes:pdf,png,jpeg,jpg|max:1024',
             'subject' => 'required|max:191',

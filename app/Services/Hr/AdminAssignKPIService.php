@@ -9,10 +9,11 @@ use App\Models\EmployeeKpiReport;
 use App\Models\Flag;
 use App\Models\KPI;
 use App\Models\MissionEmployee;
+use App\Models\Role;
 use App\Support\ApiPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Spatie\Permission\Models\Role;
+use Illuminate\Validation\Rule;
 
 class AdminAssignKPIService
 {
@@ -267,8 +268,8 @@ class AdminAssignKPIService
     public function fetchEmployees(Request $request)
     {
         $data = $request->validate([
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'sub_department_id' => ['nullable', 'exists:sub_departments,id'],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->withoutTrashed()],
+            'sub_department_id' => ['nullable', Rule::exists('sub_departments', 'id')->withoutTrashed()],
         ]);
 
         return ['employees' => Employee::working()

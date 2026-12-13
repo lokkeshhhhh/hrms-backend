@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('name', 191);
             $table->string('guard_name', 191);
             $table->timestamps();
+            $table->softDeletes();
             $table->unique(['name', 'guard_name']);
         });
     }

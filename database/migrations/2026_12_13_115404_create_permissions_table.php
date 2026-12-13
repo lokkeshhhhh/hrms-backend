@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('label', 191)->nullable();
             $table->text('description')->nullable();
             $table->timestamps();
+            $table->softDeletes();
             $table->unique(['name', 'guard_name']);
         });
     }

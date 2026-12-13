@@ -11,10 +11,10 @@ use App\Models\Mission;
 use App\Models\MissionEmployee;
 use App\Models\Project;
 use App\Models\ProjectEmployee;
+use App\Models\Role;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
 
 class MissionService
 {

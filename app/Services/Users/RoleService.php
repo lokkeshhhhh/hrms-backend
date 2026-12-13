@@ -4,11 +4,11 @@ namespace App\Services\Users;
 
 use App\Enums\Permission as PermissionKey;
 use App\Http\Requests\Users\RoleRequest;
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class RoleService
 {

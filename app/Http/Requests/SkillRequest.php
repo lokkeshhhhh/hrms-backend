@@ -26,14 +26,14 @@ class SkillRequest extends FormRequest
         $rules = [
             'department' => [
                 'required',
-                Rule::exists('departments', 'id')->where(function ($query) {
+                Rule::exists('departments', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('status', 1);
                 }),
             ],
             'type' => 'required|in:1,2',
             'sub_department' => [
                 'nullable',
-                Rule::exists('sub_departments', 'id')->where(function ($query) {
+                Rule::exists('sub_departments', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('status', 1)->where('department_id', $this->department);
                 }),
             ],

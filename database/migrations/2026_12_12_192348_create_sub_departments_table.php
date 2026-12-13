@@ -15,6 +15,7 @@ return new class extends Migration
             $table->smallInteger('status')->default(1);
             $table->index('department_id');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

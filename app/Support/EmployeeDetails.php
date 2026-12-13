@@ -77,11 +77,11 @@ final class EmployeeDetails
     public static function organizationRules(int $departmentId, int $subDepartmentId, string $presence = 'required'): array
     {
         return [
-            'department_id' => [$presence, 'integer', 'min:1', Rule::exists('departments', 'id')->where('status', 1)],
+            'department_id' => [$presence, 'integer', 'min:1', Rule::exists('departments', 'id')->withoutTrashed()->where('status', 1)],
             'sub_department_id' => [$presence, 'integer', 'min:1',
-                Rule::exists('sub_departments', 'id')->where('department_id', $departmentId)->where('status', 1)],
+                Rule::exists('sub_departments', 'id')->withoutTrashed()->where('department_id', $departmentId)->where('status', 1)],
             'designation_id' => [$presence, 'integer', 'min:1',
-                Rule::exists('designations', 'id')->where('department_id', $departmentId)->where('status', 1)
+                Rule::exists('designations', 'id')->withoutTrashed()->where('department_id', $departmentId)->where('status', 1)
                     ->where(fn (Builder $query) => $query->whereNull('sub_department_id')->orWhere('sub_department_id', $subDepartmentId))],
         ];
     }

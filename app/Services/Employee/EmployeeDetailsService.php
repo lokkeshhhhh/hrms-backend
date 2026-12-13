@@ -5,12 +5,12 @@ namespace App\Services\Employee;
 use App\Enums\Employee\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\Headquarter;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\RoleAssignment;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 
 final class EmployeeDetailsService
 {
@@ -51,7 +51,7 @@ final class EmployeeDetailsService
             RoleAssignment::assertAssignable($actor, $role);
             $primary = Headquarter::query()->lockForUpdate()->findOrFail($data['pri_headquarter_id']);
             $remote = (bool) ($data['is_wfh'] ?? false);
-            if (! $remote && ($employee->is_wfh || $primary->id !== $employee->pri_hq_id)) {
+            if ($primary->capacity !== null && ! $remote && ($employee->is_wfh || $primary->id !== $employee->pri_hq_id)) {
                 $occupied = $primary->primaryOnSiteEmployees()->count();
                 if ($occupied >= $primary->capacity) {
                     throw ValidationException::withMessages(['headquarters' => 'Selected primary headquarter is already full.']);
@@ -91,8 +91,9 @@ final class EmployeeDetailsService
             ]);
 
             if ($previousRoleId !== $role->id && $employee->user) {
-                if ($previousRoleId) {
-                    $employee->user->removeRole((int) $previousRoleId);
+                $previousRole = $previousRoleId ? Role::withTrashed()->find($previousRoleId) : null;
+                if ($previousRole) {
+                    $employee->user->removeRole($previousRole);
                 }
                 $employee->user->assignRole($role);
             }

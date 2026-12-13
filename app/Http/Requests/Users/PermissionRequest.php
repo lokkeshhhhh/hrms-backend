@@ -29,7 +29,7 @@ final class PermissionRequest extends FormRequest
             'label' => ['required', 'string', 'max:191'],
             'description' => ['required', 'string', 'max:1000'],
             'role' => ['sometimes', 'array'],
-            'role.*' => ['string', 'distinct', Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'role.*' => ['string', 'distinct', Rule::exists('roles', 'name')->withoutTrashed()->where('guard_name', 'web')],
         ];
     }
 }

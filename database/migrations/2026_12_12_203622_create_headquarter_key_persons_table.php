@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('phone', 191)->comment('Stored as text to retain leading zeroes');
             $table->string('designation', 191);
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

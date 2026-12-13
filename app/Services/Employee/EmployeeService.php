@@ -92,8 +92,8 @@ final class EmployeeService
     {
         DB::transaction(function () use ($id) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($id);
-            abort_unless($employee->status === EmployeeStatus::Onboarding && ! $employee->user_id, 422, 'Only onboarding records without an account can be permanently deleted.');
-            $employee->forceDelete();
+            abort_unless($employee->status === EmployeeStatus::Onboarding && ! $employee->user_id, 422, 'Only onboarding records without an account can be deleted through this endpoint.');
+            $employee->delete();
         });
 
         return ApiPayload::result('message', 'Employee deleted successfully.');
@@ -112,7 +112,8 @@ final class EmployeeService
             $employee = Employee::where('user_id', $userId)->lockForUpdate()->firstOrFail();
             if (! $remote && $employee->is_wfh && $employee->pri_hq_id !== null) {
                 $headquarter = Headquarter::query()->lockForUpdate()->findOrFail($employee->pri_hq_id);
-                abort_if($headquarter->primaryOnSiteEmployees()->count() >= $headquarter->capacity, 422, 'This headquarters has no available seats for on-site employees.');
+                abort_if($headquarter->capacity !== null && $headquarter->primaryOnSiteEmployees()->count() >= $headquarter->capacity,
+                    422, 'This headquarters has no available seats for on-site employees.');
             }
 
             $employee->update(['is_wfh' => $remote]);

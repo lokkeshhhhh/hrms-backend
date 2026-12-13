@@ -46,19 +46,19 @@ class ResponseRequest extends FormRequest
             'linked_in_url' => 'nullable|url',
             'department_id' => [
                 'required',
-                Rule::exists('departments', 'id')->where(function ($query) {
+                Rule::exists('departments', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('status', 1);
                 }),
             ],
             'sub_department_id' => [
                 'nullable',
-                Rule::exists('sub_departments', 'id')->where(function ($query) {
+                Rule::exists('sub_departments', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('status', 1)->where('department_id', $this->department_id);
                 }),
             ],
             'designation_id' => [
                 'nullable',
-                Rule::exists('designations', 'id')->where(function ($query) {
+                Rule::exists('designations', 'id')->withoutTrashed()->where(function ($query) {
                     $query->where('status', 1)->where('department_id', $this->department_id);
                 }),
             ],

@@ -25,7 +25,7 @@ final class RoleRequest extends FormRequest
             'name' => ['required', 'string', 'max:191', 'regex:/^[a-z0-9][a-z0-9_-]*$/D', $roleName],
             'guard_name' => ['sometimes', Rule::in(['web'])],
             'permission' => ['sometimes', 'array'],
-            'permission.*' => ['required', 'integer', 'distinct', Rule::exists('permissions', 'id')->where('guard_name', 'web')],
+            'permission.*' => ['required', 'integer', 'distinct', Rule::exists('permissions', 'id')->withoutTrashed()->where('guard_name', 'web')],
         ];
     }
 }

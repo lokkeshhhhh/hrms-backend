@@ -8,11 +8,11 @@ use App\Models\Employee;
 use App\Models\LeaveLog;
 use App\Models\LeaveQuota;
 use App\Models\LeaveType;
+use App\Models\Role;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
 
 class LeaveQuotaService
 {
