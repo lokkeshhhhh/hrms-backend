@@ -2,6 +2,7 @@
 
 namespace App\Services\Users;
 
+use App\Enums\Permission as PermissionKey;
 use App\Http\Requests\Users\RoleRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -47,7 +48,7 @@ class RoleService
             $role = Role::where('guard_name', 'web')->lockForUpdate()->findOrFail($id);
             abort_if($role->name === 'admin', 403, 'The administrator role is managed by the permission seeder.');
             abort_unless($request->user()->hasRole('admin') || $request->user()->hasAllPermissions($role->permissions), 403);
-            abort_if(in_array($role->name, config('hrms-permissions.roles'), true) && $role->name !== $request->validated('name'), 422, 'The role name is used by HRMS workflows.');
+            abort_if(in_array($role->name, PermissionKey::DEFAULT_ROLES, true) && $role->name !== $request->validated('name'), 422, 'The role name is used by HRMS workflows.');
             $role->update(['name' => $request->validated('name')]);
 
             if ($request->has('permission')) {

@@ -14,17 +14,20 @@ class ApiModulesTest extends TestCase
         }
     }
 
-    public function test_each_api_permission_is_seeded(): void
+    public function test_each_permission_defines_valid_seed_metadata(): void
     {
-        $definitions = config('hrms-permissions');
-        unset($definitions['roles']);
-        $permissionNames = collect($definitions)->flatMap(fn (array $module) => array_keys($module))->unique();
+        foreach (Permission::cases() as $permission) {
+            $definition = $permission->definition();
 
-        $this->assertEqualsCanonicalizing(
-            $permissionNames->values()->all(),
-            array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()),
-        );
+            $this->assertNotSame('', trim($definition->module), $permission->name);
+            $this->assertNotSame('', trim($definition->label), $permission->name);
+            $this->assertNotSame('', trim($definition->description), $permission->name);
+            $this->assertSame([], array_diff($definition->defaultRoles, Permission::DEFAULT_ROLES), $permission->name);
+        }
+    }
 
+    public function test_each_api_route_references_a_declared_permission(): void
+    {
         foreach (app('router')->getRoutes() as $route) {
             foreach ($route->middleware() as $middleware) {
                 if (! str_starts_with($middleware, 'permission:')) {
@@ -32,7 +35,7 @@ class ApiModulesTest extends TestCase
                 }
 
                 foreach (explode('|', substr($middleware, strlen('permission:'))) as $permission) {
-                    $this->assertTrue($permissionNames->containsStrict($permission), "Missing permission [{$permission}] for [{$route->uri()}].");
+                    $this->assertNotNull(Permission::tryFrom($permission), "Missing permission [{$permission}] for [{$route->uri()}].");
                 }
             }
         }
@@ -49,9 +52,11 @@ class ApiModulesTest extends TestCase
         $this->assertSame('api/employee-onboarding/{hashedID}', $routes->getByName('employee.uploadDocumentsReferences')->uri());
         $this->assertSame('api/employee-onboarding/submissions', $routes->getByName('employee.storeDocumentsAndReferences')->uri());
 
-        foreach (array_keys(config('hrms-permissions.employee')) as $key) {
-            $this->assertStringStartsWith('employee.', $key);
-            $this->assertDoesNotMatchRegularExpression('/(?:^|\.)(?:employee[s]?\.|index$)/', substr($key, strlen('employee.')));
+        foreach (Permission::cases() as $permission) {
+            if ($permission->definition()->module === 'employee') {
+                $this->assertStringStartsWith('employee.', $permission->value);
+                $this->assertDoesNotMatchRegularExpression('/(?:^|\.)(?:employee[s]?\.|index$)/', substr($permission->value, strlen('employee.')));
+            }
         }
     }
 }

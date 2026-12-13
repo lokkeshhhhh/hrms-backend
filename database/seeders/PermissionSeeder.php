@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Permission;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Permission as StoredPermission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -16,29 +17,27 @@ final class PermissionSeeder extends Seeder
         $registrar->forgetCachedPermissions();
 
         DB::transaction(function (): void {
-            $definitions = config('hrms-permissions');
             $roles = [];
             $grants = [];
 
-            foreach ($definitions['roles'] as $name) {
+            foreach (Permission::DEFAULT_ROLES as $name) {
                 $roles[$name] = Role::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
                 $grants[$name] = [];
             }
 
-            unset($definitions['roles']);
+            foreach (Permission::cases() as $permission) {
+                $definition = $permission->definition();
+                $storedPermission = StoredPermission::updateOrCreate(
+                    ['name' => $permission->value, 'guard_name' => 'web'],
+                    [
+                        'module' => $definition->module,
+                        'label' => $definition->label,
+                        'description' => $definition->description,
+                    ],
+                );
 
-            foreach ($definitions as $module => $permissions) {
-                foreach ($permissions as $name => [$label, $description, $roleNames]) {
-                    $permission = Permission::updateOrCreate(
-                        ['name' => $name, 'guard_name' => 'web'],
-                        ['module' => $module, 'label' => $label, 'description' => $description],
-                    );
-
-                    foreach ($roleNames as $roleName) {
-                        if (isset($roles[$roleName])) {
-                            $grants[$roleName][] = $permission->getKey();
-                        }
-                    }
+                foreach ($definition->defaultRoles as $roleName) {
+                    $grants[$roleName][] = $storedPermission->getKey();
                 }
             }
 

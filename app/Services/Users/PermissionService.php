@@ -2,6 +2,7 @@
 
 namespace App\Services\Users;
 
+use App\Enums\Permission as PermissionKey;
 use App\Http\Requests\Users\PermissionRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class PermissionService
     {
         return [
             'roles' => Role::where('guard_name', 'web')->orderBy('name')->get(),
-            'modules' => array_values(array_diff(array_keys(config('hrms-permissions')), ['roles'])),
+            'modules' => PermissionKey::modules(),
         ];
     }
 
@@ -50,8 +51,7 @@ class PermissionService
 
         return DB::transaction(function () use ($request, $id) {
             $permission = Permission::where('guard_name', 'web')->lockForUpdate()->findOrFail($id);
-            $definitions = Arr::except(config('hrms-permissions'), ['roles']);
-            $managed = collect($definitions)->contains(fn (array $definitions) => array_key_exists($permission->name, $definitions));
+            $managed = PermissionKey::tryFrom($permission->name) !== null;
             abort_if($managed && $permission->name !== $request->validated('name'), 422, 'This permission name is used by HRMS routes or workflows.');
             $permission->update(Arr::except($request->validated(), ['role']));
             if ($request->has('role')) {

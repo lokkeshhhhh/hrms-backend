@@ -24,10 +24,6 @@ Route::controller(EmployeeDocumentController::class)->middleware([FormatApiRespo
         Route::get('{hashedID}', 'uploadDocumentsReferences')->name('employee.uploadDocumentsReferences');
         Route::post('submissions', 'storeDocumentsAndReferences')->name('employee.storeDocumentsAndReferences');
     });
-
-    // Keep previously issued candidate links and their upload endpoint usable until they expire.
-    Route::get('upload-documents-and-references/{hashedID}', 'uploadDocumentsReferences');
-    Route::post('store-uploaded-documents-and-references', 'storeDocumentsAndReferences');
 });
 
 Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum', 'active.user'])->group(function () {

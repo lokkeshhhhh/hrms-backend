@@ -18,7 +18,7 @@ Create a fresh PostgreSQL database named `hrms_backend` and enter its connection
 php artisan migrate
 ```
 
-The revised create migrations apply to fresh databases. Existing databases retain their original layout and records. Full API setup and seeding also require the shared permissions and country data. Once that schema is installed, run:
+The active migrations also create the roles, permissions, access token, and country tables needed for login and onboarding. Run the seeders before creating the administrator:
 
 ```sh
 php artisan db:seed
@@ -30,7 +30,7 @@ php artisan serve
 
 ## API modules
 
-Routes are grouped in `routes/api/` by feature. Use `php artisan route:list --path=api` to see paths, HTTP methods, and names. Permissions are defined by module in `config/hrms-permissions.php` and maintained by `PermissionSeeder`. The health endpoint is `GET /api/health`.
+Routes are grouped in `routes/api/` by feature. Use `php artisan route:list --path=api` to see paths, HTTP methods, and names. Permission keys, modules, labels, descriptions, and default grants are defined in `App\Enums\Permission` and applied by `PermissionSeeder`. The health endpoint is `GET /api/health`.
 
 Employee management and self-service routes are under `/api/employees`. The HTTP methods and request fields remain the same when moving to the new paths.
 

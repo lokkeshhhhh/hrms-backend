@@ -19,7 +19,7 @@ This reference covers employee lifecycle and organization catalog routes. [Emplo
 
 ## Access and database conventions
 
-- Protected routes use Sanctum, the active-user check, and the permissions shown for the route. When a route accepts alternative permissions, a direct grant or an inherited grant is sufficient. Scope checks still apply. Public candidate routes use an encrypted employee token and throttling at 15 requests per minute. Upload submissions also validate reCAPTCHA. [Middleware registration](../bootstrap/app.php) · [EnsureUserIsActive](../app/Http/Middleware/EnsureUserIsActive.php) · [Permission](../app/Enums/Permission.php) · [Permission catalog](../config/hrms-permissions.php) · [Encrypt](../app/Traits/Encrypt.php)
+- Protected routes use Sanctum, the active-user check, and the permissions shown for the route. When a route accepts alternative permissions, a direct grant or an inherited grant is sufficient. Scope checks still apply. Public candidate routes use an encrypted employee token and throttling at 15 requests per minute. Upload submissions also validate reCAPTCHA. [Middleware registration](../bootstrap/app.php) · [EnsureUserIsActive](../app/Http/Middleware/EnsureUserIsActive.php) · [Permission](../app/Enums/Permission.php) · [Encrypt](../app/Traits/Encrypt.php)
 - An employee row ID is `employees.id`. The issued employee code is `employees.employee_id`. The attached login uses `employees.user_id`. Route parameters and body fields identify different record types in some workflows, which each route documents. [Employee](../app/Models/Employee.php)
 - **Reads** and **Writes** list the tables used by the handler, validation, relationships, and downstream actions. The common access checks can use `users`, `employees`, `personal_access_tokens`, and the Spatie tables `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, and `role_has_permissions`. Those checks are shared by protected routes. A write to `queues` applies when mail uses the database queue. External calls and private files are described in the route logic. [User](../app/Models/User.php) · [Queue configuration](../config/queue.php) · [PrivateMedia](../app/Support/PrivateMedia.php)
 - The staged workflow starts with a candidate record, then document collection and review, followed by ID and work email assignment, HRMS account creation, and mailbox provisioning. HRMS account creation checks identity, role, and both email addresses. Document approval remains an HR workflow step without an account-creation gate. [OnboardingService::storeInitialData](../app/Services/Employee/OnboardingService.php#L95) · [EmployeeAccountService::createNewUser](../app/Services/Employee/EmployeeAccountService.php#L58) · [EmployeeAccountService::createEmail](../app/Services/Employee/EmployeeAccountService.php#L141)
@@ -49,7 +49,7 @@ Collection endpoints return an array in `data`. Use `page` and `per_page` as que
 | [employee_documents](../database/migrations/2026_12_12_192354_create_employee_documents_table.php) | One private file per submission, with review, physical receipt, and JSONB notes. |
 | [career_histories](../database/migrations/2026_12_12_192353_create_career_histories_table.php) | Career updates and snapshots of previous organization and compensation details. |
 
-Shared tables used by individual routes include role data, salary records, leave quotas, and project memberships. A database created with only the active employee lifecycle migrations needs the shared schema for those branches. The archived schema lists those tables for reference. [Local setup](../README.md) · [Archived schema](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php)
+The active migrations create the login, role, permission, and country tables. Other shared tables used by individual routes include salary records, leave quotas, and project memberships. A database created with only the active employee lifecycle migrations needs the shared schema for those branches. The archived schema lists those tables for reference. [Local setup](../README.md) · [Archived schema](../database/migrations/Legacy/2026_12_12_182258_create_hrms_schema.php)
 
 ### Employee detail objects
 
@@ -84,7 +84,7 @@ Submission states are `0` rejected, `1` accepted, and `2` pending verification. 
 
 ## Organization catalogs
 
-Organization routes use action permissions declared in the employee route file. The catalog supplies the list, detail, edit, create, update, delete, and status grants. A delete returns HTTP 409 when an existing assignment or career history still references the record. The headquarters employee listing shares the same pagination contract as the employee directory. [Route declarations](../routes/api/employee.php) · [Permission catalog](../config/hrms-permissions.php)
+Organization routes use action permissions declared in the employee route file. The catalog supplies the list, detail, edit, create, update, delete, and status grants. A delete returns HTTP 409 when an existing assignment or career history still references the record. The headquarters employee listing shares the same pagination contract as the employee directory. [Route declarations](../routes/api/employee.php) · [Permission catalog](../app/Enums/Permission.php)
 
 | Catalog | Endpoints under `/api` | Tables and code |
 | --- | --- | --- |

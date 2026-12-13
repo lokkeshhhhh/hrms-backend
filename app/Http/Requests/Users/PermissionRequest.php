@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Users;
 
+use App\Enums\Permission;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ final class PermissionRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:191', 'regex:/^[a-z0-9][a-z0-9_.-]*$/D', $name],
             'guard_name' => ['sometimes', Rule::in(['web'])],
-            'module' => ['required', Rule::in(array_diff(array_keys(config('hrms-permissions')), ['roles']))],
+            'module' => ['required', Rule::in(Permission::modules())],
             'label' => ['required', 'string', 'max:191'],
             'description' => ['required', 'string', 'max:1000'],
             'role' => ['sometimes', 'array'],
