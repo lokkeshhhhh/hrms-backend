@@ -87,9 +87,9 @@ final class EmployeeIdService
         return $configuration;
     }
 
-    public function preview(Employee $employee): ?string
+    public function preview(Employee $employee, ?array $configuration = null): ?string
     {
-        $configuration = $this->configuration();
+        $configuration ??= $this->configuration();
         if ($configuration['mode'] === 'manual') {
             return null;
         }

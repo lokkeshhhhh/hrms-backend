@@ -111,6 +111,48 @@ final class EmployeeLifecyclePostgresTest extends TestCase
         $second->update(['employee_code' => 'dev2024']);
     }
 
+    public function test_next_code_uses_the_sequence_without_creating_an_employee_or_reserving_the_code(): void
+    {
+        $department = Department::create(['name' => 'Development', 'code' => 'DEV']);
+        $path = self::BASE.'/code/next';
+        $query = http_build_query(['department_id' => $department->uuid, 'joining_date' => '2026-12-15']);
+        $url = $path.'?'.$query;
+
+        $this->actingAs(User::factory()->create(['status' => true]), 'sanctum')->getJson($url)->assertForbidden();
+        $this->actingAs($this->admin, 'sanctum')->getJson($path)->assertUnprocessable()
+            ->assertJsonValidationErrors(['department_id', 'joining_date']);
+        $this->getJson($path.'?department_id='.$department->id.'&joining_date=2026-12-15')
+            ->assertUnprocessable()->assertJsonValidationErrors('department_id');
+
+        $employeeCount = Employee::count();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.employee_code', 'DEV-2026-0001');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.employee_code', 'DEV-2026-0001');
+        $this->assertSame($employeeCount, Employee::count());
+        $this->assertDatabaseCount('employee_code_sequences', 0);
+        $this->assertDatabaseCount('issued_employee_codes', 0);
+
+        $employee = $this->candidate();
+        $employee->update(['department_id' => $department->id, 'joining_date' => '2026-12-15']);
+        $this->postJson(self::BASE.'/'.$employee->uuid.'/code')->assertOk()->assertJsonPath('data.employee_code', 'DEV-2026-0001');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.employee_code', 'DEV-2026-0002');
+    }
+
+    public function test_next_code_accepts_only_the_inputs_required_by_the_configured_format(): void
+    {
+        $path = self::BASE.'/code/next';
+        $settings = ['format' => 'type_year_month_sequence', 'separator' => '-', 'padding' => 3, 'start' => 20,
+            'scope' => 'employment_type', 'reset' => 'monthly', 'mode' => 'automatic'];
+        $this->actingAs($this->admin, 'sanctum')->putJson(self::BASE.'/settings/code', $settings)->assertOk();
+        $this->getJson($path.'?joining_date=2027-02-01')->assertUnprocessable()->assertJsonValidationErrors('employment_type');
+        $this->getJson($path.'?joining_date=2027-02-01&employment_type=2')->assertOk()->assertJsonPath('data.employee_code', 'CT-2027-02-020');
+
+        $settings = array_replace($settings, ['format' => 'sequence_only', 'scope' => 'organization', 'reset' => 'never']);
+        $this->putJson(self::BASE.'/settings/code', $settings)->assertOk();
+        $this->getJson($path)->assertOk()->assertJsonPath('data.employee_code', '020');
+        $this->putJson(self::BASE.'/settings/code', array_replace($settings, ['mode' => 'manual']))->assertOk();
+        $this->getJson($path)->assertUnprocessable()->assertJsonValidationErrors('employee_code');
+    }
+
     public function test_readiness_waives_policy_requirements_and_blocks_system_exceptions(): void
     {
         $employee = $this->candidate();

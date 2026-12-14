@@ -29,8 +29,8 @@ Route::controller(EmployeeDocumentController::class)->middleware([FormatApiRespo
     });
 });
 
-Route::get('employee-card-verification/{employee}', [EmployeeCardController::class, 'verify'])
-    ->whereUuid('employee')->middleware(['signed:relative', 'throttle:20,1'])->name('employees.card.verify');
+//TODO:: QR based attendance api (to be implemented here, as of now checks card's validity and returns employee details)
+Route::get('employee-card-verification/{employee}', [EmployeeCardController::class, 'verify'])->whereUuid('employee')->middleware(['signed:relative', 'throttle:20,1'])->name('employees.card.verify');
 
 Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum', 'active.user'])->group(function () {
     // Employee directory
@@ -44,6 +44,7 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
         Route::get('settings/code', 'show')->middleware(Permission::EmployeePolicyManage->middleware());
         Route::put('settings/code', 'update')->middleware(Permission::EmployeePolicyManage->middleware());
         Route::get('settings/code/options', 'options')->middleware(Permission::EmployeePolicyManage->middleware());
+        Route::get('code/next', 'next')->name('employee.code.next')->middleware(Permission::EmployeeCodeAssign->middleware());
         Route::get('{employee}/code/preview', 'preview')->whereUuid('employee')->middleware(Permission::EmployeeCodeAssign->middleware());
         Route::post('{employee}/code', 'assign')->whereUuid('employee')->middleware(Permission::EmployeeCodeAssign->middleware());
     });

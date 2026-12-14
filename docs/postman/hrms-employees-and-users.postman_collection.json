@@ -5280,6 +5280,63 @@
           "response": []
         },
         {
+          "name": "Get next available code for a new employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Requires employee.code.assign. Supply only the inputs required by the current code format. This lookup returns a proposed code without reserving it.",
+            "url": {
+              "raw": "{{base_url}}/api/{{api_version}}/employees/code/next?department_id={{department_id}}&joining_date={{joining_date}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "{{api_version}}",
+                "employees",
+                "code",
+                "next"
+              ],
+              "query": [
+                {
+                  "key": "department_id",
+                  "value": "{{department_id}}",
+                  "description": "Department UUID for formats containing a department."
+                },
+                {
+                  "key": "joining_date",
+                  "value": "{{joining_date}}",
+                  "description": "Joining date for date-based formats."
+                },
+                {
+                  "key": "sub_department_id",
+                  "value": "{{sub_department_id}}",
+                  "description": "Sub-department UUID for team-based formats.",
+                  "disabled": true
+                },
+                {
+                  "key": "primary_hq_id",
+                  "value": "{{headquarter_id}}",
+                  "description": "Headquarters UUID for office-based formats.",
+                  "disabled": true
+                },
+                {
+                  "key": "employment_type",
+                  "value": "1",
+                  "description": "Employment type for formats containing that component.",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Assign",
           "request": {
             "method": "POST",
