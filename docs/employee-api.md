@@ -529,11 +529,13 @@ Accepts an administrator-provided `password` and provisions the mailbox through 
 
 **Route name** `profile` · **Access** `employee.self.profile.view`
 
-Finds the signed-in user's employee row and returns the most recently created payout with a populated paid date, plus the sum of deductions on paid salary rows. Both values default to zero when the user has no employee row.
+Returns the signed-in user's employee summary in `data.employee` with `id` (UUID), `name`, `employee_code`, `work_email`, `department`, `designation`, and `profile_photo_url`. Department and designation each contain `id` (UUID) and `name` when assigned. `profile_photo_url` points to `GET /api/v1/employees/me/profile/photo` and requires authentication. Unassigned details and missing photos appear as `null`.
 
-- **Reads** [employees](../app/Models/Employee.php), [salaries](../app/Models/Salary.php).
+`data.lastPayout` contains the most recently created salary record with a paid date, and `data.totalDeposits` totals monthly retention deductions on paid salary records. Both payroll fields return `0` if the payroll tables are unavailable or the user has no linked employee. A user without a linked employee also gets `data.employee` as `null`.
+
+- **Reads** [employees](../app/Models/Employee.php), [departments](../app/Models/Department.php), [designations](../app/Models/Designation.php), [salaries](../app/Models/Salary.php).
 - **Writes** None.
-- **Code** [Route declaration](../routes/api/employee.php#L118) · [EmployeePortalController::profile](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L15) · [EmployeePortalService::profile](../app/Services/Hr/EmployeePortalService.php#L33)
+- **Code** [Route declaration](../routes/api/employee.php#L155) · [EmployeePortalController::profile](../app/Http/Controllers/Api/Hr/EmployeePortalController.php#L18) · [EmployeePortalService::profile](../app/Services/Hr/EmployeePortalService.php#L36)
 
 ### `POST /api/v1/employees/me/preferences`
 

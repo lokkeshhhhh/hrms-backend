@@ -2385,7 +2385,7 @@
                     "profile"
                   ]
                 },
-                "description": "Requires `employee.self.profile.view`.\n\nLaravel route `profile`."
+                "description": "Requires `employee.self.profile.view`. Returns the signed-in employee's UUID, name, employee code, work email, department, designation, and authenticated photo URL in `data.employee`. `data.lastPayout` and `data.totalDeposits` provide the payroll summary.\n\nLaravel route `profile`."
               }
             },
             {

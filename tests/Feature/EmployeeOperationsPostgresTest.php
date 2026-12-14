@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Employee\EmployeeStatus;
+use App\Models\Department;
+use App\Models\Designation;
 use App\Models\Employee;
 use App\Models\Role;
+use App\Models\Salary;
 use App\Models\StorageConnection;
 use App\Models\User;
 use App\Models\Workflow;
@@ -18,9 +21,11 @@ use App\Services\Storage\StorageMigrationService;
 use App\Services\Workflow\WorkflowExecution;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -38,6 +43,71 @@ final class EmployeeOperationsPostgresTest extends TestCase
         $this->seed(PermissionSeeder::class);
         $this->admin = $this->admin();
         $this->actingAs($this->admin, 'sanctum');
+    }
+
+    public function test_self_service_profile_returns_the_employee_summary_and_existing_payroll_fields(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create(['email' => 'anita@example.test', 'status' => true]);
+        $user->assignRole('employee');
+        $department = Department::create(['name' => 'Development']);
+        $designation = Designation::create(['name' => 'Engineer', 'department_id' => $department->id, 'min_ctc' => 0]);
+        $employee = $this->employee(EmployeeStatus::Active, [
+            'user_id' => $user->id, 'work_email' => $user->email, 'employee_code' => 'DEV-0001',
+            'department_id' => $department->id, 'designation_id' => $designation->id,
+        ]);
+        $this->actingAs($user, 'sanctum');
+        $path = '/api/v1/employees/me/profile';
+        $this->getJson($path)->assertOk()->assertJsonPath('data.employee.profile_photo_url', null);
+        $this->post($path.'/photo', ['image' => UploadedFile::fake()->image('profile.png')])->assertOk();
+
+        if (! Schema::hasTable('salaries')) {
+            $this->getJson($path)->assertOk()
+                ->assertJsonPath('data.employee.id', $employee->uuid)
+                ->assertJsonPath('data.lastPayout', 0)
+                ->assertJsonPath('data.totalDeposits', 0);
+
+            // The archived payroll schema is optional on a fresh installation.
+            Schema::create('salaries', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('employee_id')->constrained();
+                $table->double('working_days');
+                $table->double('total_salary');
+                $table->unsignedSmallInteger('status');
+                $table->double('monthly_deduction');
+                $table->dateTime('salary_date');
+                $table->dateTime('paid_date')->nullable();
+                $table->timestamps();
+            });
+        }
+        Salary::create([
+            'employee_id' => $employee->id, 'working_days' => 20, 'total_salary' => 50000,
+            'status' => 1, 'monthly_deduction' => 1250, 'salary_date' => today(),
+        ])->forceFill(['paid_date' => today()])->save();
+
+        $response = $this->getJson($path)->assertOk()
+            ->assertJsonPath('data.lastPayout.total_salary', 50000)
+            ->assertJsonPath('data.totalDeposits', 1250);
+        $photoUrl = url($path.'/photo');
+        $this->assertEquals([
+            'id' => $employee->uuid,
+            'name' => 'Anita Rao',
+            'employee_code' => 'DEV-0001',
+            'work_email' => 'anita@example.test',
+            'department' => ['id' => $department->uuid, 'name' => 'Development'],
+            'designation' => ['id' => $designation->uuid, 'name' => 'Engineer'],
+            'profile_photo_url' => $photoUrl,
+        ], $response->json('data.employee'));
+        $this->get($response->json('data.employee.profile_photo_url'))->assertOk()->assertDownload('profile.png');
+    }
+
+    public function test_self_service_profile_keeps_payroll_defaults_without_a_linked_employee(): void
+    {
+        $this->getJson('/api/v1/employees/me/profile')->assertOk()->assertExactJson([
+            'code' => 200,
+            'data' => ['employee' => null, 'lastPayout' => 0, 'totalDeposits' => 0],
+            'message' => null,
+        ]);
     }
 
     public function test_settlement_requires_deboarding_approval_and_recorded_payment_and_is_idempotent(): void

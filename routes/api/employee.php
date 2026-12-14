@@ -29,7 +29,7 @@ Route::controller(EmployeeDocumentController::class)->middleware([FormatApiRespo
     });
 });
 
-//TODO:: QR based attendance api (to be implemented here, as of now checks card's validity and returns employee details)
+// TODO:: QR based attendance api (to be implemented here, as of now checks card's validity and returns employee details)
 Route::get('employee-card-verification/{employee}', [EmployeeCardController::class, 'verify'])->whereUuid('employee')->middleware(['signed:relative', 'throttle:20,1'])->name('employees.card.verify');
 
 Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum', 'active.user'])->group(function () {
@@ -176,10 +176,11 @@ Route::prefix('employees')->middleware([FormatApiResponse::class, 'auth:sanctum'
         Route::get('{employee}/profile/photo', 'photo')->whereUuid('employee')->name('employee.profile.photo')->middleware([
             Permission::EmployeeProfileView->middleware(), Permission::EmployeeDirectoryAccess->middleware(),
         ]);
-        Route::get('me/profile/photo', 'ownPhoto')->middleware(Permission::EmployeeOwnProfileView->middleware());
+        Route::get('me/profile/photo', 'ownPhoto')->name('employee.profile.own-photo')->middleware(Permission::EmployeeOwnProfileView->middleware());
     });
 
     // Career history
+    // TODO:: Needs separate revemp.
     Route::controller(EmployeeCareerHistoryController::class)->prefix('career')->group(function () {
         Route::get('/', 'index')->name('employees.career.index')->middleware(Permission::EmployeeCareerViewAll->middleware(Permission::EmployeeCareerView, Permission::EmployeeOwnCareerView));
         Route::post('/', 'store')->name('employee.career.store')->middleware(Permission::EmployeeCareerCreate->middleware());

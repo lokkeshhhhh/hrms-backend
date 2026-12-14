@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -31,19 +32,34 @@ use Illuminate\Validation\Rules\Password;
 class EmployeePortalService
 {
     /**
-     * Loads the signed-in employee's self-service profile.
+     * Returns the signed-in employee's profile and payroll summary.
      */
-    public function profile()
+    public function profile(): array
     {
-        $employee = Employee::where('user_id', auth()->user()->id)->first();
+        $employee = auth()->user()->employee()->with(['department:id,uuid,name', 'designation:id,uuid,name'])->first();
+        $profile = null;
         $lastPayout = 0;
         $totalDeposits = 0;
         if ($employee) {
-            $lastPayout = Salary::where('employee_id', $employee->id)->whereNotNull('paid_date')->latest()->first();
-            $totalDeposits = Salary::where('employee_id', $employee->id)->where('status', 1)->get()->sum('monthly_deduction');
+            $department = $employee->department;
+            $designation = $employee->designation;
+            $profile = [
+                'id' => $employee->uuid,
+                'name' => $employee->fullName,
+                'employee_code' => $employee->employee_code,
+                'work_email' => $employee->work_email,
+                'department' => $department ? ['id' => $department->uuid, 'name' => $department->name] : null,
+                'designation' => $designation ? ['id' => $designation->uuid, 'name' => $designation->name] : null,
+                'profile_photo_url' => ($employee->profile_file_id !== null || $employee->profile_image !== null)
+                    ? route('employee.profile.own-photo') : null,
+            ];
+            if (Schema::hasTable('salaries')) {
+                $lastPayout = Salary::where('employee_id', $employee->id)->whereNotNull('paid_date')->latest()->first();
+                $totalDeposits = Salary::where('employee_id', $employee->id)->where('status', 1)->get()->sum('monthly_deduction');
+            }
         }
 
-        return compact('lastPayout', 'totalDeposits');
+        return compact('lastPayout', 'totalDeposits') + ['employee' => $profile];
     }
 
     /**
