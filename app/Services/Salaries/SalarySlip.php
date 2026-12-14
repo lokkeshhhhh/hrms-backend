@@ -7,6 +7,9 @@ use App\Models\Salary;
 
 final class SalarySlip
 {
+    /**
+     * Builds salary slip data with earnings, deductions, totals, and loss-of-pay days.
+     */
     public static function data(Employee $employee, Salary $salary): array
     {
         $earnings = [

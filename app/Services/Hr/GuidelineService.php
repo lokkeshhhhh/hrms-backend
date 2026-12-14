@@ -8,16 +8,25 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class GuidelineService
 {
+    /**
+     * Lists guidelines for the module overview.
+     */
     public function index(User $user): array
     {
         return ['guidelines' => $this->visibleTo($user)->latest('updated_at')->get()];
     }
 
+    /**
+     * Returns details for the selected guideline.
+     */
     public function show(User $user, string $slug): array
     {
         return ['guideline' => $this->visibleTo($user)->where('slug', $slug)->firstOrFail()];
     }
 
+    /**
+     * Builds the query for guidelines visible to the supplied employee.
+     */
     private function visibleTo(User $user): Builder
     {
         $department = $user->employee?->department_id;

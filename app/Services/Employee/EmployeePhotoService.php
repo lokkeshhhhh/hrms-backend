@@ -14,6 +14,9 @@ final class EmployeePhotoService
 {
     public function __construct(private readonly ManagedFileService $files) {}
 
+    /**
+     * Stores a private profile photo, links it to the employee, and handles cleanup when the update fails.
+     */
     public function upload(Employee $employee, UploadedFile $file, ?int $actor): ManagedFile
     {
         $stored = null;
@@ -33,11 +36,17 @@ final class EmployeePhotoService
         }
     }
 
+    /**
+     * Removes a managed employee photo created by a failed operation.
+     */
     public function discard(ManagedFile $file): void
     {
         $this->files->discard($file);
     }
 
+    /**
+     * Streams the employee's managed photo or falls back to the legacy profile image file.
+     */
     public function download(Employee $employee): StreamedResponse
     {
         if ($employee->profileFile !== null) {

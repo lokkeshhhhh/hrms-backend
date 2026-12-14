@@ -47,11 +47,17 @@ final class EmployeeIdService
 
     public function __construct(private readonly EmployeePolicySettings $settings) {}
 
+    /**
+     * Loads the saved employee code format with defaults for formats saved before new settings were introduced.
+     */
     public function configuration(): array
     {
         return $this->settings->get('code', self::DEFAULTS);
     }
 
+    /**
+     * Validates code components against the selected scope and reset period before saving the policy.
+     */
     public function configure(array $configuration, User $actor): array
     {
         abort_unless($actor->can(Permission::EmployeePolicyManage->value), 403);
@@ -87,6 +93,9 @@ final class EmployeeIdService
         return $configuration;
     }
 
+    /**
+     * Calculates an available employee code without advancing the sequence or registering the code as issued.
+     */
     public function preview(Employee $employee, ?array $configuration = null): ?string
     {
         $configuration ??= $this->configuration();
@@ -97,6 +106,9 @@ final class EmployeeIdService
         return $this->candidate($employee, $configuration)[0] ?? null;
     }
 
+    /**
+     * Issues an automatic or authorized manual code under a transaction lock and records the change for audit.
+     */
     public function assign(Employee $employee, User $actor, ?string $manual = null, ?string $reason = null): string
     {
         abort_unless($actor->can(Permission::EmployeeCodeAssign->value), 403);
@@ -154,6 +166,9 @@ final class EmployeeIdService
         }
     }
 
+    /**
+     * Builds the code for the employee's scope and joining period and skips codes already held by the issued-code registry.
+     */
     private function candidate(Employee $employee, array $configuration): ?array
     {
         $employee->loadMissing(['department', 'subDepartment', 'primaryHeadquarter']);

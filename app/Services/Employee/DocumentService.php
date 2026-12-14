@@ -31,6 +31,9 @@ final class DocumentService
 
     public function __construct(private readonly ReferenceService $references, private readonly ManagedFileService $files) {}
 
+    /**
+     * Lists document types and can limit the results to active types that have yet to be requested for an employee.
+     */
     public function documentTypes(ApiPagination $page, ?int $employeeId = null): LengthAwarePaginator
     {
         $types = EmployeeDocumentType::query();
@@ -44,6 +47,9 @@ final class DocumentService
         return $types->forListing()->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Creates a document policy and issues a stable type code when the caller omits it.
+     */
     public function createType(array $data): EmployeeDocumentType
     {
         $prefix = Str::limit(Str::slug($data['name']) ?: 'document', 70, '');
@@ -54,6 +60,9 @@ final class DocumentService
         return $type->refresh();
     }
 
+    /**
+     * Saves document policy and fulfills requests waiting only for physical receipt if that requirement is removed.
+     */
     public function updateType(EmployeeDocumentType $type, array $data): void
     {
         DB::transaction(function () use ($type, $data) {
@@ -73,12 +82,18 @@ final class DocumentService
         });
     }
 
+    /**
+     * Controls whether HR can use this type for new document requests.
+     */
     public function setTypeStatus(EmployeeDocumentType $type, bool $status): void
     {
         $type->status = (int) $status;
         $type->save();
     }
 
+    /**
+     * Resolves a candidate link only when its encrypted employee identifier and invitation version match the current record.
+     */
     public function employeeForToken(string $token, bool $lock = false): Employee
     {
         [$id, $version] = $this->decrypt($token) ?? [null, null];
@@ -90,11 +105,17 @@ final class DocumentService
         return $employee;
     }
 
+    /**
+     * Rejects candidate submission if the current invitation is closed or past its expiry date.
+     */
     public function assertUploadOpen(Employee $employee): void
     {
         abort_if($employee->is_doc_link_expired || $this->linkExpiredByDate($employee), 410, 'The onboarding link has expired.');
     }
 
+    /**
+     * Builds the candidate upload form from requests awaiting a file or replacement and returns the available phone codes and reference count.
+     */
     public function uploadDocumentsReferences(string $hashedID): array
     {
         $employee = $this->employeeForToken($hashedID);
@@ -123,17 +144,26 @@ final class DocumentService
         return compact('hashedID', 'canAccess', 'message', 'employeeDocuments', 'countryPhoneCodes', 'totalReferences');
     }
 
+    /**
+     * Keeps the candidate invitation valid through the end of its expiry date in the application timezone.
+     */
     private function linkExpiredByDate(Employee $employee): bool
     {
         return ! $employee->doc_link_expiry_date || Carbon::parse($employee->doc_link_expiry_date)->endOfDay()->isPast();
     }
 
+    /**
+     * Builds the legacy multipart field name from the request label or document type name.
+     */
     public function uploadField(EmployeeDocumentRequest $request): string
     {
         // PHP normalizes spaces and periods in legacy multipart field names.
         return str_replace([' ', '.'], '_', $request->document_field ?? $request->documentType->name);
     }
 
+    /**
+     * Finds the document requests a candidate can upload or replace through the current invitation.
+     */
     public function requestedUploads(Employee $employee, bool $lock = false): Collection
     {
         return $employee->documentRequests()->with('documentType')
@@ -141,6 +171,9 @@ final class DocumentService
             ->when($lock, fn ($query) => $query->lockForUpdate())->oldest('id')->get();
     }
 
+    /**
+     * Rechecks the invitation and locked document policies, saves the candidate submission, and closes the link for review.
+     */
     public function storeDocumentsAndReferences(string $token, array $data): void
     {
         $newPaths = [];
@@ -180,6 +213,9 @@ final class DocumentService
         }
     }
 
+    /**
+     * Converts standard types, custom labels, and structured requirements into employee document requests.
+     */
     public function requestDocuments(Employee $employee, array $typeIds, array $otherLabels, array $requests, int $actor): void
     {
         $otherType = (int) config('variable.other_employee_document_type_id');
@@ -200,6 +236,9 @@ final class DocumentService
         }
     }
 
+    /**
+     * Reuses a request for the same employee, type, and label so a new upload retains its history.
+     */
     public function requestDocument(Employee $employee, EmployeeDocumentType $type, ?string $label, int $actor, array $options = []): EmployeeDocumentRequest
     {
         // All callers lock the employee before creating or reusing a request.
@@ -219,6 +258,9 @@ final class DocumentService
         return $request->setRelation('documentType', $type);
     }
 
+    /**
+     * Loads a document request for an available employee and takes policy and request locks in a consistent order when writing.
+     */
     public function findRequest(int $id, bool $lock = false): EmployeeDocumentRequest
     {
         $requests = EmployeeDocumentRequest::whereHas('employee');
@@ -234,6 +276,9 @@ final class DocumentService
         return $requests->lockForUpdate()->findOrFail($id)->setRelation('documentType', $type);
     }
 
+    /**
+     * Streams a managed or legacy document file and records employee document access.
+     */
     public function download(EmployeeDocument $document): StreamedResponse
     {
         $employee = $document->documentRequest?->employee;
@@ -247,6 +292,9 @@ final class DocumentService
         return $download;
     }
 
+    /**
+     * Combines request and submission remarks into a paginated timeline with reviewer identities.
+     */
     public function remarks(int $id, ApiPagination $page): LengthAwarePaginator
     {
         $request = $this->findRequest($id);
@@ -263,6 +311,9 @@ final class DocumentService
         ]);
     }
 
+    /**
+     * Gives stored remarks stable request or submission references for the combined timeline.
+     */
     private function remarkEntries(EmployeeDocumentRequest|EmployeeDocument $record, int $requestId): array
     {
         $entries = [];
@@ -278,6 +329,9 @@ final class DocumentService
         return $entries;
     }
 
+    /**
+     * Lists employee document requests with submission counts and the latest visible submission.
+     */
     public function uploadedDocuments(?int $employeeId, bool $canDownload, ApiPagination $page): LengthAwarePaginator
     {
         return EmployeeDocumentRequest::whereHas('employee')
@@ -310,6 +364,9 @@ final class DocumentService
             });
     }
 
+    /**
+     * Lists all available submissions for one document request from newest to oldest.
+     */
     public function submissions(int $requestId, bool $canDownload, ApiPagination $page): LengthAwarePaginator
     {
         $request = EmployeeDocumentRequest::whereHas('employee')->with('documentType')->findOrFail($requestId);
@@ -318,6 +375,9 @@ final class DocumentService
             ->through(fn (EmployeeDocument $document) => $this->limitSubmissionFields($document, $request, $canDownload));
     }
 
+    /**
+     * Hides the download URL and sensitive document identifiers from callers lacking download access.
+     */
     private function limitSubmissionFields(EmployeeDocument $document, EmployeeDocumentRequest $request, bool $canDownload): EmployeeDocument
     {
         if (! $canDownload) {
@@ -330,6 +390,9 @@ final class DocumentService
         return $document;
     }
 
+    /**
+     * Records the decision on the latest submission and updates the parent request's fulfillment state.
+     */
     public function verify(int $id, DocumentStatus $status, ?string $remarks, int $actor, ?int $expectedSubmission): void
     {
         DB::transaction(function () use ($id, $status, $remarks, $actor, $expectedSubmission) {
@@ -346,6 +409,9 @@ final class DocumentService
         });
     }
 
+    /**
+     * Stores another submission for an existing request and checks that the caller still has the expected version.
+     */
     public function replace(int $id, array $data, int $actor): void
     {
         $newPaths = [];
@@ -365,6 +431,9 @@ final class DocumentService
         }
     }
 
+    /**
+     * Lets HR request and submit an additional employee document in the same operation.
+     */
     public function add(array $data, int $actor): void
     {
         $newPaths = [];
@@ -381,6 +450,9 @@ final class DocumentService
         }
     }
 
+    /**
+     * Records who received the physical copy and fulfills the request when the other checks are met.
+     */
     public function markDocumentAsReceived(int $id, int $actor, ?int $expectedSubmission): void
     {
         DB::transaction(function () use ($id, $actor, $expectedSubmission) {
@@ -396,6 +468,9 @@ final class DocumentService
         });
     }
 
+    /**
+     * Soft-deletes the document request and its submissions after recording who removed it.
+     */
     public function remove(int $id, int $actor, ?int $expectedSubmission): void
     {
         DB::transaction(function () use ($id, $actor, $expectedSubmission) {
@@ -409,6 +484,9 @@ final class DocumentService
         });
     }
 
+    /**
+     * Revalidates the file against the locked policy, stores it privately, and updates fulfillment from its initial verification state.
+     */
     public function saveUpload(EmployeeDocumentRequest $request, UploadedFile $file, array &$newPaths, ?int $actor = null, array $metadata = [], ?string $remarks = null): void
     {
         $request = $this->findRequest($request->id, lock: true);
@@ -425,6 +503,9 @@ final class DocumentService
         $this->updateRequestStatus($request, $document);
     }
 
+    /**
+     * Rejects reviews aimed at an older submission when a newer file has arrived.
+     */
     private function latestSubmission(EmployeeDocumentRequest $request, ?int $expectedSubmission): EmployeeDocument
     {
         $document = $request->latestSubmission()->first();
@@ -434,6 +515,9 @@ final class DocumentService
         return $document;
     }
 
+    /**
+     * Derives the request status from the submitted file's verification and physical receipt.
+     */
     private function updateRequestStatus(EmployeeDocumentRequest $request, EmployeeDocument $document): void
     {
         $status = match ($document->status) {
@@ -445,6 +529,9 @@ final class DocumentService
         $request->update(['status' => $status]);
     }
 
+    /**
+     * Appends an actor, event, timestamp, and visibility flag to the request or submission history.
+     */
     public function recordRemark(EmployeeDocumentRequest|EmployeeDocument $record, string $event, string $message, ?int $actor, bool $visible = false): void
     {
         $remarks = $record->remarks ?? [];
@@ -461,6 +548,9 @@ final class DocumentService
         $record->save();
     }
 
+    /**
+     * Removes managed files written by a document operation that could not commit.
+     */
     public function discardUploads(array $paths): void
     {
         foreach ($paths as $file) {

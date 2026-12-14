@@ -24,6 +24,9 @@ use Illuminate\Support\Str;
 class ResponsesService
 {
     // Job response from backend
+    /**
+     * Prepares employee, skill, source, status, and interview filters for the applicant list.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('response_read')) {
@@ -52,11 +55,17 @@ class ResponsesService
         }
     }
 
+    /**
+     * Returns the filtered applicant rows used by the recruitment table.
+     */
     public function getResponses(Request $request)
     {
         return (new ResponseDatatableService)->getResponses($request);
     }
 
+    /**
+     * Loads departments, application sources, response statuses, and employment types for a new applicant response.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('response_create')) {
@@ -74,6 +83,9 @@ class ResponsesService
         }
     }
 
+    /**
+     * Creates an applicant record using the submitted response details.
+     */
     public function store(ResponseRequest $request)
     {
         $request->validate(['resume' => 'required|file|mimes:pdf,jpeg,png|max:5120', 'portfolio' => 'nullable|file|mimes:pdf,jpeg,png|max:20480']);
@@ -100,6 +112,9 @@ class ResponsesService
         }
     }
 
+    /**
+     * Loads the applicant response and the recruitment field options used to update it.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('response_update')) {
@@ -118,6 +133,9 @@ class ResponsesService
         }
     }
 
+    /**
+     * Updates the applicant's response and recruitment details.
+     */
     public function update(ResponseRequest $request, $id)
     {
         try {
@@ -154,6 +172,9 @@ class ResponsesService
         }
     }
 
+    /**
+     * Loads applicant details with technical skills, interpersonal skills, and assessment levels.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('response_read')) {
@@ -188,6 +209,9 @@ class ResponsesService
     //         );
     //     dispatch($job);
     // }
+    /**
+     * Builds an offer letter using the applicant and submitted joining terms.
+     */
     public function createOfferLetter(Request $request)
     {
         if (auth()->user()->hasPermissionTo('response_read')) {
@@ -224,6 +248,9 @@ class ResponsesService
         }
     }
 
+    /**
+     * Builds the recruitment response listing from the submitted filters.
+     */
     public function filter(Request $request)
     {
         if (auth()->user()->hasPermissionTo('response_read')) {
@@ -261,6 +288,9 @@ class ResponsesService
         }
     }
 
+    /**
+     * Loads applicant response information for the selected vacancy.
+     */
     public function vacancyResponse($id)
     {
         /** @var ?JobVacancy $vacancy */

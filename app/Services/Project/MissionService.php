@@ -18,6 +18,9 @@ use Illuminate\Http\Request;
 
 class MissionService
 {
+    /**
+     * Lists missions and assignments with project, employee, and date filters.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('mission_read')) {
@@ -34,6 +37,9 @@ class MissionService
         }
     }
 
+    /**
+     * Loads projects, mission types, managers, and employees for a new mission.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('mission_create')) {
@@ -50,6 +56,9 @@ class MissionService
         }
     }
 
+    /**
+     * Creates a mission with its selected assignments.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('mission_create')) {
@@ -98,6 +107,9 @@ class MissionService
         }
     }
 
+    /**
+     * Loads the mission, current assignments, and candidate employees for updates.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('mission_update')) {
@@ -116,6 +128,9 @@ class MissionService
         }
     }
 
+    /**
+     * Updates the mission and reconciles its employee assignments.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('mission_update')) {
@@ -171,6 +186,9 @@ class MissionService
         }
     }
 
+    /**
+     * Builds the employee-facing list of assigned missions and their available filters.
+     */
     public function view()
     {
         if (auth()->user()->hasPermissionTo('mission_view')) {
@@ -191,6 +209,9 @@ class MissionService
         }
     }
 
+    /**
+     * Returns the selected project's members and the active employee choices for a mission.
+     */
     public function lancers(Request $request)
     {
         $projectEmployees = ProjectEmployee::where('project_id', $request->id)->get();
@@ -199,6 +220,9 @@ class MissionService
         return response()->json(['lancers' => $projectEmployees, 'employees' => $employees], 200);
     }
 
+    /**
+     * Returns mission assignments matching the requested date and employee filters.
+     */
     public function filter(Request $request)
     {
         if ($request->start_date != null) {
@@ -245,6 +269,9 @@ class MissionService
         return compact('missions', 'missionEmployees', 'projects', 'employees', 'start', 'end', 'employeeId', 'projectId');
     }
 
+    /**
+     * Updates the mission status and its employee assignments.
+     */
     public function changeStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('mission_update')) {
@@ -290,6 +317,9 @@ class MissionService
         }
     }
 
+    /**
+     * Queues a notification for a mission assignment.
+     */
     public function sendAssignmentMail($id)
     {
         $details = ['id' => $id];
@@ -298,6 +328,9 @@ class MissionService
         dispatch($job);
     }
 
+    /**
+     * Loads the mission and the current employee assignment details.
+     */
     public function fetchDetails(Request $request)
     {
         $mission = Mission::where('id', $request->id)->first();

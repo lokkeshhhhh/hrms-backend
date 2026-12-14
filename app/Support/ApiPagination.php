@@ -9,6 +9,9 @@ final readonly class ApiPagination
 {
     private function __construct(public int $page, public int $perPage) {}
 
+    /**
+     * Validates page size and position using the shared HRMS API pagination limits.
+     */
     public static function fromRequest(Request $request): self
     {
         $input = $request->validate([

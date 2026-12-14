@@ -20,12 +20,18 @@ final class PublicIdentifiers
 
     private array $public = [];
 
+    /**
+     * Resolves a public UUID to the internal record key or raises a validation error for the submitted field.
+     */
     public function internal(string $table, mixed $uuid, string $field): int
     {
         return $this->findInternal($table, $uuid)
             ?? throw ValidationException::withMessages([$field => 'Select a valid record UUID.']);
     }
 
+    /**
+     * Validates and looks up a public UUID, with optional access to archived rows.
+     */
     public function findInternal(string $table, mixed $uuid, bool $includeArchived = false): ?int
     {
         if (! is_string($uuid) || ! Str::isUuid($uuid) || ! $this->hasUuid($table)) {
@@ -59,11 +65,17 @@ final class PublicIdentifiers
         }
     }
 
+    /**
+     * Reads a previously cached public UUID for the internal record key.
+     */
     public function uuid(string $table, int|string $id): ?string
     {
         return $this->public[$table][$id] ?? null;
     }
 
+    /**
+     * Checks and caches whether the table supports public UUIDs.
+     */
     private function hasUuid(string $table): bool
     {
         return $this->available[$table] ??= in_array($table, self::TABLES, true)

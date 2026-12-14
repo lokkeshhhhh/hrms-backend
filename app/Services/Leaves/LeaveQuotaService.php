@@ -139,6 +139,9 @@ class LeaveQuotaService
         }
     }
 
+    /**
+     * Applies a quota reset to the affected employee balances.
+     */
     public function leaveQuotaReset(Request $request)
     {
         if (auth()->user()->can('leave_quota.reset')) {
@@ -225,6 +228,9 @@ class LeaveQuotaService
         }
     }
 
+    /**
+     * Records an adjustment in the leave quota history.
+     */
     private function createLeaveLog(int $employeeId, int $leaveTypeId, LeaveQuota $leaveQuota, float $count, string $remarks, bool $isCredit = false)
     {
         $leaveLog = new LeaveLog;
@@ -240,6 +246,9 @@ class LeaveQuotaService
         return $leaveLog->save();
     }
 
+    /**
+     * Loads the history of employee leave quota changes.
+     */
     public function leaveQuotaLog()
     {
         if (auth()->user()->hasPermissionTo('leave_quota.log')) {
@@ -256,6 +265,9 @@ class LeaveQuotaService
         }
     }
 
+    /**
+     * Builds the monthly employee leave allocation view.
+     */
     public function monthlyLeaveQuota($role)
     {
         try {
@@ -297,6 +309,9 @@ class LeaveQuotaService
         }
     }
 
+    /**
+     * Saves the selected monthly leave allocations.
+     */
     public function storeMonthlyLeave(Request $request)
     {
         if (! auth()->user()->hasPermissionTo('leave_quota.create')) {
@@ -353,6 +368,9 @@ class LeaveQuotaService
         return ApiPayload::result('message', 'Leaves assigned successfully');
     }
 
+    /**
+     * Filters leave quota history by the submitted criteria.
+     */
     public function filterLogs(Request $request)
     {
         $employee = $request->employee;

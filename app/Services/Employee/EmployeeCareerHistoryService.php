@@ -23,6 +23,9 @@ use Throwable;
 
 class EmployeeCareerHistoryService
 {
+    /**
+     * Pages career changes for employee history, with optional employee and self-service scoping.
+     */
     public function index(User $actor, bool $ownCareer, ?int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
         return CareerHistory::whereHas('employee', fn ($query) => $query->when($ownCareer, fn ($query) => $query->where('user_id', $actor->id)))
@@ -34,6 +37,9 @@ class EmployeeCareerHistoryService
             ->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Records a career change and applies the resulting employee assignment or compensation changes in the same transaction.
+     */
     public function store(array $data, User $actor)
     {
         return DB::transaction(function () use ($data, $actor) {
@@ -106,6 +112,9 @@ class EmployeeCareerHistoryService
         });
     }
 
+    /**
+     * Loads a career change with the organization choices needed for the history screen.
+     */
     public function view($id)
     {
         $employeeCareer = CareerHistory::whereHas('employee')->findOrFail($id);
@@ -117,6 +126,9 @@ class EmployeeCareerHistoryService
         return compact('employeeCareer', 'departments', 'dropdowns', 'subDepartments', 'designations');
     }
 
+    /**
+     * Updates an existing career change and reconciles its effect on employee details and salary history.
+     */
     public function edit(array $data, User $actor, $id)
     {
         return DB::transaction(function () use ($data, $actor, $id) {
@@ -210,6 +222,9 @@ class EmployeeCareerHistoryService
         });
     }
 
+    /**
+     * Sends the employee a notice about the recorded career change.
+     */
     public function mail(int $id)
     {
         try {
@@ -223,6 +238,9 @@ class EmployeeCareerHistoryService
         }
     }
 
+    /**
+     * Revokes an eligible career change and restores the affected employment and salary details from history.
+     */
     public function revokeCareer(int $id)
     {
         try {
@@ -364,6 +382,9 @@ class EmployeeCareerHistoryService
         }
     }
 
+    /**
+     * Locates the most recent earlier career change with the fields needed to restore the selected details.
+     */
     private function findPreviousCareer(CareerHistory $careerHistory, \Closure $olderCareerScope, array $columns): ?CareerHistory
     {
         return CareerHistory::where('employee_id', $careerHistory->employee_id)->where($olderCareerScope)->where(function ($query) use ($columns) {

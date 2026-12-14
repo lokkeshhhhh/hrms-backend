@@ -9,6 +9,9 @@ use Illuminate\Validation\ValidationException;
 
 class DesignationService
 {
+    /**
+     * Pages designations for administration.
+     */
     public function index(ApiPagination $page, ?int $departmentId = null): LengthAwarePaginator
     {
         return Designation::with(['order:id,value', 'department:id,name', 'subDepartment:id,name'])
@@ -17,11 +20,17 @@ class DesignationService
             ->forListing()->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Creates a designation from the submitted data.
+     */
     public function store(array $data): Designation
     {
         return Designation::create($data)->load(['order:id,value', 'department:id,name', 'subDepartment:id,name']);
     }
 
+    /**
+     * Saves changes to the selected designation.
+     */
     public function update(Designation $designation, array $data): Designation
     {
         $designation->fill($data);

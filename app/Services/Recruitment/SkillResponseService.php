@@ -17,6 +17,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class SkillResponseService
 {
     // ! Not in use.
+    /**
+     * Loads the applicant's skill assessment, designated role, and interview decision options.
+     */
     public function edit($id)
     {
         $skillResponse = SkillResponse::where('job_response_id', $id)->first();
@@ -31,6 +34,9 @@ class SkillResponseService
     }
 
     // ! Not in use.
+    /**
+     * Updates the skill assessment and the related interview record.
+     */
     public function update(Request $request, $id)
     {
         /** @var SkillResponse|null */
@@ -71,6 +77,9 @@ class SkillResponseService
         }
     }
 
+    /**
+     * Records interview assessment results and updates the applicant's interview and HR records.
+     */
     public function store(SkillResponseRequest $request)
     {
         DB::beginTransaction();
@@ -98,6 +107,9 @@ class SkillResponseService
         }
     }
 
+    /**
+     * Builds the assessment's project-experience breakdown by skill level.
+     */
     private function getProjectsData(array $request)
     {
         $allLinks = $request['project_links'] && strlen($request['project_links']) > 0 ? preg_replace('/\R+/', ',', $request['project_links']) : '';
@@ -106,6 +118,9 @@ class SkillResponseService
     }
 
     // ! Not in use.
+    /**
+     * Completes the interview assessment using the saved skill response.
+     */
     public function markComplete(Request $request)
     {
         $interview = ScheduledInterview::where('id', $request->id)->first();

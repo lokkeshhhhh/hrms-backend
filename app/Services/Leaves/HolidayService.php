@@ -12,6 +12,9 @@ use Carbon\Carbon;
 
 class HolidayService
 {
+    /**
+     * Lists holiday calendar entries for the module overview.
+     */
     public function index()
     {
         try {
@@ -39,6 +42,9 @@ class HolidayService
         }
     }
 
+    /**
+     * Returns an empty form payload for creating a holiday calendar entry.
+     */
     public function create()
     {
         if (auth()->user()->cannot('holiday_create')) {
@@ -48,6 +54,9 @@ class HolidayService
         return [];
     }
 
+    /**
+     * Creates a holiday calendar entry from the submitted data.
+     */
     public function store(HolidayRequest $request)
     {
         try {
@@ -76,6 +85,9 @@ class HolidayService
         }
     }
 
+    /**
+     * Loads the holiday calendar entry for editing.
+     */
     public function edit($id)
     {
         try {
@@ -90,6 +102,9 @@ class HolidayService
         }
     }
 
+    /**
+     * Saves changes to the selected holiday calendar entry.
+     */
     public function update(HolidayRequest $request, $id)
     {
         try {
@@ -113,6 +128,9 @@ class HolidayService
         }
     }
 
+    /**
+     * Removes the selected holiday calendar entry.
+     */
     public function destroy($id)
     {
         try {

@@ -44,7 +44,7 @@ class LeaveService
     }
 
     /**
-     * Display a listing of the resource.
+     * Loads the time log information used for the leave application.
      *
      * @return Response
      */
@@ -63,6 +63,9 @@ class LeaveService
         }
     }
 
+    /**
+     * Returns leave applications grouped by status alongside current balances and form filters.
+     */
     public function index()
     {
         $startYear = date('m') >= 4 ? date('Y') : date('Y') - 1;
@@ -127,7 +130,7 @@ class LeaveService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Loads eligible leave types, employees, and discretionary holidays for a new leave application.
      *
      * @return Response
      */
@@ -159,7 +162,7 @@ class LeaveService
     // TODO: Testing.
     // TODO: Emergency leave status update.
     /**
-     * Store a newly created resource in storage.
+     * Checks dates and available quota before creating the leave application.
      *
      * @param  Request  $request
      * @return Response
@@ -326,6 +329,9 @@ class LeaveService
         }
     }
 
+    /**
+     * Validates that the employee has sufficient applicable leave quota.
+     */
     private function checkForQuota($requestedType, LeaveQuota $leaveQuota, int|float $requestedDebit)
     {
         $totalAllowedCredit = (float) $leaveQuota->credit;
@@ -343,7 +349,7 @@ class LeaveService
     }
 
     /**
-     * Display the specified resource.
+     * Returns details for the selected leave application.
      *
      * @return Response
      */
@@ -355,7 +361,7 @@ class LeaveService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the leave application, its dates, and the discretionary holiday choices for editing.
      *
      * @param  Leave  $leave
      * @return Response
@@ -379,7 +385,7 @@ class LeaveService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Updates the leave application using the selected employee and date range.
      *
      * @param  Leave  $leave
      * @return Response
@@ -447,7 +453,7 @@ class LeaveService
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Deletes the selected leave application and processes its quota adjustment where applicable.
      *
      * @param  Leave  $leave
      * @return Response
@@ -500,6 +506,9 @@ class LeaveService
         }
     }
 
+    /**
+     * Checks permission, duplicate approvals, and work-from-home dates before updating leave, quota, and attendance as applicable.
+     */
     public function changeStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('leave.update_status')) {
@@ -617,6 +626,9 @@ class LeaveService
     }
 
     // Dispatch leave status mail
+    /**
+     * Records a change to leave in the employee activity history.
+     */
     private function dispatchActivityLog($type, $leave)
     {
         $activityMessage = $type == 'reject' ? 'rejected' : 'approved';
@@ -624,6 +636,9 @@ class LeaveService
         ActivityLog::dispatch($activity);
     }
 
+    /**
+     * Records that the selected leave is unsanctioned.
+     */
     public function markUnsanctioned(Request $request)
     {
         if (auth()->user()->hasPermissionTo('leave.update_status')) {
@@ -685,6 +700,9 @@ class LeaveService
     // 		return $imagename;
     // 	}
     // }
+    /**
+     * Returns leave types available for application.
+     */
     public function fetchLeaveTypes($id)
     {
         $casualLeaveTypeId = config('variable.casual_leave_type_id');
@@ -723,6 +741,9 @@ class LeaveService
         return $leaveTypes;
     }
 
+    /**
+     * Returns leave types available to the selected employee.
+     */
     public function fetchEmployeeLeaveTypes(Request $request)
     {
         $leaveTypes = $this->fetchLeaveTypes($request->id);
@@ -735,6 +756,9 @@ class LeaveService
         return response()->json($data, 200);
     }
 
+    /**
+     * Loads the policy displayed for the selected leave type.
+     */
     public function leavePolicy()
     {
         $cms = CMS::where('slug', 'leave-policy')->first();
@@ -742,6 +766,9 @@ class LeaveService
         return compact('cms');
     }
 
+    /**
+     * Cancels the selected leave application.
+     */
     public function cancel(Request $request)
     {
         $authUser = auth()->user();
@@ -899,6 +926,9 @@ class LeaveService
         return sendResponse(['leave_id' => $leave->id], "Leave assigned to {$user->name} successfully.", 200);
     }
 
+    /**
+     * Returns remarks recorded against a leave application.
+     */
     public function leaveRemarks(Request $request)
     {
         $leaveRemarks = LeaveRemark::where('leave_id', $request->id)->with('User:id,name')->get();
@@ -906,6 +936,9 @@ class LeaveService
         return response()->json(['data' => $leaveRemarks], 200);
     }
 
+    /**
+     * Records a request for more information on the application.
+     */
     public function requestInfo(Request $request)
     {
         /** @var Leave|null */
@@ -943,6 +976,9 @@ class LeaveService
         return collect();
     }
 
+    /**
+     * Checks eligibility for the selected discretionary holiday date.
+     */
     private function checkDiscretionaryAvailability($empID, $requestedDebit)
     {
         $currentYear = date('Y');
@@ -1021,6 +1057,9 @@ class LeaveService
         return response()->json(['success' => 'Managers notified.']);
     }
 
+    /**
+     * Returns leave applications matching the submitted filters.
+     */
     public function filter(Request $request)
     {
         /** @var User */
@@ -1102,6 +1141,9 @@ class LeaveService
         return $date->isSaturday() || $date->isSunday() || $existingHoliday;
     }
 
+    /**
+     * Returns the file attached to the leave application.
+     */
     public function attachment(Leave $leave)
     {
         $this->authorizeLeave($leave, allowAssignedManager: true);
@@ -1109,6 +1151,9 @@ class LeaveService
         return PrivateMedia::download('files/leaves', $leave->attachment);
     }
 
+    /**
+     * Checks whether the current caller may access or act on the leave.
+     */
     private function authorizeLeave(Leave $leave, bool $allowAssignedManager = false): void
     {
         $user = auth()->user();

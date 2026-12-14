@@ -19,6 +19,9 @@ final class WorkflowController extends Controller
 {
     public function __construct(private readonly WorkflowDefinition $definitions, private readonly WorkflowExecution $execution) {}
 
+    /**
+     * Pages employee workflows with their published versions.
+     */
     public function index(Request $request): JsonResponse
     {
         $page = ApiPagination::fromRequest($request);
@@ -26,11 +29,17 @@ final class WorkflowController extends Controller
         return ApiPayload::paginated(Workflow::orderBy('id')->with('publishedVersion')->paginate($page->perPage, page: $page->page));
     }
 
+    /**
+     * Returns the selected workflow and its published version.
+     */
     public function show(Workflow $workflow): JsonResponse
     {
         return ApiPayload::send($workflow->load('publishedVersion'));
     }
 
+    /**
+     * Provides starter definitions for common onboarding, probation, and separation workflows.
+     */
     public function options(): JsonResponse
     {
         return ApiPayload::send([
@@ -40,6 +49,9 @@ final class WorkflowController extends Controller
         ]);
     }
 
+    /**
+     * Validates the trigger, steps, dependencies, permissions, and conditions before a workflow is saved or published.
+     */
     public function validateDefinition(Request $request): JsonResponse
     {
         $data = $request->validate(['definition' => 'required|array:trigger,conditions,steps']);
@@ -47,6 +59,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send($this->definitions->validate($data['definition'], $request->user()));
     }
 
+    /**
+     * Validates the trigger, steps, dependencies, permissions, and conditions before a workflow is saved or published.
+     */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate(['name' => 'required|string|max:150', 'definition' => 'required|array:trigger,conditions,steps']);
@@ -58,6 +73,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send($workflow, code: 201);
     }
 
+    /**
+     * Validates the trigger, steps, dependencies, permissions, and conditions before a workflow is saved or published.
+     */
     public function saveDraft(Request $request, Workflow $workflow): JsonResponse
     {
         $data = $request->validate(['name' => 'sometimes|required|string|max:150', 'definition' => 'required|array:trigger,conditions,steps']);
@@ -68,6 +86,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send($workflow);
     }
 
+    /**
+     * Validates the trigger, steps, dependencies, permissions, and conditions before a workflow is saved or published.
+     */
     public function publish(Request $request, Workflow $workflow): JsonResponse
     {
         $version = DB::transaction(function () use ($request, $workflow) {
@@ -87,6 +108,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send($version, code: 201);
     }
 
+    /**
+     * Validates the trigger, steps, dependencies, permissions, and conditions before a workflow is saved or published.
+     */
     public function toggle(Request $request, Workflow $workflow): JsonResponse
     {
         $data = $request->validate(['enabled' => 'required|boolean']);
@@ -103,6 +127,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send(message: 'Workflow availability updated.');
     }
 
+    /**
+     * Disables and removes the workflow under a transaction lock, then logs the removal.
+     */
     public function destroy(Request $request, Workflow $workflow): JsonResponse
     {
         DB::transaction(function () use ($request, $workflow) {
@@ -115,6 +142,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send(message: 'Workflow archived.');
     }
 
+    /**
+     * Returns the workflow's versions from newest to oldest.
+     */
     public function versions(Request $request, Workflow $workflow): JsonResponse
     {
         $page = ApiPagination::fromRequest($request);
@@ -122,6 +152,9 @@ final class WorkflowController extends Controller
         return ApiPayload::paginated($workflow->versions()->orderByDesc('version')->paginate($page->perPage, page: $page->page));
     }
 
+    /**
+     * Pages workflow executions and optionally limits them to the requested status.
+     */
     public function executions(Request $request): JsonResponse
     {
         $page = ApiPagination::fromRequest($request);
@@ -132,6 +165,9 @@ final class WorkflowController extends Controller
             ->latest('id')->paginate($page->perPage, page: $page->page));
     }
 
+    /**
+     * Lists workflow review tasks the signed-in user has permission to handle.
+     */
     public function tasks(Request $request): JsonResponse
     {
         $actor = $request->user();
@@ -157,11 +193,17 @@ final class WorkflowController extends Controller
         return ApiPayload::paginated($tasks);
     }
 
+    /**
+     * Returns an execution with its workflow version, steps, and employee identifier.
+     */
     public function execution(WorkflowInstance $workflowInstance): JsonResponse
     {
         return ApiPayload::send($workflowInstance->load(['version', 'steps', 'employee:id,uuid']));
     }
 
+    /**
+     * Records a permitted human decision and queues the execution to continue or follow its rejection branch.
+     */
     public function resolve(Request $request, WorkflowInstance $workflowInstance, WorkflowStepInstance $workflowStepInstance): JsonResponse
     {
         $data = $request->validate(['approved' => 'required|boolean', 'reason' => 'required|string|max:500']);
@@ -170,6 +212,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send(message: 'Workflow task resolved.');
     }
 
+    /**
+     * Applies an operator's retry, resume, or cancellation command to a workflow execution.
+     */
     public function control(Request $request, WorkflowInstance $workflowInstance): JsonResponse
     {
         $data = $request->validate(['operation' => 'required|in:retry,resume,cancel']);
@@ -178,6 +223,9 @@ final class WorkflowController extends Controller
         return ApiPayload::send(message: 'Workflow execution updated.');
     }
 
+    /**
+     * Records a workflow administration event against the acting user and workflow.
+     */
     private function audit(Workflow $workflow, Request $request, string $event): void
     {
         activity('workflow')->performedOn($workflow)->causedBy($request->user())->event($event)->log('Employee workflow '.$event);

@@ -33,6 +33,9 @@ final class EmployeeCardService
         private readonly ManagedFileService $files,
     ) {}
 
+    /**
+     * Loads the organization's ID card layout, branding, and QR verification settings.
+     */
     public function template(): array
     {
         $template = $this->settings->get('id_card', self::DEFAULTS);
@@ -41,6 +44,9 @@ final class EmployeeCardService
         return $template;
     }
 
+    /**
+     * Allows a card for an active or probationary employee whose joining date has arrived and whose separation is unrecorded.
+     */
     public function eligible(Employee $employee): bool
     {
         return ! $employee->trashed() && $employee->exit_type === null
@@ -49,6 +55,9 @@ final class EmployeeCardService
             && filled($employee->employee_code);
     }
 
+    /**
+     * Assembles the configured card fields, branding, and signed verification URL for an eligible employee.
+     */
     public function preview(Employee $employee): array
     {
         abort_unless($this->eligible($employee), 422, 'The employee is not eligible for an ID card.');
@@ -86,6 +95,9 @@ final class EmployeeCardService
         ];
     }
 
+    /**
+     * Renders the employee ID card PDF and adds a QR code when verification is enabled.
+     */
     public function pdf(Employee $employee): Response
     {
         $card = $this->preview($employee);
@@ -97,6 +109,9 @@ final class EmployeeCardService
             ->setPaper($size)->download('employee-id-card.pdf');
     }
 
+    /**
+     * Returns current card validity and the organization name for a valid card without serializing the employee profile.
+     */
     public function verify(Employee $employee): array
     {
         $valid = $this->template()['qr_verification'] && $this->eligible($employee);
@@ -104,6 +119,9 @@ final class EmployeeCardService
         return ['valid' => $valid, 'organization' => $valid ? $this->template()['organization_name'] : null];
     }
 
+    /**
+     * Reads an eligible managed image and encodes it for the ID card template.
+     */
     private function image(?ManagedFile $file): ?string
     {
         if ($file === null || $file->availability !== 'available' || $file->size_bytes > 5 * 1024 * 1024

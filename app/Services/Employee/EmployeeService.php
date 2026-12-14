@@ -23,6 +23,9 @@ final class EmployeeService
 {
     public function __construct(private readonly EmployeeIdService $ids, private readonly EmployeePhotoService $photos) {}
 
+    /**
+     * Builds the paginated employee directory with status groups, account access, and document and reference counts.
+     */
     public function index(string $group, ApiPagination $page): LengthAwarePaginator
     {
         $query = Employee::selectEmployeeFields(['id', 'status', 'is_hidden', 'exit_type', 'resignation_date', 'fnf_date', 'fnf_completed_at', 'termination_date', 'onboarding_completed_at', 'opted_for_buyout', 'buyout_amount', 'notice_period_days', 'fname', 'lname', 'mname', 'pri_country_code', 'pri_phone_number', 'work_email', 'employee_code', 'is_wfh', 'department_id', 'designation_id', 'appointment_date', 'joining_date', 'employment_type', 'probation_end_date', 'confirmation_date', 'is_suspended', 'user_id', 'deboarding_date', 'last_working_date', 'separation_type', 'sub_department_id', 'personal_email', 'ctc', 'is_doc_link_expired', 'resignation_acceptance_date', 'exit_status', 'mailbox_pending as pending_email_creation'])->withCasts(['pending_email_creation' => 'integer'])->when($group === 'archived',
@@ -49,6 +52,9 @@ final class EmployeeService
             ->through(fn (Employee $employee) => $employee->append('status_label')->toArray() + ['directory_group' => $employee->status->directoryGroup()]);
     }
 
+    /**
+     * Builds the permission-filtered employee profile and optionally includes an unissued code preview.
+     */
     public function view(int $id, bool $includeIdPreview): array
     {
         $employee = Employee::findOrFail($id);
@@ -60,12 +66,18 @@ final class EmployeeService
         return $data;
     }
 
+    /**
+     * Pages the employee's salary structures in effective-date order, newest first.
+     */
     public function fetchActiveBifurcation(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
         return SalaryBifurcation::where('employee_id', $employeeId)->latest('valid_from')->latest('id')
             ->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Looks up the supplied postal PIN using the postal code API.
+     */
     public function pincode(string $pin)
     {
         $pincode = 'https://api.postalpincode.in/pincode/'.$pin;
@@ -76,12 +88,18 @@ final class EmployeeService
         return ApiPayload::send($response->json());
     }
 
+    /**
+     * Replaces the profile photo of the employee linked to the requesting user.
+     */
     public function updateProfile(User $actor, UploadedFile $file): void
     {
         $employee = $actor->employee()->firstOrFail();
         $this->photos->upload($employee, $file, $actor->id);
     }
 
+    /**
+     * Soft-deletes an unused onboarding record only while no user account is linked to it.
+     */
     public function destroyNew(int $id)
     {
         DB::transaction(function () use ($id) {
@@ -93,6 +111,9 @@ final class EmployeeService
         return ApiPayload::result('message', 'Employee deleted successfully.');
     }
 
+    /**
+     * Soft-deletes the selected employee record under the directory removal action.
+     */
     public function destroy(int $id)
     {
         // TODO:: Needs proper checks
@@ -101,6 +122,9 @@ final class EmployeeService
         return ApiPayload::result('message', 'Employee deleted successfully.');
     }
 
+    /**
+     * Updates remote eligibility for a linked employee and checks office capacity when returning on-site.
+     */
     public function wfhStatusUpdate(int $userId, bool $remote): void
     {
         DB::transaction(function () use ($userId, $remote): void {
@@ -115,6 +139,9 @@ final class EmployeeService
         });
     }
 
+    /**
+     * Lists the teams or designations available within a selected department.
+     */
     public function organizationOptions(int $departmentId, string $resource, bool $includeInactive, ApiPagination $page): LengthAwarePaginator
     {
         $query = $resource === 'designations' ? Designation::query() : SubDepartment::query();
@@ -124,6 +151,9 @@ final class EmployeeService
             ->forListing()->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Pages the employee's salary history with amounts, processing status, and payment dates.
+     */
     public function salaries(int $employeeId, ApiPagination $page): LengthAwarePaginator
     {
         return Salary::where('employee_id', $employeeId)->latest('created_at')->latest('id')

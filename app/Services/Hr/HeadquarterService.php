@@ -12,11 +12,17 @@ use Illuminate\Validation\ValidationException;
 
 class HeadquarterService
 {
+    /**
+     * Pages headquarters for administration.
+     */
     public function index(ApiPagination $page): LengthAwarePaginator
     {
         return Headquarter::withOccupancy()->forListing()->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Creates a headquarter from the submitted data.
+     */
     public function store(array $data): Headquarter
     {
         return DB::transaction(function () use ($data) {
@@ -27,6 +33,9 @@ class HeadquarterService
         });
     }
 
+    /**
+     * Saves changes to the selected headquarter.
+     */
     public function update(Headquarter $headquarter, array $data): Headquarter
     {
         return DB::transaction(function () use ($headquarter, $data) {
@@ -43,6 +52,9 @@ class HeadquarterService
         });
     }
 
+    /**
+     * Pages working employees whose primary work location is the selected headquarter.
+     */
     public function fetchFilledEmployees(Headquarter $headquarter, ApiPagination $page): LengthAwarePaginator
     {
         return $headquarter->priEmployee()->working()->with('designation:id,name')
@@ -50,6 +62,9 @@ class HeadquarterService
             ->orderBy('fname')->orderBy('id')->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Maps validated headquarter fields for persistence.
+     */
     private function attributes(array $data): array
     {
         $data['address'] += PostalAddress::DEFAULTS;
@@ -60,6 +75,9 @@ class HeadquarterService
         return Arr::only($data, ['name', 'code', 'status', 'timezone', 'capacity', 'ip_address', 'address', 'latitude', 'longitude']);
     }
 
+    /**
+     * Creates or updates the headquarter's key contacts from complete rows in the submitted contact list.
+     */
     private function saveKeyPeople(Headquarter $headquarter, array $data): void
     {
         foreach ($data['names'] as $index => $name) {

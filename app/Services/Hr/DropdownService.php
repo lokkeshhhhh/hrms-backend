@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 
 class DropdownService
 {
+    /**
+     * Lists dropdown options for the module overview.
+     */
     public function index()
     {
         $dropdowns = Dropdown::orderBy('key', 'asc')->get();
@@ -15,6 +18,9 @@ class DropdownService
         return compact('dropdowns');
     }
 
+    /**
+     * Loads existing option groups and values for a new dropdown option.
+     */
     public function create()
     {
         $distinctKeys = Dropdown::where('status', '1')->select('key')->distinct()->get();
@@ -23,6 +29,9 @@ class DropdownService
         return compact('distinctKeys', 'allValues');
     }
 
+    /**
+     * Adds a value to the selected dropdown option group.
+     */
     public function store(Request $request)
     {
         $allValues = explode(',', $request->value);
@@ -47,6 +56,9 @@ class DropdownService
         }
     }
 
+    /**
+     * Loads the option with existing dropdown groups and values for editing.
+     */
     public function edit($id)
     {
         $option = Dropdown::where('id', $id)->first();
@@ -56,6 +68,9 @@ class DropdownService
         return compact('distinctKeys', 'allValues', 'option');
     }
 
+    /**
+     * Saves changes to the selected dropdown option.
+     */
     public function update(Request $request, $id)
     {
         $dropdown = Dropdown::where('id', $id)->first();
@@ -73,6 +88,9 @@ class DropdownService
         }
     }
 
+    /**
+     * Removes the selected dropdown option.
+     */
     public function destroy($id)
     {
         $dropdown = Dropdown::where('id', $id)->first();
@@ -83,6 +101,9 @@ class DropdownService
         }
     }
 
+    /**
+     * Changes the status of the selected dropdown option.
+     */
     public function toggleStatus(Request $request)
     {
         $dropdown = Dropdown::find($request->id)->update(['status' => $request->status]);

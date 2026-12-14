@@ -9,6 +9,9 @@ use Illuminate\Validation\ValidationException;
 
 class SubDepartmentService
 {
+    /**
+     * Pages sub-departments for administration.
+     */
     public function index(ApiPagination $page, ?int $departmentId = null): LengthAwarePaginator
     {
         return SubDepartment::with('department:id,name')
@@ -16,11 +19,17 @@ class SubDepartmentService
             ->forListing()->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Creates a sub-department from the submitted data.
+     */
     public function store(array $data): SubDepartment
     {
         return SubDepartment::create($data);
     }
 
+    /**
+     * Saves changes to the selected sub-department.
+     */
     public function update(SubDepartment $subDepartment, array $data): SubDepartment
     {
         $subDepartment->fill($data);

@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Http;
 
 final class EmployeeEmailService
 {
+    /**
+     * Creates the employee's work mailbox with the configured provider and updates the local pending flag on success.
+     */
     public function provision(Employee $employee, User $actor, string $password): void
     {
         abort_unless($actor->can(Permission::EmployeeMailboxCreate->value), 403);
@@ -27,6 +30,9 @@ final class EmployeeEmailService
             ->event('provisioned')->log('External employee mailbox provisioned');
     }
 
+    /**
+     * Looks up the work mailbox and returns its current provider state.
+     */
     public function status(string $email): array
     {
         $email = $this->providerEmail($email);
@@ -46,6 +52,9 @@ final class EmployeeEmailService
         return ['exists' => false, 'login_suspended' => null, 'outgoing_suspended' => null];
     }
 
+    /**
+     * Suspends or restores mailbox access through the provider independently of HRMS login access.
+     */
     public function setSuspended(Employee $employee, User $actor, bool $suspended): void
     {
         abort_unless($actor->can(Permission::EmployeeMailboxManage->value), 403);
@@ -57,6 +66,9 @@ final class EmployeeEmailService
             ->event($suspended ? 'suspended' : 'restored')->log('External employee mailbox access updated');
     }
 
+    /**
+     * Sends a password change for an existing mailbox to the provider.
+     */
     public function updatePassword(array $data): bool
     {
         $this->call('passwd_pop', [
@@ -67,11 +79,17 @@ final class EmployeeEmailService
         return true;
     }
 
+    /**
+     * Checks whether the configured mailbox provider accepts the application's credentials.
+     */
     public function testConnection(): void
     {
         $this->call('list_pops_with_disk', ['email' => 'hrms-connection-check@'.config('variable.email_generator_domain')]);
     }
 
+    /**
+     * Validates that the work address belongs to the mailbox provider's configured domain.
+     */
     private function providerEmail(string $email): string
     {
         abort_unless(filter_var($email, FILTER_VALIDATE_EMAIL), 422, 'Set a valid employee work email.');
@@ -81,6 +99,9 @@ final class EmployeeEmailService
         return strtolower($email);
     }
 
+    /**
+     * Makes an authenticated provider request and maps provider failures to a controlled application error.
+     */
     private function call(string $operation, array $parameters): array
     {
         $url = config('variable.email_generator_url');

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 class BadgeService
 {
     /**
-     * Display a listing of the resource.
+     * Lists badge definitions for the module overview.
      *
      * @return Response
      */
@@ -28,7 +28,7 @@ class BadgeService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Returns an empty form payload for creating a badge definition.
      *
      * @return Response
      */
@@ -42,7 +42,7 @@ class BadgeService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates a badge definition from the submitted data.
      *
      * @return Response
      */
@@ -76,7 +76,7 @@ class BadgeService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the badge definition for editing.
      *
      * @param  Badge  $badge
      * @return Response
@@ -93,7 +93,7 @@ class BadgeService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Saves changes to the selected badge definition.
      *
      * @param  Badge  $badge
      * @return Response
@@ -130,6 +130,9 @@ class BadgeService
         }
     }
 
+    /**
+     * Stores the image used by a badge definition.
+     */
     public function storeMedia($file, $filename)
     {
         if (! empty($file)) {
@@ -144,6 +147,9 @@ class BadgeService
         }
     }
 
+    /**
+     * Changes the status of the selected badge definition.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('badge_update')) {

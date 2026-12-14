@@ -12,6 +12,9 @@ use Illuminate\Http\Request;
 
 class ResponseDatatableService
 {
+    /**
+     * Builds the searchable, sortable recruitment response table with applicant and interview data.
+     */
     public function getResponses(Request $request)
     {
         $draw = $request->draw;
@@ -172,11 +175,17 @@ class ResponseDatatableService
         ]);
     }
 
+    /**
+     * Extracts selected skill identifiers for the applicant table filters.
+     */
     private function skillIds(Responses $application): array
     {
         return array_values(array_filter(array_map('intval', explode(',', $application->skills ?? ''))));
     }
 
+    /**
+     * Maps a requested applicant table column to the database field used for ordering.
+     */
     private function getColumnName(int $columnIndex)
     {
         $column = '';

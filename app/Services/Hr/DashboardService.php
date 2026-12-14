@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class DashboardService
 {
+    /**
+     * Builds dashboard data for the current payroll cycle and adds metrics based on the user's roles.
+     */
     public function forUser(User $user, ?string $ipAddress): array
     {
         $today = CarbonImmutable::today();
@@ -98,6 +101,9 @@ final class DashboardService
         return $data;
     }
 
+    /**
+     * Counts all matching records and those created within the last 30 and seven days.
+     */
     private function counts(Builder $query, CarbonImmutable $today): array
     {
         return [

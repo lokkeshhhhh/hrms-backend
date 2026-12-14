@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 
 class SkillService
 {
+    /**
+     * Lists recruitment skills for the module overview.
+     */
     public function index()
     {
         if (auth()->user()->cannot('skill.read')) {
@@ -22,6 +25,9 @@ class SkillService
         return compact('skills', 'departments', 'types');
     }
 
+    /**
+     * Loads departments and skill types for a new recruitment skill.
+     */
     public function create()
     {
         if (auth()->user()->cannot('skill.create')) {
@@ -33,6 +39,9 @@ class SkillService
         return compact('departments', 'types');
     }
 
+    /**
+     * Creates a recruitment skill from the submitted data.
+     */
     public function store(SkillRequest $request)
     {
         try {
@@ -52,6 +61,9 @@ class SkillService
         }
     }
 
+    /**
+     * Loads the recruitment skill for editing.
+     */
     public function edit($id)
     {
         try {
@@ -68,6 +80,9 @@ class SkillService
         }
     }
 
+    /**
+     * Saves changes to the selected recruitment skill.
+     */
     public function update(SkillRequest $request, $id)
     {
         try {
@@ -97,6 +112,9 @@ class SkillService
         }
     }
 
+    /**
+     * Removes the selected recruitment skill.
+     */
     public function destroy($id)
     {
         try {
@@ -112,6 +130,9 @@ class SkillService
         }
     }
 
+    /**
+     * Changes the status of the selected recruitment skill.
+     */
     public function toggleStatus(Request $request)
     {
         try {
@@ -130,6 +151,9 @@ class SkillService
         }
     }
 
+    /**
+     * Marks the selected recruitment skill as verified.
+     */
     public function verifySkill(Request $request)
     {
         try {
@@ -148,6 +172,9 @@ class SkillService
         }
     }
 
+    /**
+     * Returns details for the selected recruitment skill.
+     */
     public function view(int $id)
     {
         return ['skill' => Skill::findOrFail($id)];

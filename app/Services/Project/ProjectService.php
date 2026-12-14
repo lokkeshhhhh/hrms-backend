@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 class ProjectService
 {
     /**
-     * Display a listing of the resource.
+     * Lists projects with the managers, employees, suppliers, expense types, and dates used for filtering.
      *
      * @return Response
      */
@@ -75,7 +75,7 @@ class ProjectService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Loads employees, companies, and review intervals for a new project.
      *
      * @return Response
      */
@@ -93,7 +93,7 @@ class ProjectService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates a project with the submitted members and managers.
      *
      * @param  Request  $request
      * @return Response
@@ -103,6 +103,9 @@ class ProjectService
         return DB::transaction(fn () => $this->storeProject($request));
     }
 
+    /**
+     * Checks for a duplicate project name and saves the project and its assignments.
+     */
     private function storeProject(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project_create')) {
@@ -183,7 +186,7 @@ class ProjectService
     }
 
     /**
-     * Display the specified resource.
+     * Returns details for the selected project.
      *
      * @return Response
      */
@@ -193,7 +196,7 @@ class ProjectService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the project's current team, managers, and schedule values for editing.
      *
      * @param  Project  $project
      * @return Response
@@ -217,7 +220,7 @@ class ProjectService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Saves project changes and updates its member and manager assignments.
      *
      * @param  Request  $request
      * @param  Project  $project
@@ -228,6 +231,9 @@ class ProjectService
         return DB::transaction(fn () => $this->updateProject($request, $id));
     }
 
+    /**
+     * Persists project edits and reconciles the employee and manager assignments.
+     */
     private function updateProject(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('project_update')) {
@@ -308,7 +314,7 @@ class ProjectService
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Removes the project and its employee assignments.
      *
      * @param  Project  $project
      * @return Response
@@ -334,6 +340,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Changes the project's availability and updates related task states when applicable.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project_update')) {
@@ -367,6 +376,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Changes whether the project automatically approves submitted time logs.
+     */
     public function timelogToggle(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project.timelog_approve_with_task')) {
@@ -386,6 +398,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Loads a project's recorded and requested time logs for review.
+     */
     public function timelog($id)
     {
         $authUser = auth()->user();
@@ -409,6 +424,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Lists time logs submitted by the selected project member.
+     */
     public function memberTimelogs($projectId, $employeeId)
     {
         if (auth()->user()->hasPermissionTo('project_timelog')) {
@@ -428,6 +446,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Filters project expense records by the selected date range and reporting criteria.
+     */
     public function filterProjectExpenses(Request $request)
     {
         if ($request->start_date != null) {
@@ -454,6 +475,9 @@ class ProjectService
         return compact('projectExpenses', 'start', 'end', 'project');
     }
 
+    /**
+     * Completes an active project after evaluating its unfinished tasks.
+     */
     public function markComplete(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project_update')) {
@@ -483,6 +507,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Updates the project tasks closed during project completion.
+     */
     private function markTasksAsCompleted($tasks)
     {
         foreach ($tasks as $task) {
@@ -491,6 +518,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Loads a project's tasks and their recorded time for the project tasks view.
+     */
     public function tasks($id)
     {
         if (auth()->user()->hasPermissionTo('project_task')) {
@@ -520,6 +550,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Loads the project and available weekly periods for a new report.
+     */
     public function createReport($id)
     {
         $weekStartDates = [];
@@ -534,6 +567,9 @@ class ProjectService
         return compact('project', 'weekStartDates', 'weekEndDates');
     }
 
+    /**
+     * Persists the submitted report for the selected project and week.
+     */
     public function generateReport(Request $request)
     {
         $projectReport = new ProjectReport;
@@ -549,6 +585,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Lists weekly reports already recorded for one project.
+     */
     public function reports($id)
     {
         $weekStartDates = [];
@@ -568,6 +607,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Builds the cross-project report listing with project and week filters.
+     */
     public function projectReport()
     {
         if (auth()->user()->hasPermissionTo('project_report_read')) {
@@ -599,6 +641,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Renders the stored project report as a downloadable PDF.
+     */
     public function downloadReport($id)
     {
         if (auth()->user()->hasPermissionTo('project_report_download')) {
@@ -615,6 +660,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Loads the selected project report and eligible week ranges for editing.
+     */
     public function editReport($id)
     {
         if (auth()->user()->hasPermissionTo('project_report_update')) {
@@ -633,6 +681,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Saves changes to an existing project report.
+     */
     public function updateReport(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('project_report_update')) {
@@ -650,6 +701,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Removes the selected project report.
+     */
     public function deleteReport($id)
     {
         if (auth()->user()->hasPermissionTo('project_report_delete')) {
@@ -666,6 +720,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Updates the approval status of the selected report.
+     */
     public function projectReportApprove(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project_report_approve')) {
@@ -684,6 +741,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Lists the project's milestones using the caller's visibility rules.
+     */
     public function milestone($id)
     {
         if (auth()->user()->hasPermissionTo('project_milestone_read')) {
@@ -700,6 +760,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Calculates the project status totals used in reporting.
+     */
     public function report()
     {
         if (auth()->user()->hasPermissionTo('project_analytics_read')) {
@@ -739,6 +802,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Returns projects matching the submitted reporting filters.
+     */
     public function filterProjects(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project_read')) {
@@ -782,6 +848,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Returns task time logs grouped by their approval status.
+     */
     public function taskTimelogs(Request $request)
     {
         $project = Project::where('id', $request->project_id)->first();
@@ -802,6 +871,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Returns pending time logs for the selected task and project.
+     */
     public function pendingTimelogs($taskId, $projectId)
     {
         $authUser = auth()->user();
@@ -841,6 +913,9 @@ class ProjectService
         return $array;
     }
 
+    /**
+     * Returns approved time logs for the selected task and project.
+     */
     public function approvedTimelogs($taskId, $projectId)
     {
         $authUser = auth()->user();
@@ -880,6 +955,9 @@ class ProjectService
         return $array;
     }
 
+    /**
+     * Returns rejected time logs for the selected task and project.
+     */
     public function rejectedTimelogs($taskId, $projectId)
     {
         $authUser = auth()->user();
@@ -919,6 +997,9 @@ class ProjectService
         return $array;
     }
 
+    /**
+     * Returns time logs marked for resubmission for the selected task and project.
+     */
     public function resubmitTimelogs($taskId, $projectId)
     {
         $authUser = auth()->user();
@@ -958,6 +1039,9 @@ class ProjectService
         return $array;
     }
 
+    /**
+     * Returns milestones for the requested project.
+     */
     public function projectMilestones(Request $request)
     {
         if ($request->project_id) {
@@ -969,6 +1053,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Derives cost inputs from the active project's tasks and recorded work.
+     */
     public function calculateProjectExpenses(Request $request)
     {
         $month = $request->month;
@@ -1041,6 +1128,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Records the calculated expense for an active, unfinished project.
+     */
     public function storeExpense(Request $request)
     {
         $project = Project::where('id', $request->id)->where('status', '1')->where('is_completed', '0')->first();
@@ -1074,6 +1164,9 @@ class ProjectService
         }
     }
 
+    /**
+     * Looks up employee leave entries in the requested date range.
+     */
     public function fetchLeaves(Request $request)
     {
         $leaves = Leave::where('employee_id', $request->employee_id)->whereBetween('date', [$request->start_date, $request->end_date])->orderBy('date', 'asc')->get();
@@ -1107,6 +1200,9 @@ class ProjectService
         return response()->json(['data' => $response], 200);
     }
 
+    /**
+     * Looks up an employee's task assignments by deadline.
+     */
     public function fetchTasks(Request $request)
     {
         $tasks = TaskEmployee::where('user_id', $request->user_id)->whereBetween('deadline', [$request->start_date, $request->end_date])->orderBy('deadline', 'asc')->get();
@@ -1143,6 +1239,9 @@ class ProjectService
         return response()->json(['data' => $response], 200);
     }
 
+    /**
+     * Returns the project with readable lists of employees, managers, and deputy managers.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('project_read')) {

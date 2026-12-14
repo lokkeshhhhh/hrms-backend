@@ -20,6 +20,9 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class AdminTaskService
 {
+    /**
+     * Lists administrative tasks with their assignments, consumed time, and project and employee filters.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('task_read')) {
@@ -71,6 +74,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Loads projects, task types, and priorities for a new project task.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('task_create')) {
@@ -98,6 +104,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Creates a project task and associates the selected milestone and employees where applicable.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_create')) {
@@ -175,6 +184,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Loads task assignments, project milestones, and the options required to edit a task.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('task_update')) {
@@ -219,6 +231,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Updates the task, milestone, and employee assignments.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('task_update')) {
@@ -317,6 +332,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Removes the selected project task.
+     */
     public function destroy($id)
     {
         if (auth()->user()->hasPermissionTo('task_delete')) {
@@ -338,6 +356,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Returns project members and managers for the task assignment form.
+     */
     public function fetchEmployees(Request $request)
     {
         $projectEmployees = ProjectEmployee::where('project_id', $request->id)->get();
@@ -359,6 +380,9 @@ class AdminTaskService
         return response()->json(['data' => $employees]);
     }
 
+    /**
+     * Completes the task and unfinished employee assignments and approves time logs when the project enables it.
+     */
     public function markComplete(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_update')) {
@@ -397,6 +421,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Sets the reopened status, clears the completion date, and increments the reopen count.
+     */
     public function reopen(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_update')) {
@@ -419,6 +446,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Records administrative authorization of the selected task.
+     */
     public function authorise(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_update')) {
@@ -439,6 +469,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Filters the administrative task listing by the requested project, employee, date, and status criteria.
+     */
     public function filter(Request $request)
     {
         if ($request->start_date) {
@@ -520,6 +553,9 @@ class AdminTaskService
         return compact('tasks', 'role', 'start', 'end', 'projects', 'employees', 'taskEmployees', 'totalConsumedTime', 'projectId', 'employeeId');
     }
 
+    /**
+     * Loads the task, assigned employees, and total time recorded against it.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('task_read')) {
@@ -554,6 +590,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Loads an existing task and the form options for creating a copy.
+     */
     public function duplicate($id)
     {
         if (auth()->user()->hasPermissionTo('task_create')) {
@@ -589,6 +628,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Lists milestones available on the selected project.
+     */
     public function fetchMilestone(Request $request)
     {
         $milestones = Milestone::where('project_id', $request->id)->orderBy('end_date', 'asc')->get();
@@ -596,6 +638,9 @@ class AdminTaskService
         return response()->json(['data' => $milestones]);
     }
 
+    /**
+     * Builds the task MIS report with employee assignments grouped by deadline and status.
+     */
     public function misReport()
     {
         $date = Carbon::now()->addDays(7)->format('Y-m-d');
@@ -606,6 +651,9 @@ class AdminTaskService
         return compact('employeeTasks', 'employees', 'date', 'selectedStatus');
     }
 
+    /**
+     * Returns the task MIS results for the selected employee and status.
+     */
     public function misReportFilter(Request $request)
     {
         $date = $request->date;
@@ -645,6 +693,9 @@ class AdminTaskService
         return compact('employeeTasks', 'employees', 'date', 'selectedEmployee', 'selectedStatus');
     }
 
+    /**
+     * Exports the employee task MIS results using the submitted filters.
+     */
     public function misReportExport(Request $request)
     {
         if (auth()->user()->hasPermissionTo('mis_report_export')) {
@@ -685,6 +736,9 @@ class AdminTaskService
         }
     }
 
+    /**
+     * Loads the subtasks and candidate parent tasks for the task screen.
+     */
     public function subTasksView()
     {
         $allTasks = Task::whereIn('status', [config('variable.task_in_progress_status_id'), config('variable.task_default_status_id'), config('variable.task_reopened_status_id')])->orderBy('created_at', 'desc')->get();
@@ -715,6 +769,9 @@ class AdminTaskService
         return compact('allOpenTasks');
     }
 
+    /**
+     * Adds completion and progress percentages based on the status of each task's employee assignments.
+     */
     private function addTaskProgress($tasks): void
     {
         $tasks->loadMissing('taskEmployees');

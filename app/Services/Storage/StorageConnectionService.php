@@ -15,6 +15,9 @@ use Throwable;
 
 final class StorageConnectionService
 {
+    /**
+     * Builds a filesystem for the selected local or S3 connection using its current credentials.
+     */
     public function disk(StorageConnection $connection): FilesystemAdapter
     {
         if ($connection->provider === 'local') {
@@ -28,6 +31,9 @@ final class StorageConnectionService
         ] + ($connection->credentials ?? []));
     }
 
+    /**
+     * Registers or updates a storage connection with the validated destination and authentication settings.
+     */
     public function save(array $data, User $actor): StorageConnection
     {
         return DB::transaction(function () use ($data, $actor) {
@@ -48,6 +54,9 @@ final class StorageConnectionService
         });
     }
 
+    /**
+     * Replaces credentials for the S3 connection while retaining its bucket and prefix.
+     */
     public function rotate(StorageConnection $connection, array $data, User $actor): StorageConnection
     {
         abort_unless($connection->provider === 's3', 422, 'Credentials are only used by S3 connections.');
@@ -63,6 +72,9 @@ final class StorageConnectionService
         });
     }
 
+    /**
+     * Builds the encrypted credential fields from access keys or the SDK's configured identity.
+     */
     private function credentials(array $data): ?array
     {
         return $data['authentication'] === 'access_key' ? [
@@ -70,6 +82,9 @@ final class StorageConnectionService
         ] + (isset($data['session_token']) ? ['token' => $data['session_token']] : []) : null;
     }
 
+    /**
+     * Probes read, write, list, and delete permissions with an isolated temporary object.
+     */
     public function test(StorageConnection $connection): bool
     {
         $path = '.hrms-connection-tests/'.Str::uuid().'/probe';
@@ -98,6 +113,9 @@ final class StorageConnectionService
         return $passed;
     }
 
+    /**
+     * Streams a file to the target disk and blocks overwriting an existing S3 object.
+     */
     public function write(StorageConnection $connection, FilesystemAdapter $disk, string $path, mixed $contents): void
     {
         if ($disk instanceof AwsS3V3Adapter) {

@@ -12,6 +12,9 @@ use Illuminate\Support\Str;
 
 class TicketCategoryService
 {
+    /**
+     * Lists ticket categories for the module overview.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('ticket_category.read')) {
@@ -23,6 +26,9 @@ class TicketCategoryService
         }
     }
 
+    /**
+     * Loads departments and users for a new ticket category.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('ticket_category.create')) {
@@ -35,6 +41,9 @@ class TicketCategoryService
         }
     }
 
+    /**
+     * Creates a ticket category and configures its department and permission associations.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('ticket_category.create')) {
@@ -74,6 +83,9 @@ class TicketCategoryService
         }
     }
 
+    /**
+     * Loads the category and the departments and users available for assignment.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('ticket_category.update')) {
@@ -87,6 +99,9 @@ class TicketCategoryService
         }
     }
 
+    /**
+     * Updates the category and its associated departments.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('ticket_category.update')) {
@@ -120,6 +135,9 @@ class TicketCategoryService
         }
     }
 
+    /**
+     * Changes the status of the selected ticket category.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('ticket_category.update')) {

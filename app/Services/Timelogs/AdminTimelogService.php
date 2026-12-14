@@ -18,6 +18,9 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class AdminTimelogService
 {
+    /**
+     * Lists time logs for administrative review and totals the records in each approval status.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('timelog_read_all')) {
@@ -39,6 +42,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Loads projects and employees for a new administrative time log.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('timelog_create_all')) {
@@ -51,6 +57,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Records time against the employee and project task.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('timelog_create_all')) {
@@ -125,6 +134,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Loads the time log with its selectable employee, project, and task records.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('timelog_update_all')) {
@@ -158,6 +170,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Updates the selected time log.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('timelog_update_all')) {
@@ -198,6 +213,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Lists eligible tasks for the project on the administrative time log form.
+     */
     public function fetchTasks(Request $request)
     {
         $allTasks = Task::where('project_id', $request->id)->whereIn('status', [config('variable.task_in_progress_status_id'), config('variable.task_default_status_id'), config('variable.task_reopened_status_id')])->get();
@@ -214,6 +232,9 @@ class AdminTimelogService
         return response()->json(['data' => $tasks], 200);
     }
 
+    /**
+     * Loads time logs and filters for the administrative review screen.
+     */
     public function viewTimeLog()
     {
         $type = 2;
@@ -226,6 +247,9 @@ class AdminTimelogService
         return compact('timeLogDetails', 'employees', 'projects', 'type', 'start', 'end');
     }
 
+    /**
+     * Lists employee requests to record time outside their normal attendance.
+     */
     public function requestLogs()
     {
         if (auth()->user()->hasPermissionTo('timelog_request_read_all')) {
@@ -242,6 +266,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Loads a time log request with the employee, project, and task choices for editing.
+     */
     public function editRequest($id)
     {
         if (auth()->user()->hasPermissionTo('timelog_request_update_all')) {
@@ -272,6 +299,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Saves administrative changes to a time log request.
+     */
     public function updateRequest(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('timelog_request_update_all')) {
@@ -301,6 +331,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Updates the time log decision and records the review remarks.
+     */
     public function changeStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('timelog_update_status')) {
@@ -335,6 +368,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Returns the action history and reviewers for the selected time log.
+     */
     public function fetchTimelogRecords(Request $request)
     {
         try {
@@ -346,6 +382,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Updates the request decision and creates the time log when applicable.
+     */
     public function changeRequestStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('timelog_update_status')) {
@@ -381,6 +420,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Lists employees assigned to the selected time log project.
+     */
     public function fetchProjectEmployees(Request $request)
     {
         $projectEmployees = ProjectEmployee::where('project_id', $request->id)->get();
@@ -391,6 +433,9 @@ class AdminTimelogService
         return response()->json(['data' => $employees], 200);
     }
 
+    /**
+     * Returns time logs for one project, ordered by date and start time.
+     */
     public function fetchProjectTimelogs($id)
     {
         $projectTimelogs = Timelog::where('project_id', $id)->orderBy('date', 'desc')->orderBy('start_time', 'desc')->get();
@@ -398,6 +443,9 @@ class AdminTimelogService
         return $projectTimelogs;
     }
 
+    /**
+     * Returns time logs for one employee, ordered by date and start time.
+     */
     public function fetchEmployeeTimelogs($id)
     {
         $employeeTimelogs = Timelog::where('user_id', $id)->orderBy('date', 'desc')->orderBy('start_time', 'desc')->get();
@@ -405,6 +453,9 @@ class AdminTimelogService
         return $employeeTimelogs;
     }
 
+    /**
+     * Returns the time logs within the selected dates.
+     */
     public function fetchDateRangeTimelogs($start, $end)
     {
         $dateRangeTimelogs = Timelog::where('date', '>=', $start)->where('date', '<=', $end)->orderBy('date', 'desc')->orderBy('start_time', 'desc')->get();
@@ -412,6 +463,9 @@ class AdminTimelogService
         return $dateRangeTimelogs;
     }
 
+    /**
+     * Builds the administrative time log listing with the submitted filters.
+     */
     public function filterLogs(Request $request)
     {
         $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();
@@ -467,6 +521,9 @@ class AdminTimelogService
         return compact('timeLogDetails', 'employees', 'projects', 'start', 'end', 'projectId', 'employeeId', 'type');
     }
 
+    /**
+     * Filters the daily time log review by project, employee, and dates.
+     */
     public function filterDailyLogs(Request $request)
     {
         $role = auth()->user()->roles->first()->name;
@@ -501,6 +558,9 @@ class AdminTimelogService
         return compact('timelogs', 'employees', 'projects', 'start', 'end', 'projectId', 'employeeId', 'role', 'pendingCount', 'resubmitCount', 'rejectedCount', 'approvedCount');
     }
 
+    /**
+     * Exports time logs for the selected project, employee, and date range.
+     */
     public function exportTimelog(Request $request)
     {
         if (auth()->user()->hasPermissionTo('timelog_export')) {
@@ -535,6 +595,9 @@ class AdminTimelogService
         }
     }
 
+    /**
+     * Removes the selected administrative time log.
+     */
     public function destroy(int $id)
     {
         Timelog::findOrFail($id)->delete();

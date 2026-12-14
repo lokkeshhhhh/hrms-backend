@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 
 class ObserverService
 {
+    /**
+     * Lists the model types available in the change log.
+     */
     private function getObserverModels()
     {
         $models = collect(ObserverModel::cases())->mapWithKeys(fn ($case) => [(string) $case->value => $case->label()])->toArray();
@@ -18,7 +21,7 @@ class ObserverService
     }
 
     /**
-     * Display a listing of the resource.
+     * Lists model change logs for the module overview.
      */
     public function index()
     {
@@ -33,6 +36,9 @@ class ObserverService
         }
     }
 
+    /**
+     * Returns model change logs using the submitted filters.
+     */
     public function filter(Request $request)
     {
         $request->validate(['start' => ['required', 'date'], 'end' => ['required', 'date', 'after_or_equal:start'], 'model' => ['required', function ($attribute, $value, $fail) {

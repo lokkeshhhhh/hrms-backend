@@ -29,11 +29,17 @@ final class ProbationService
 
     public function __construct(private readonly EmployeePolicySettings $settings) {}
 
+    /**
+     * Loads the approved policy for probation terms, reviews, extensions, and confirmation.
+     */
     public function policy(): array
     {
         return $this->settings->get('probation', self::DEFAULTS);
     }
 
+    /**
+     * Resolves the employee's probation duration and computes the end date from the selected working or calendar-day rules.
+     */
     public function terms(Employee $employee, array $data): array
     {
         $policy = $this->policy();
@@ -71,6 +77,9 @@ final class ProbationService
         return ['is_probation' => true, 'probation_period_days' => $days, 'probation_end_date' => $date->toDateString()];
     }
 
+    /**
+     * Records the authorized manager or HR sign-off for the current probation end date.
+     */
     public function review(Employee $employee, User $actor, string $kind, string $reason): void
     {
         DB::transaction(function () use ($employee, $actor, $kind, $reason) {
@@ -87,6 +96,9 @@ final class ProbationService
         });
     }
 
+    /**
+     * Moves the probation end date forward when permitted and resets reviews tied to the previous date.
+     */
     public function extend(Employee $employee, User $actor, string $newEnd, string $reason): void
     {
         abort_unless($actor->can(Permission::EmployeeProbationReview->value), 403);
@@ -103,6 +115,9 @@ final class ProbationService
         });
     }
 
+    /**
+     * Moves a due employee to Active after the required reviews and confirmation document have been checked.
+     */
     public function confirm(Employee $employee, ?User $actor): bool
     {
         abort_unless($actor === null || $actor->can(Permission::EmployeeProbationReview->value), 403);
@@ -141,6 +156,9 @@ final class ProbationService
         });
     }
 
+    /**
+     * Checks that the employee is still in unconfirmed probation and has no recorded separation.
+     */
     private function eligible(Employee $employee): bool
     {
         return $employee->status === EmployeeStatus::Probation && $employee->exit_type === null

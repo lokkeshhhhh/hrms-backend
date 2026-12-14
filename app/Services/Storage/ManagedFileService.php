@@ -16,6 +16,9 @@ final class ManagedFileService
 {
     public function __construct(private readonly StorageConnectionService $connections) {}
 
+    /**
+     * Coordinates ordinary uploads and deletes with storage migration's exclusive lock at cutover.
+     */
     public function lockWrites(bool $exclusive = false): void
     {
         DB::selectOne($exclusive
@@ -23,6 +26,9 @@ final class ManagedFileService
             : 'SELECT pg_advisory_xact_lock_shared(hashtextextended(?, 0))', ['hrms.storage.writes']);
     }
 
+    /**
+     * Writes a private file to the active storage connection and registers its checksum and metadata.
+     */
     public function upload(UploadedFile $upload, string $directory, ?int $actor = null): ManagedFile
     {
         $directory = $this->assertPath($directory);
@@ -70,6 +76,9 @@ final class ManagedFileService
         }
     }
 
+    /**
+     * Registers a legacy local file with managed storage while keeping its existing path.
+     */
     public function importLocal(string $path, string $name, string $mime, ?int $actor = null): ManagedFile
     {
         $path = $this->assertPath($path);
@@ -97,11 +106,17 @@ final class ManagedFileService
         });
     }
 
+    /**
+     * Selects the filesystem assigned to the individual managed file.
+     */
     public function disk(ManagedFile $file): FilesystemAdapter
     {
         return $this->connections->disk($file->connectionRecord);
     }
 
+    /**
+     * Streams the file from its recorded storage connection using the original download name.
+     */
     public function download(ManagedFile $file, ?string $name = null): StreamedResponse
     {
         $path = $this->assertPath($file->path);
@@ -113,6 +128,9 @@ final class ManagedFileService
         ]);
     }
 
+    /**
+     * Computes SHA-256 by streaming a file so verification works without loading the object into memory.
+     */
     public function checksum(FilesystemAdapter $disk, string $path): string
     {
         $stream = $disk->readStream($this->assertPath($path));
@@ -131,6 +149,9 @@ final class ManagedFileService
         }
     }
 
+    /**
+     * Cleans up the stored object after a failed upload or a workflow rollback.
+     */
     public function discard(ManagedFile $file): void
     {
         try {
@@ -142,6 +163,9 @@ final class ManagedFileService
         }
     }
 
+    /**
+     * Removes a managed file using its recorded storage connection and coordinates with migration writes.
+     */
     public function delete(ManagedFile $file): void
     {
         DB::transaction(function () use ($file) {
@@ -163,6 +187,9 @@ final class ManagedFileService
         }
     }
 
+    /**
+     * Rejects path traversal and unsupported paths before accessing the underlying storage provider.
+     */
     public function assertPath(string $path): string
     {
         abort_unless(strlen($path) <= 500 && preg_match('~^[a-zA-Z0-9_. -]+(?:/[a-zA-Z0-9_. -]+)*$~D', $path)
@@ -171,6 +198,9 @@ final class ManagedFileService
         return $path;
     }
 
+    /**
+     * Removes path segments and control characters from an incoming attachment name.
+     */
     private function filename(string $filename): string
     {
         $filename = basename(str_replace('\\', '/', $filename));

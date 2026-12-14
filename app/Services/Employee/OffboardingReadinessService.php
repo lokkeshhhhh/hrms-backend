@@ -18,11 +18,17 @@ final class OffboardingReadinessService
 
     public function __construct(private readonly EmployeePolicySettings $settings) {}
 
+    /**
+     * Loads the separation approval and departmental clearance policy.
+     */
     public function policy(): array
     {
         return $this->settings->get('offboarding', self::DEFAULTS);
     }
 
+    /**
+     * Reports unresolved department clearances, assets, dues, and settlement milestones for the employee's exit.
+     */
     public function evaluate(Employee $employee): array
     {
         $policy = $this->policy();
@@ -60,6 +66,9 @@ final class OffboardingReadinessService
         ];
     }
 
+    /**
+     * Blocks a specific exit action on the requirements due at that stage of offboarding.
+     */
     public function enforce(Employee $employee, string $step): void
     {
         $this->settings->lock('offboarding');
@@ -75,6 +84,9 @@ final class OffboardingReadinessService
         }
     }
 
+    /**
+     * Records and audits a separation approval or a resolution for a department, asset, or financial due.
+     */
     public function review(Employee $employee, User $actor, array $data): void
     {
         DB::transaction(function () use ($employee, $actor, $data) {

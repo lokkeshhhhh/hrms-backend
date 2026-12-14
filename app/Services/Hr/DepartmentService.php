@@ -10,21 +10,33 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class DepartmentService
 {
+    /**
+     * Pages departments for administration.
+     */
     public function index(ApiPagination $page): LengthAwarePaginator
     {
         return Department::forListing()->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Creates a department from the submitted data.
+     */
     public function store(array $data): Department
     {
         return Department::create($data);
     }
 
+    /**
+     * Returns the department together with its sub-departments and designations.
+     */
     public function show(Department $department): Department
     {
         return $department->load(['subDepartments', 'designations']);
     }
 
+    /**
+     * Saves changes to the selected department.
+     */
     public function update(Department $department, array $data): Department
     {
         $department->update($data);
@@ -32,6 +44,9 @@ class DepartmentService
         return $department;
     }
 
+    /**
+     * Returns department options for recruitment forms.
+     */
     public function recruitmentOptions(Department $department, string $resource, ApiPagination $page): LengthAwarePaginator
     {
         $query = match ($resource) {

@@ -9,6 +9,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ApplicationAttachmentController extends Controller
 {
+    /**
+     * Serves the stored resume or portfolio for the route-bound application using private file access.
+     */
     public function __invoke(Responses $application, string $attachment): StreamedResponse
     {
         return match ($attachment) {

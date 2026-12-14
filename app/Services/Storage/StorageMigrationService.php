@@ -25,6 +25,9 @@ final class StorageMigrationService
         private readonly ManagedFileService $files,
     ) {}
 
+    /**
+     * Checks destination access, file availability, and path conflicts before a storage migration can start.
+     */
     public function preflight(StorageConnection $destination): array
     {
         $issues = [];
@@ -96,6 +99,9 @@ final class StorageMigrationService
             'unresolved_count' => $unresolved, 'issues' => $issues];
     }
 
+    /**
+     * Creates the migration job after preflight and checks for another unfinished storage migration.
+     */
     public function start(StorageConnection $destination, User $actor): StorageMigration
     {
         $check = $this->preflight($destination);
@@ -113,6 +119,9 @@ final class StorageMigrationService
         });
     }
 
+    /**
+     * Transfers available managed files and reconciles late writes before switching the active upload connection.
+     */
     public function run(int $id): void
     {
         $migration = StorageMigration::with('destination')->whereIn('status', ['queued', 'running'])->find($id);
@@ -146,6 +155,9 @@ final class StorageMigrationService
         });
     }
 
+    /**
+     * Stops an open migration while preserving the locations already recorded for verified files.
+     */
     public function cancel(StorageMigration $migration, User $actor): void
     {
         DB::transaction(function () use ($migration, $actor) {
@@ -156,6 +168,9 @@ final class StorageMigrationService
         });
     }
 
+    /**
+     * Queues the same migration again after an operator addresses its outstanding errors.
+     */
     public function retry(StorageMigration $migration, User $actor): void
     {
         DB::transaction(function () use ($migration, $actor) {
@@ -167,6 +182,9 @@ final class StorageMigrationService
         });
     }
 
+    /**
+     * Deletes a retained source copy only after verifying the destination and the retention period.
+     */
     public function cleanup(StorageMigration $migration, StorageMigrationItem $item, User $actor): void
     {
         DB::transaction(function () use ($migration, $item, $actor) {
@@ -197,6 +215,9 @@ final class StorageMigrationService
         });
     }
 
+    /**
+     * Copies and verifies one file, records the result, and switches its managed location after verification.
+     */
     private function transfer(StorageMigration $migration, ManagedFile $file): bool
     {
         $item = $migration->items()->where('path', $file->path)->first();
@@ -281,12 +302,18 @@ final class StorageMigrationService
         }
     }
 
+    /**
+     * Finds a previously verified copy at the destination so a migration can reuse it safely.
+     */
     private function retainedCopy(ManagedFile $file, int $connectionId): bool
     {
         return StorageMigrationItem::query()->where('source_id', $connectionId)->where('path', $file->path)
             ->where('sha256', $file->sha256)->where('status', 'transferred')->whereNull('cleaned_at')->exists();
     }
 
+    /**
+     * Records the requesting operator and the migration event in the storage audit trail.
+     */
     private function audit(StorageMigration $migration, User $actor, string $event): void
     {
         activity('storage')->performedOn($migration)->causedBy($actor)->event($event)->log('Storage migration '.$event);

@@ -79,6 +79,9 @@ final class ApiRecordTypes
         'designation.toggleStatus' => 'designations',
     ];
 
+    /**
+     * Selects the record type the public identifier middleware uses for top-level response IDs.
+     */
     public static function responseType(string $route, string $resource): ?string
     {
         return match ($route) {

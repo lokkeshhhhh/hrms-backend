@@ -358,6 +358,9 @@ class SalaryCalculationService
         return $bifurcationData;
     }
 
+    /**
+     * Prorates provident fund contributions for the payable portion of the salary cycle.
+     */
     public function calculateProratedPf(SalaryBifurcation $salaryBifurcation, $lwpDays, $totalDays)
     {
         $totalDays = max(0, floatval($totalDays));

@@ -36,7 +36,7 @@ class SalaryService
     private $salaryPeriod;
 
     /**
-     * Display a listing of the resource.
+     * Lists salary records with payroll period, employee, payment status, and bank filters.
      *
      * @return Response
      */
@@ -68,7 +68,7 @@ class SalaryService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Loads employees, payroll month, working days, and paid holidays for a new salary record.
      *
      * @return Response
      */
@@ -101,6 +101,9 @@ class SalaryService
         }
     }
 
+    /**
+     * Loads an employee's payroll inputs for the selected cycle.
+     */
     public function fetchRecords(Request $request)
     {
         [$month, $year] = $this->getSalaryDates($request);
@@ -208,7 +211,7 @@ class SalaryService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates salary records for the selected payroll cycle.
      *
      * @param  Request  $request
      * @return Response
@@ -277,6 +280,9 @@ class SalaryService
     }
 
     // ! NOT IN USE
+    /**
+     * Saves the calculated salaries for the selected payroll month and employees.
+     */
     public function storeMonthlysalary(Request $request)
     {
         if (auth()->user()->hasPermissionTo('salary_create')) {
@@ -346,7 +352,7 @@ class SalaryService
     }
 
     /**
-     * Display the specified resource.
+     * Returns details for the selected salary record.
      *
      * @param  Salary  $salary
      * @return Response
@@ -357,7 +363,7 @@ class SalaryService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the salary record for editing.
      *
      * @param  Salary  $salary
      * @return Response
@@ -378,7 +384,7 @@ class SalaryService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Updates the saved salary record.
      *
      * @param  Salary  $salary
      * @return Response
@@ -453,7 +459,7 @@ class SalaryService
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Removes the selected salary record.
      *
      * @param  Salary  $salary
      * @return Response
@@ -472,6 +478,9 @@ class SalaryService
         }
     }
 
+    /**
+     * Changes the status of the selected salary record.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('salary_update')) {
@@ -516,6 +525,9 @@ class SalaryService
     //     // download PDF file with download method
     //     Storage::put('public/salary/' . $employee->fname . $employee->lname . $employee->employee_id . $month . $year . '_slip' . '.pdf', $pdf->output());
     // }
+    /**
+     * Filters salary records by the selected employee and payroll period.
+     */
     public function filter(Request $request)
     {
         $monthNames = [];
@@ -568,6 +580,9 @@ class SalaryService
         return compact('salaries', 'monthNames', 'years', 'month', 'selectedYear', 'status', 'employees', 'selectedEmployee', 'bankSources');
     }
 
+    /**
+     * Renders the selected employee salary slip as a PDF.
+     */
     public function print($id)
     {
         // retrieve all records from db
@@ -585,6 +600,9 @@ class SalaryService
         }
     }
 
+    /**
+     * Builds the current view of employee salary retention deductions.
+     */
     public function retentionReport()
     {
         $yearDropdown = [];
@@ -614,6 +632,9 @@ class SalaryService
         return compact('employees', 'totalRetainedAmount', 'yearDropdown');
     }
 
+    /**
+     * Loads the employee's retention deductions for the requested period.
+     */
     public function fetchRetentions(Request $request)
     {
         $retentions = Salary::where('employee_id', $request->employee_id)->where('status', '!=', '0')->where('monthly_deduction', '!=', '0');
@@ -629,6 +650,9 @@ class SalaryService
         return response()->json(['retentions' => $retentions], 200);
     }
 
+    /**
+     * Totals payroll attendance from the employee's half-day and full-day attendance logs.
+     */
     private function getEmployeePresents($employeeId, $month, $year)
     {
         // $totalHalves = AttendanceLog::where('user_id', $employeeId)->whereMonth('date', $month)->whereYear('date', $year)->sum("is_half");
@@ -638,6 +662,9 @@ class SalaryService
         return $totalPresents;
     }
 
+    /**
+     * Counts late attendance entries for the active payroll cycle.
+     */
     private function getEmployeeLates($employeeId, $month, $year)
     {
         $totalLateCounts = 0;
@@ -667,16 +694,25 @@ class SalaryService
         return $monthlyTotalExpense;
     }
 
+    /**
+     * Totals the employee's retention deductions from salary records included in payroll.
+     */
     private function getRetentionTillDate($employeeId)
     {
         return Salary::where('employee_id', $employeeId)->where('status', '!=', '0')->sum('monthly_deduction');
     }
 
+    /**
+     * Uses multiple salary breakdown records as the payroll indicator of a previous salary revision.
+     */
     private function getPromotionStatus($employeeId)
     {
         return SalaryBifurcation::where('employee_id', $employeeId)->count() > 1 ? true : false;
     }
 
+    /**
+     * Exports salary records using the selected employee and date filters.
+     */
     public function downloadReport(Request $request)
     {
         $salaries = [];
@@ -734,6 +770,9 @@ class SalaryService
         return Excel::download(new SalaryExport($salaries), $filename);
     }
 
+    /**
+     * Loads the employee and period options used for historical salary entry.
+     */
     public function oldSalaryCreate()
     {
         if (auth()->user()->hasPermissionTo('salary_create')) {
@@ -755,6 +794,9 @@ class SalaryService
         }
     }
 
+    /**
+     * Builds the retention report for the selected April-to-March financial year.
+     */
     public function filterRetentionReport(Request $request)
     {
         $selectedStartYear = (int) $request->year;
@@ -777,6 +819,9 @@ class SalaryService
         return response()->json(['employees' => $employees, 'total_retained_amount' => $totalRetainedAmount], 200);
     }
 
+    /**
+     * Finds the effective salary breakdown for the employee and payroll month.
+     */
     private function fetchSalaryBifurcation($employeeId, $salaryDate)
     {
         // Parse the salary date
@@ -793,6 +838,9 @@ class SalaryService
         return $salaryBifurcation;
     }
 
+    /**
+     * Calculates payroll earnings and deductions from compensation, attendance, leave, and provident fund inputs.
+     */
     private function calculateSalary($salaryBifurcation, $request, $totalDays)
     {
         $baseSalary = $salaryBifurcation->gross_salary ?? $salaryBifurcation->fixed_salary;
@@ -867,6 +915,9 @@ class SalaryService
         // TODO: Remove after depedencies are removed.
     }
 
+    /**
+     * Derives the start and end dates for historical payroll entry and sets the calculation period.
+     */
     private function getOldSalaryCycleDates(?Carbon $date = null)
     {
         $this->salaryEndDate = $date->endOfMonth();
@@ -876,6 +927,9 @@ class SalaryService
         return [$this->salaryEndDate->format('m'), $this->salaryEndDate->format('Y')];
     }
 
+    /**
+     * Calculates the dates used to load the initial payroll listing.
+     */
     private function getSalaryIndexDates()
     {
         $requested = Carbon::now();
@@ -893,6 +947,9 @@ class SalaryService
         return [$dataStartDate, $dataEndDate];
     }
 
+    /**
+     * Converts month and year selections into start and end dates for payroll queries.
+     */
     private function getSalaryFilterDates($year, $month)
     {
         $dataStartMonth = $month - 1 < 1 ? 12 : $month - 1;
@@ -942,6 +999,9 @@ class SalaryService
         return $salary->total_salary > $totalPaidAmount + $requestedAmount || floatsAreEqual($salary->total_salary, $totalPaidAmount + $requestedAmount);
     }
 
+    /**
+     * Lists recorded payments for the selected salary with bank and employee information.
+     */
     public function fetchSalaryPayments(Request $request)
     {
         /** @var Salary|null */
@@ -953,6 +1013,9 @@ class SalaryService
         return response()->json(['success' => 'Salary payments fetched successfully.', 'data' => $salary]);
     }
 
+    /**
+     * Removes a salary payment and reconciles the salary's payment state.
+     */
     public function deleteSalaryPayment($id)
     {
         /** @var SalaryPayment|null */

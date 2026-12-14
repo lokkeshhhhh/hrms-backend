@@ -14,6 +14,9 @@ final class AuthenticationController extends Controller
 {
     public function __construct(private readonly AuthenticationService $authentication) {}
 
+    /**
+     * Checks the password and HRMS access eligibility before issuing a one-day API token.
+     */
     public function login(TokenLoginRequest $request): JsonResponse
     {
         $auth = $this->authentication->issueToken(
@@ -29,11 +32,17 @@ final class AuthenticationController extends Controller
         ]);
     }
 
+    /**
+     * Returns the API profile for the authenticated user.
+     */
     public function me(Request $request): UserResource
     {
         return UserResource::make($request->user());
     }
 
+    /**
+     * Revokes the API token used for the current request.
+     */
     public function logout(Request $request): Response
     {
         $this->authentication->revokeToken($request->user());

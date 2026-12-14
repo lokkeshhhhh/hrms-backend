@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 
 class SettingService
 {
+    /**
+     * Lists the general application settings available through HR administration.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('setting_dashboard')) {
@@ -19,11 +22,17 @@ class SettingService
         }
     }
 
+    /**
+     * Returns the new application setting form payload, which has no server-provided options.
+     */
     public function create()
     {
         return [];
     }
 
+    /**
+     * Creates a general application setting and rejects keys reserved for employee policies.
+     */
     public function store(Request $request)
     {
         abort_if(str_starts_with((string) $request->key, 'employee.policy.'), 422, 'Use the employee policy API.');
@@ -42,6 +51,9 @@ class SettingService
         }
     }
 
+    /**
+     * Loads a general application setting for editing after confirming it is outside the employee policy namespace.
+     */
     public function edit($id)
     {
         $setting = Setting::where('id', $id)->where('key', 'not like', 'employee.policy.%')->first();
@@ -52,6 +64,9 @@ class SettingService
         }
     }
 
+    /**
+     * Updates the key and value of a general application setting and enforces the employee policy namespace.
+     */
     public function update(Request $request)
     {
         abort_if(str_starts_with((string) $request->key, 'employee.policy.'), 422, 'Use the employee policy API.');

@@ -18,6 +18,9 @@ final class EmployeeDetailsService
         private readonly ProbationService $probation,
     ) {}
 
+    /**
+     * Saves the employee's personal and contact details and keeps their linked user name and invitation state in sync.
+     */
     public function updatePersonalDetails(Employee $employee, array $data): void
     {
         DB::transaction(function () use ($employee, $data) {
@@ -35,17 +38,26 @@ final class EmployeeDetailsService
         });
     }
 
+    /**
+     * Saves the validated emergency contacts for the employee.
+     */
     public function updateEmergencyDetails(Employee $employee, array $data): void
     {
         DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data));
     }
 
+    /**
+     * Saves the employee's postal address and clears omitted optional address lines.
+     */
     public function updateAddressDetails(Employee $employee, array $data): void
     {
         DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)
             ->update($data + ['address_line_2' => null, 'address_line_3' => null, 'area' => null]));
     }
 
+    /**
+     * Updates the department, team, designation, and manager assignments for the employee.
+     */
     public function updateWorkDetails(Employee $employee, array $data): void
     {
         DB::transaction(function () use ($employee, $data) {
@@ -55,6 +67,9 @@ final class EmployeeDetailsService
         });
     }
 
+    /**
+     * Applies employment terms and office assignments while checking office capacity and protecting active probation.
+     */
     public function updateAdditionalWorkDetails(Employee $employee, array $data): void
     {
         DB::transaction(function () use ($employee, $data) {
@@ -84,17 +99,26 @@ final class EmployeeDetailsService
         });
     }
 
+    /**
+     * Updates employee banking and statutory identifiers and clears omitted banking fields covered by the update.
+     */
     public function updateBankDetails(Employee $employee, array $data): void
     {
         DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->update($data + array_fill_keys(['account_number', 'upi_id', 'ifsc_code', 'bank_name', 'branch_name'], null)));
     }
 
+    /**
+     * Stores the employee's annual cost to company for use by HR and salary workflows.
+     */
     public function updateSalaryDetails(Employee $employee, array $data): void
     {
         DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)
             ->update(['ctc' => $data['ctc'] ?? null]));
     }
 
+    /**
+     * Changes the employee's employment type to full-time.
+     */
     public function convertToEmployee(int $id): void
     {
         DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($id)

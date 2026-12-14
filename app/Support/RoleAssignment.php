@@ -8,6 +8,9 @@ use App\Models\User;
 
 final class RoleAssignment
 {
+    /**
+     * Prevents callers from granting roles beyond their authorization, with a separate employment-role grant.
+     */
     public static function assertAssignable(User $actor, Role $role): void
     {
         if ($actor->can(Permission::UsersAssignAnyRole->value)) {

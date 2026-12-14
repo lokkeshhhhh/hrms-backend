@@ -25,6 +25,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 // use Illuminate\Support\Facades\DB;
 class ScheduledInterviewService
 {
+    /**
+     * Prepares skill, assessment, and scheduling options for interview screens.
+     */
     private function getInterviewViewData(?int $employeeId = null)
     {
         $allSkills = Skill::where('status', 1)->select('id', 'name', 'type')->toBase()->get();
@@ -62,6 +65,9 @@ class ScheduledInterviewService
         return $data;
     }
 
+    /**
+     * Groups today's, upcoming, past, and incomplete interviews for the scheduling page.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('interview_read_all')) {
@@ -85,6 +91,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Returns the interviews available to the signed-in interviewer.
+     */
     public function interviews()
     {
         try {
@@ -110,6 +119,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Schedules an interview and updates the applicant's recruitment record.
+     */
     public function store(ScheduledInterviewRequest $request)
     {
         try {
@@ -133,6 +145,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Updates the interview status and the applicant's HR response when applicable.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('interview_update')) {
@@ -155,6 +170,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Loads the scheduled interview for editing.
+     */
     public function edit(Request $request)
     {
         if (auth()->user()->hasPermissionTo('interview_update')) {
@@ -166,6 +184,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Updates the interview schedule and related applicant records.
+     */
     public function update(ScheduledInterviewRequest $request)
     {
         try {
@@ -187,6 +208,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Loads the applicant, posting, and assessment details for an interview.
+     */
     public function viewDetails($id)
     {
         if (auth()->user()->hasPermissionTo('interview_read')) {
@@ -212,6 +236,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Queues a scheduling notification for the interview recipient.
+     */
     public function sendMail($id)
     {
         $interviewId = $id;
@@ -221,6 +248,9 @@ class ScheduledInterviewService
         dispatch($job);
     }
 
+    /**
+     * Queues an interview email for the selected applicant.
+     */
     public function sendMailToApplicant(Request $request)
     {
         $responseId = $request->id;
@@ -236,6 +266,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Builds the view data shared by the interview emails.
+     */
     public static function interviewEmailViewData(ScheduledInterview $scheduledInterview, ?string $title, bool $forInterviewer = false): array
     {
         $status = match (true) {
@@ -260,6 +293,9 @@ class ScheduledInterviewService
         return ['title' => $title, 'status' => $status, 'applicantName' => $applicantName, 'greeting' => filled($recipientName) ? 'Hi '.$recipientName.',' : ($forInterviewer ? 'Hi,' : 'Hello,'), 'interviewDetails' => array_filter($interviewDetails, fn ($value) => filled($value)), 'cancellationReason' => $scheduledInterview->remarks, 'isOnline' => $isOnline, 'meetingLink' => $meetingLink, 'actionUrl' => $isOnline ? $meetingLink : 'https://maps.app.goo.gl/DSJeAYrKu1HXnXJq7', 'actionLabel' => $isOnline ? 'Join interview' : 'Get directions', 'careersEmail' => config('variable.careers_email_id')];
     }
 
+    /**
+     * Filters interviews by date and assessment completion.
+     */
     public function filter(Request $request)
     {
         if (auth()->user()->hasPermissionTo('interview_read_all')) {
@@ -296,6 +332,9 @@ class ScheduledInterviewService
         }
     }
 
+    /**
+     * Persists a new interview or applies scheduling changes to an existing one.
+     */
     private function createOrUpdateScheduledInterview($request, $type = 'create', ?ScheduledInterview $existingScheduledInterview = null)
     {
         $scheduledInterview = isset($existingScheduledInterview) ? $existingScheduledInterview : new ScheduledInterview;

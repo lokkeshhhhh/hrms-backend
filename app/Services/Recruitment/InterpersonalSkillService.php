@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 class InterpersonalSkillService
 {
     /**
-     * Display a listing of the resource.
+     * Lists interpersonal skills for the module overview.
      *
      * @return Response
      */
@@ -26,7 +26,7 @@ class InterpersonalSkillService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Returns the new skill form payload after checking permission to create interpersonal skills.
      *
      * @return Response
      */
@@ -40,7 +40,7 @@ class InterpersonalSkillService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates an interpersonal skill after checking for a duplicate name.
      *
      * @return Response
      */
@@ -64,7 +64,7 @@ class InterpersonalSkillService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the interpersonal skill for editing.
      *
      * @param  InterpersonalSkill  $interpersonalSkill
      * @return Response
@@ -84,7 +84,7 @@ class InterpersonalSkillService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Renames an interpersonal skill after checking the name is available.
      *
      * @param  InterpersonalSkill  $interpersonalSkill
      * @return Response
@@ -114,7 +114,7 @@ class InterpersonalSkillService
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Changes the status of the selected interpersonal skill.
      *
      * @param  InterpersonalSkill  $interpersonalSkill
      * @return Response

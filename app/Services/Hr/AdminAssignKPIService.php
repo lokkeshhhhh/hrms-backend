@@ -17,6 +17,9 @@ use Illuminate\Validation\Rule;
 
 class AdminAssignKPIService
 {
+    /**
+     * Lists employee KPI assignments with department, role, and date filters.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('kpi_report_read')) {
@@ -42,6 +45,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Loads eligible employees for a new KPI assignment.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('kpi_report_create')) {
@@ -53,6 +59,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Assigns selected KPIs to employees and creates the associated scoring records.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_create')) {
@@ -99,6 +108,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Loads the KPI assignment and employee scoring records for editing.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_update')) {
@@ -112,6 +124,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Reconciles the assigned KPIs and employee scoring records with the submitted changes.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_update')) {
@@ -155,6 +170,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Removes the selected KPI assignment.
+     */
     public function delete($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_delete')) {
@@ -171,6 +189,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Loads the assignment, employee scores, flags, and missions in one performance view.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_read')) {
@@ -186,6 +207,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Loads the employee-level scoring details for a KPI assignment.
+     */
     public function viewDetails($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_read')) {
@@ -202,6 +226,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Lists KPI definitions available for the selected employee assignment.
+     */
     public function fetchKpis(Request $request)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_create')) {
@@ -215,6 +242,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Filters recorded KPI assignments by the supplied reporting criteria.
+     */
     public function filterKpis(Request $request)
     {
         if (auth()->user()->hasPermissionTo('kpi_report_read')) {
@@ -266,6 +296,9 @@ class AdminAssignKPIService
         }
     }
 
+    /**
+     * Lists employees eligible for selection on the KPI assignment form.
+     */
     public function fetchEmployees(Request $request)
     {
         $data = $request->validate([

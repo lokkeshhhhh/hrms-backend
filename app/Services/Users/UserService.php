@@ -11,11 +11,17 @@ use Illuminate\Support\Facades\DB;
 
 class UserService
 {
+    /**
+     * Lists user accounts for the module overview.
+     */
     public function index(): array
     {
         return ['users' => User::with('roles')->orderBy('name')->get()];
     }
 
+    /**
+     * Creates a user account with the submitted account details.
+     */
     public function store(UserRequest $request)
     {
         $user = DB::transaction(function () use ($request) {
@@ -30,11 +36,17 @@ class UserService
         return response()->json(['data' => $user, 'message' => 'User created successfully.'], 201);
     }
 
+    /**
+     * Returns details for the selected user account.
+     */
     public function show(int $id): array
     {
         return ['user' => User::with('roles')->findOrFail($id)];
     }
 
+    /**
+     * Updates authorized account details, blocks direct credential edits for linked employees, and revokes tokens after a password change.
+     */
     public function update(UserRequest $request, int $id): array
     {
         $user = User::findOrFail($id);
@@ -57,6 +69,9 @@ class UserService
         return ['user' => $user->load('roles'), 'message' => 'User updated successfully.'];
     }
 
+    /**
+     * Removes the selected user account.
+     */
     public function destroy(int $id): void
     {
         $user = User::findOrFail($id);
@@ -69,6 +84,9 @@ class UserService
         });
     }
 
+    /**
+     * Grants a role to the target account after checking the caller can make the change.
+     */
     public function assignRole(UserRoleRequest $request): array
     {
         [$user, $role] = $this->resolveRoleChange($request);
@@ -77,6 +95,9 @@ class UserService
         return ['user' => $user->load('roles')];
     }
 
+    /**
+     * Removes the selected role from the target account after checking the caller's authority.
+     */
     public function revokeRole(UserRoleRequest $request): array
     {
         [$user, $role] = $this->resolveRoleChange($request);
@@ -86,6 +107,9 @@ class UserService
         return ['user' => $user->load('roles')];
     }
 
+    /**
+     * Permanently removes the selected user account when permitted.
+     */
     public function forceDelete(int $id): void
     {
         $user = User::withTrashed()->findOrFail($id);
@@ -98,6 +122,9 @@ class UserService
         });
     }
 
+    /**
+     * Resolves the target user and role for an authorized assignment change.
+     */
     private function resolveRoleChange(UserRoleRequest $request): array
     {
         $user = User::findOrFail($request->validated('id'));
@@ -108,6 +135,9 @@ class UserService
         return [$user, $role];
     }
 
+    /**
+     * Prevents account administration actions against targets the caller cannot manage.
+     */
     private function authorizeTarget(User $user): void
     {
         abort_if($user->hasRole('admin') && ! auth()->user()->hasRole('admin'), 403);

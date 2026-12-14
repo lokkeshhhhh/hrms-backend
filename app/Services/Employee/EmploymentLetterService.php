@@ -17,6 +17,9 @@ use Illuminate\Support\Str;
 
 final class EmploymentLetterService
 {
+    /**
+     * Renders the asset policy PDF for the employee's assigned equipment.
+     */
     public function printAssetPolicy($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -37,6 +40,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the employment or internship agreement for the selected employee.
+     */
     public function printAgreementV2($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -63,6 +69,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the appointment letter using the employee's formal appointment details.
+     */
     public function printAppointmentLetter($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -85,6 +94,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the exit settlement consent form for the selected employee.
+     */
     public function printConsent($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -98,6 +110,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the detailed internship certificate with the employee's recorded service dates.
+     */
     public function printCertificate($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -112,6 +127,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the employee's document consent form for offboarding.
+     */
     public function printDocumentConsent($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -125,6 +143,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the full-and-final settlement statement for the selected employee.
+     */
     public function printFnfSettlement($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -140,6 +161,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders an experience letter for the selected employee and supplied template option.
+     */
     public function printExperienceLetter(int $id, string $character)
     {
         $employee = Employee::where('id', $id)->first();
@@ -155,6 +179,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders a relieving letter from the separation details supplied to the letter action.
+     */
     public function printRelievingLetter(int $id, int $type)
     {
         $employee = Employee::where('id', $id)->first();
@@ -173,6 +200,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the relieving letter using the employee's recorded exit type and dates.
+     */
     public function relievingLetter($id)
     {
         try {
@@ -193,6 +223,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the short internship certificate for the selected employee.
+     */
     public function printInternCertificate($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -206,6 +239,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the employee exit acknowledgement with applicable project details.
+     */
     public function printAcknowledgementLetter($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -221,6 +257,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders the internship acknowledgement with the intern's recorded dates and projects.
+     */
     public function printInternAcknowledgementLetter($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -236,6 +275,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders a blank exit questionnaire populated with the employee's identifying details.
+     */
     public function printExitInterview($id)
     {
         $employee = Employee::where('id', $id)->first();
@@ -249,6 +291,9 @@ final class EmploymentLetterService
         }
     }
 
+    /**
+     * Renders an employment offer from the selected candidate's pay, role, and joining terms.
+     */
     public function generateOfferLetter(int $id, string $offerDate, ?int $internshipDurationMonths = null)
     {
         /** @var ?Employee $employeeRecord */
@@ -272,6 +317,9 @@ final class EmploymentLetterService
         return Pdf::loadView('backend.onBoardingDoc.offerLetter', compact('candidateName', 'reportingManager', 'joiningDate', 'fixedSalary', 'probationPeriod', 'designation', 'employee', 'intern', 'duration', 'offerDate'))->stream('Offer_Letter_'.str_replace(' ', '_', $candidateName).'.pdf');
     }
 
+    /**
+     * Uses the configured signing designation for HR letters and falls back to HR Manager.
+     */
     private function hrDesignationName(): string
     {
         $id = (int) config('variable.hr_designation');

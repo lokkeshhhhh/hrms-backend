@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 
 class ProjectExpenseService
 {
+    /**
+     * Lists project expenses with project and date-range filters.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('project_expense_read')) {
@@ -25,6 +28,9 @@ class ProjectExpenseService
         }
     }
 
+    /**
+     * Filters project expenses by date and project criteria.
+     */
     public function filterProjectExpenses(Request $request)
     {
         $projectId = null;
@@ -61,6 +67,9 @@ class ProjectExpenseService
         return compact('projectExpenses', 'projects', 'projectId', 'start', 'end');
     }
 
+    /**
+     * Lists expenses recorded against one project and returns project choices for filtering.
+     */
     public function projectExpense($id)
     {
         $projects = Project::where('status', '1')->orderBy('name', 'asc')->get();
@@ -70,6 +79,9 @@ class ProjectExpenseService
         return compact('projectExpenses', 'projects', 'projectId');
     }
 
+    /**
+     * Updates the review status of the selected expense.
+     */
     public function changeStatus(Request $request)
     {
         $expense = Expense::where('id', $request->id)->first();
@@ -81,6 +93,9 @@ class ProjectExpenseService
         }
     }
 
+    /**
+     * Returns active projects and expense types for the new expense form.
+     */
     public function create()
     {
         return [
@@ -89,11 +104,17 @@ class ProjectExpenseService
         ];
     }
 
+    /**
+     * Loads a project expense with the selectable projects and expense types.
+     */
     public function edit(int $id)
     {
         return ['expense' => Expense::whereNotNull('project_id')->findOrFail($id), ...$this->create()];
     }
 
+    /**
+     * Validates the submitted amount, date, project, and expense type before saving the expense.
+     */
     public function update(Request $request, int $id)
     {
         $data = $request->validate([
@@ -109,6 +130,9 @@ class ProjectExpenseService
         return ['expense' => $expense];
     }
 
+    /**
+     * Removes the selected project expense.
+     */
     public function delete(int $id)
     {
         Expense::whereNotNull('project_id')->findOrFail($id)->delete();

@@ -12,6 +12,9 @@ use App\Support\ApiPayload;
 
 class HrResponseService
 {
+    /**
+     * Loads the applicant, eligible reviewers, and HR response choices for recruitment.
+     */
     private function getPageData()
     {
         $users = User::where('name', '!=', 'developer')->where('status', 1)->where(function ($query) {
@@ -28,6 +31,9 @@ class HrResponseService
         return compact('users', 'jobChangeReasons', 'leadStatuses');
     }
 
+    /**
+     * Loads applicant, reviewer, lead status, and offer information for a new applicant HR response.
+     */
     public function create($id)
     {
         if (auth()->user()->cannot('response_hr_interview')) {
@@ -49,6 +55,9 @@ class HrResponseService
         return compact('users', 'jobChangeReasons', 'leadStatuses', 'response', 'hrResponse', 'hasOffer', 'offerAmount');
     }
 
+    /**
+     * Loads the existing HR review with applicant details, reviewer options, and the recorded offer information.
+     */
     public function edit($id)
     {
         /** @var ?Responses */
@@ -75,6 +84,9 @@ class HrResponseService
         return compact('users', 'jobChangeReasons', 'leadStatuses', 'response', 'hrResponse', 'hasOffer', 'offerAmount');
     }
 
+    /**
+     * Records the HR review for the applicant.
+     */
     public function store(HrResponseRequest $request)
     {
         try {
@@ -86,6 +98,9 @@ class HrResponseService
         }
     }
 
+    /**
+     * Updates the recorded HR review for the applicant.
+     */
     public function update(HrResponseRequest $request, $id)
     {
         try {

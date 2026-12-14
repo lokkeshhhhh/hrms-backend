@@ -23,11 +23,17 @@ final class EmployeeLifecycleController extends Controller
         private readonly ProbationService $probation,
     ) {}
 
+    /**
+     * Loads the policy used to check employee account provisioning, employment activation, and onboarding completion.
+     */
     public function onboardingPolicy(): JsonResponse
     {
         return ApiPayload::send($this->readiness->policy());
     }
 
+    /**
+     * Saves a policy under a PostgreSQL transaction lock and logs the previous and updated values.
+     */
     public function updateOnboardingPolicy(OnboardingPolicyRequest $request): JsonResponse
     {
         $this->settings->put('onboarding', $request->validated(), $request->user());
@@ -35,11 +41,17 @@ final class EmployeeLifecycleController extends Controller
         return $this->onboardingPolicy();
     }
 
+    /**
+     * Evaluates documents, references, identity, and approvals and groups outstanding requirements by onboarding stage.
+     */
     public function readiness(Employee $employee): JsonResponse
     {
         return ApiPayload::send($this->readiness->evaluate($employee));
     }
 
+    /**
+     * Records onboarding sign-off by authorized HR staff or the employee's assigned reporting manager.
+     */
     public function approve(Request $request, Employee $employee): JsonResponse
     {
         $approval = $request->validate(['approval' => 'required|in:hr,manager']);
@@ -48,6 +60,9 @@ final class EmployeeLifecycleController extends Controller
         return ApiPayload::send(message: 'Onboarding review recorded.');
     }
 
+    /**
+     * Records a reasoned and audited exception for a requirement that the policy permits HR to waive.
+     */
     public function recordException(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate(['requirement' => 'required|string|max:80', 'reason' => 'required|string|max:500']);
@@ -56,6 +71,9 @@ final class EmployeeLifecycleController extends Controller
         return ApiPayload::send(message: 'Onboarding exception recorded.');
     }
 
+    /**
+     * Invalidates the current candidate upload link without removing prior submissions.
+     */
     public function revokeInvitation(Request $request, Employee $employee): JsonResponse
     {
         $this->onboarding->revokeUploadLink($employee, $request->user());
@@ -63,6 +81,9 @@ final class EmployeeLifecycleController extends Controller
         return ApiPayload::send(message: 'Candidate invitation revoked.');
     }
 
+    /**
+     * Checks final onboarding readiness, timestamps completion, and closes candidate uploads.
+     */
     public function complete(Request $request, Employee $employee): JsonResponse
     {
         $this->onboarding->complete($employee, $request->user());
@@ -70,11 +91,17 @@ final class EmployeeLifecycleController extends Controller
         return ApiPayload::send(message: 'Onboarding completed.');
     }
 
+    /**
+     * Loads the approved policy for probation terms, reviews, extensions, and confirmation.
+     */
     public function probationPolicy(): JsonResponse
     {
         return ApiPayload::send($this->probation->policy());
     }
 
+    /**
+     * Saves a policy under a PostgreSQL transaction lock and logs the previous and updated values.
+     */
     public function updateProbationPolicy(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -96,6 +123,9 @@ final class EmployeeLifecycleController extends Controller
         return $this->probationPolicy();
     }
 
+    /**
+     * Records the authorized manager or HR sign-off for the current probation end date.
+     */
     public function reviewProbation(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate(['approval' => 'required|in:hr,manager', 'reason' => 'required|string|max:500']);
@@ -104,6 +134,9 @@ final class EmployeeLifecycleController extends Controller
         return ApiPayload::send(message: 'Probation review recorded.');
     }
 
+    /**
+     * Moves the probation end date forward when permitted and resets reviews tied to the previous date.
+     */
     public function extendProbation(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate(['probation_end_date' => 'required|date_format:Y-m-d', 'reason' => 'required|string|max:500']);
@@ -112,6 +145,9 @@ final class EmployeeLifecycleController extends Controller
         return ApiPayload::send(message: 'Probation extended.');
     }
 
+    /**
+     * Moves a due employee to Active after the required reviews and confirmation document have been checked.
+     */
     public function confirmProbation(Request $request, Employee $employee): JsonResponse
     {
         $this->probation->confirm($employee, $request->user());

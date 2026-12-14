@@ -26,6 +26,9 @@ final class WorkflowExecution
         private readonly ProbationService $probation,
     ) {}
 
+    /**
+     * Delivers pending lifecycle events to enabled published workflows and prevents duplicate executions.
+     */
     public function deliver(): void
     {
         DB::table('workflow_events')->whereNull('delivered_at')->orderBy('id')->limit(100)->pluck('id')->each(function (int $id) {
@@ -72,6 +75,9 @@ final class WorkflowExecution
         });
     }
 
+    /**
+     * Queues workflow executions that reached their next run time.
+     */
     public function scheduleDue(): void
     {
         WorkflowInstance::whereIn('status', ['queued', 'waiting'])->where('next_run_at', '<=', now())
@@ -79,11 +85,17 @@ final class WorkflowExecution
             ->each(fn (int $id) => RunEmployeeWorkflow::dispatch($id));
     }
 
+    /**
+     * Records an employee lifecycle event in the durable workflow event table.
+     */
     public function event(int $employee, string $event, ?string $key = null): void
     {
         DB::selectOne('SELECT hrms_workflow_event(?, ?, ?)', [$employee, $event, $key]);
     }
 
+    /**
+     * Emits joining, probation reminder, and last-working-date events from current employee records.
+     */
     public function dateEvents(): void
     {
         $date = today()->toDateString();
@@ -104,6 +116,9 @@ final class WorkflowExecution
         }
     }
 
+    /**
+     * Locks one execution, advances eligible steps, and pauses when a dependency, timer, or human decision is pending.
+     */
     public function run(int $id): void
     {
         DB::transaction(function () use ($id) {
@@ -180,6 +195,9 @@ final class WorkflowExecution
         });
     }
 
+    /**
+     * Records a permitted human decision and queues the execution to continue or follow its rejection branch.
+     */
     public function resolve(WorkflowInstance $instance, WorkflowStepInstance $step, User $actor, bool $approve, string $reason): void
     {
         DB::transaction(function () use ($instance, $step, $actor, $approve, $reason) {
@@ -206,6 +224,9 @@ final class WorkflowExecution
         });
     }
 
+    /**
+     * Applies an operator's retry, resume, or cancellation command to a workflow execution.
+     */
     public function control(WorkflowInstance $instance, User $actor, string $operation): void
     {
         DB::transaction(function () use ($instance, $actor, $operation) {
@@ -227,6 +248,9 @@ final class WorkflowExecution
         });
     }
 
+    /**
+     * Determines whether prior steps let the current step run, require it to wait, or cause it to be skipped.
+     */
     private function dependencies(array $definition, $items): string
     {
         foreach ($definition['depends_on'] ?? [] as $key) {
@@ -251,6 +275,9 @@ final class WorkflowExecution
         return 'ready';
     }
 
+    /**
+     * Checks the configured date, event, or onboarding readiness condition for a waiting step.
+     */
     private function waitSatisfied(WorkflowInstance $instance, WorkflowStepInstance $step, Employee $employee, array $definition): bool
     {
         $config = $definition['config'];
@@ -265,6 +292,9 @@ final class WorkflowExecution
         };
     }
 
+    /**
+     * Runs one automated step with attempt tracking and clears uncommitted files if the action fails.
+     */
     private function runAction(WorkflowInstance $instance, WorkflowStepInstance $step, array $definition, Employee $employee, User $actor): bool
     {
         $files = [];
@@ -292,11 +322,17 @@ final class WorkflowExecution
         }
     }
 
+    /**
+     * Records the final outcome and completion time for one workflow step.
+     */
     private function completeStep(WorkflowStepInstance $step, string $status): void
     {
         $step->forceFill(['status' => $status, 'finished_at' => now()])->save();
     }
 
+    /**
+     * Records the terminal execution status and clears its next scheduled run.
+     */
     private function finish(WorkflowInstance $instance, string $status): void
     {
         $instance->forceFill(['status' => $status, 'finished_at' => now(), 'next_run_at' => null])->save();

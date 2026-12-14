@@ -14,6 +14,9 @@ use Illuminate\Http\Request;
 
 class POAService
 {
+    /**
+     * Lists plans of action available to the current user.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('poa_read_all')) {
@@ -27,6 +30,9 @@ class POAService
         return compact('reports');
     }
 
+    /**
+     * Loads projects available to the caller for a new plan-of-action report.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('poa_create')) {
@@ -43,6 +49,9 @@ class POAService
         }
     }
 
+    /**
+     * Creates a plan-of-action report and its items.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('poa_create')) {
@@ -71,6 +80,9 @@ class POAService
         }
     }
 
+    /**
+     * Loads the selected plan of action and its agenda items.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('poa_update')) {
@@ -86,6 +98,9 @@ class POAService
         }
     }
 
+    /**
+     * Saves changes to the plan-of-action report and its items.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('poa_update')) {
@@ -113,6 +128,9 @@ class POAService
         }
     }
 
+    /**
+     * Returns details for the selected plan-of-action report.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('poa_read')) {
@@ -128,6 +146,9 @@ class POAService
         }
     }
 
+    /**
+     * Removes a plan of action and its associated items.
+     */
     public function destroy($id)
     {
         if (auth()->user()->hasPermissionTo('poa_delete')) {
@@ -147,6 +168,9 @@ class POAService
         }
     }
 
+    /**
+     * Lists weekly plans of action available to the signed-in user.
+     */
     public function weeklyIndex()
     {
         if (auth()->user()->hasPermissionTo('poa_read_all')) {
@@ -160,6 +184,9 @@ class POAService
         return compact('reports');
     }
 
+    /**
+     * Returns eligible week ranges for a new weekly plan of action.
+     */
     public function weeklyCreate()
     {
         if (auth()->user()->hasPermissionTo('poa_create')) {
@@ -178,6 +205,9 @@ class POAService
         }
     }
 
+    /**
+     * Saves a new weekly plan of action.
+     */
     public function weeklyStore(Request $request)
     {
         if (auth()->user()->hasPermissionTo('poa_create')) {
@@ -195,6 +225,9 @@ class POAService
         }
     }
 
+    /**
+     * Loads a weekly plan of action and the available week ranges for editing.
+     */
     public function weeklyEdit($id)
     {
         if (auth()->user()->hasPermissionTo('poa_update')) {
@@ -216,6 +249,9 @@ class POAService
         }
     }
 
+    /**
+     * Saves changes to the selected weekly plan of action.
+     */
     public function weeklyUpdate(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('poa_update')) {
@@ -235,6 +271,9 @@ class POAService
         }
     }
 
+    /**
+     * Returns the report date and content for the selected weekly plan of action.
+     */
     public function weeklyView($id)
     {
         if (auth()->user()->hasPermissionTo('poa_read')) {
@@ -250,6 +289,9 @@ class POAService
         }
     }
 
+    /**
+     * Deletes the selected weekly plan of action when the caller has access.
+     */
     public function weeklyDestroy($id)
     {
         if (auth()->user()->hasPermissionTo('poa_delete')) {
@@ -264,6 +306,9 @@ class POAService
         }
     }
 
+    /**
+     * Lists employees assigned to the selected project.
+     */
     public function fetchMembers(Request $request)
     {
         $members = ProjectEmployee::where('project_id', $request->id)->with('employee')->get();
@@ -271,6 +316,9 @@ class POAService
         return response()->json(['members' => $members], 200);
     }
 
+    /**
+     * Queues delivery of the selected plan-of-action report.
+     */
     public function mailReport(Request $request)
     {
         $poaReport = POA::where('id', $request->id)->first();
@@ -286,6 +334,9 @@ class POAService
         }
     }
 
+    /**
+     * Adds an agenda item to the signed-in user's plan of action for the project and date.
+     */
     public function addToAgenda(Request $request)
     {
         $poa = POA::where('project_id', $request->project_id)->where('user_id', auth()->user()->id)->whereDate('created_at', Carbon::now())->with('InProgressItem')->first();

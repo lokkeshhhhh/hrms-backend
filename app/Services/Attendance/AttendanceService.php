@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Http;
 
 class AttendanceService
 {
+    /**
+     * Builds the attendance listing and supplies the date, employee, and employment filters.
+     */
     public function index()
     {
         $startDate = Carbon::now()->subMonthNoOverflow(3)->format('Y-m-d');
@@ -38,6 +41,9 @@ class AttendanceService
         return compact('attendances', 'role', 'startDate', 'endDate', 'employees', 'mode');
     }
 
+    /**
+     * Applies the requested employment scope to attendance employee queries.
+     */
     private function scopeEmployeeStatus($query, $archived)
     {
         if ($archived) {
@@ -51,6 +57,9 @@ class AttendanceService
         return $query;
     }
 
+    /**
+     * Records attendance and updates related attendance logs and leave data.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_create')) {
@@ -214,6 +223,9 @@ class AttendanceService
         }
     }
 
+    /**
+     * Corrects an attendance entry and updates the associated daily records.
+     */
     public function update(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_update')) {
@@ -354,6 +366,9 @@ class AttendanceService
         }
     }
 
+    /**
+     * Loads the employee's underlying attendance log for the selected date.
+     */
     public function viewAttendanceLog()
     {
         if (auth()->user()->hasPermissionTo('attendance_log_read')) {
@@ -383,6 +398,9 @@ class AttendanceService
     }
 
     // filter flagged attendance discrepancy records
+    /**
+     * Finds attendance records that require review for a discrepancy.
+     */
     public function attendanceDiscrepancy(Request $request)
     {
         $is_attendanceDiscrepancy = true;
@@ -478,6 +496,9 @@ class AttendanceService
     }
 
     // change status Mark Absent, Half Day, Full Day, Late and not Late
+    /**
+     * Updates the review status of a flagged attendance record.
+     */
     public function changeStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_log_update')) {
@@ -506,6 +527,9 @@ class AttendanceService
         }
     }
 
+    /**
+     * Returns attendance matching the supplied employee and date filters.
+     */
     public function filterAttendance(Request $request)
     {
         $role = auth()->user()->roles->first()->name;
@@ -553,6 +577,9 @@ class AttendanceService
         return compact('attendanceLogs', 'employees', 'start', 'end', 'employeeId', 'working', 'role', 'timeLogDetails', 'is_attendanceDiscrepancy', 'mode');
     }
 
+    /**
+     * Builds the daily attendance detail report.
+     */
     public function attendanceDetails(Request $request)
     {
         $date = Carbon::parse($request->date);
@@ -561,6 +588,9 @@ class AttendanceService
         return response()->json(['data' => $attendances]);
     }
 
+    /**
+     * Builds the attendance report from employee records in the requested date range.
+     */
     public function report(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_report')) {
@@ -618,6 +648,9 @@ class AttendanceService
         }
     }
 
+    /**
+     * Applies attendance report filters to the employee and date selection.
+     */
     public function filter(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_report')) {
@@ -676,6 +709,9 @@ class AttendanceService
         }
     }
 
+    /**
+     * Filters the daily attendance details for the supplied criteria.
+     */
     public function filterAttendanceDetails(Request $request)
     {
         $mode = $request->mode === 'archived' ? 'archived' : 'active';
@@ -693,6 +729,9 @@ class AttendanceService
     }
 
     // Reconcile Absent employees attendance logs
+    /**
+     * Reconciles an attendance log when the employee is treated as absent.
+     */
     public function reconcileAbsentAttendanceLog(Request $request, ReconcileAbsentEmployees $reconcileAbsentEmployees)
     {
         if (auth()->user()->hasPermissionTo('attendance_log_update')) {
@@ -719,6 +758,9 @@ class AttendanceService
     }
 
     // Reconcile single attendance log
+    /**
+     * Keeps the attendance log aligned with the corrected attendance record.
+     */
     public function reconcileAttendanceLog(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_log_update')) {
@@ -754,6 +796,9 @@ class AttendanceService
         }
     }
 
+    /**
+     * Resolves the leave-type name used in the attendance view.
+     */
     private function getLeaveName($leaveTypeId)
     {
         if ($leaveTypeId == config('variable.unsanctioned_leave_type_id')) {
@@ -776,6 +821,9 @@ class AttendanceService
     }
 
     // Helps to display attendance log remarks history
+    /**
+     * Returns the recorded remarks for the selected attendance log.
+     */
     public function attendanceLogRemarksHistory(Request $request)
     {
         if (auth()->user()->hasPermissionTo('attendance_log_update')) {

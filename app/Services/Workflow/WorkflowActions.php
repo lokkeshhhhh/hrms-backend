@@ -38,6 +38,9 @@ final class WorkflowActions
         private readonly ProbationService $probation,
     ) {}
 
+    /**
+     * Dispatches an allowed workflow step to the existing employee, document, or mailbox service.
+     */
     public function execute(array $step, Employee $employee, User $actor, array &$files): void
     {
         $type = $step['type'];
@@ -61,6 +64,9 @@ final class WorkflowActions
         };
     }
 
+    /**
+     * Evaluates workflow conditions against the employee's current record and readiness-related state.
+     */
     public function conditionsMatch(Employee $employee, array $conditions): bool
     {
         foreach ($conditions as $condition) {
@@ -96,11 +102,17 @@ final class WorkflowActions
         return true;
     }
 
+    /**
+     * Checks eligibility for the requested onboarding stage through the standard readiness service.
+     */
     public function ready(Employee $employee, string $stage): bool
     {
         return $this->readiness->evaluate($employee)['eligible'][$stage];
     }
 
+    /**
+     * Checks the assigned manager or business permission before recording a workflow approval.
+     */
     public function approve(string $type, Employee $employee, User $actor, string $reason): void
     {
         $permission = WorkflowDefinition::HUMAN[$type];
@@ -116,11 +128,17 @@ final class WorkflowActions
         };
     }
 
+    /**
+     * Cleans up documents written by a workflow action that could not commit.
+     */
     public function discardUploads(array $files): void
     {
         $this->documents->discardUploads($files);
     }
 
+    /**
+     * Adds active document requirements to an eligible employee during a workflow.
+     */
     private function requestDocuments(Employee $employee, User $actor, array $config): void
     {
         abort_if($employee->exit_type !== null, 422);
@@ -136,6 +154,9 @@ final class WorkflowActions
         }
     }
 
+    /**
+     * Applies the existing leave or default-project setup to an eligible employed worker.
+     */
     private function initialize(Employee $employee, bool $leaves): void
     {
         abort_unless($employee->exit_type === null && in_array($employee->status, [EmployeeStatus::Active, EmployeeStatus::Probation], true), 422);
@@ -146,6 +167,9 @@ final class WorkflowActions
         }
     }
 
+    /**
+     * Creates a managed appointment-letter submission for the employee's configured document type.
+     */
     private function generateLetter(Employee $employee, User $actor, array $config, array &$files): void
     {
         abort_unless($employee->appointment_date !== null && $employee->exit_type === null, 422, 'A formal appointment date is required.');
@@ -172,18 +196,27 @@ final class WorkflowActions
         }
     }
 
+    /**
+     * Queues a workflow notification to the employee's valid personal email.
+     */
     private function notify(Employee $employee, string $message): void
     {
         abort_unless(filter_var($employee->personal_email, FILTER_VALIDATE_EMAIL), 422);
         Mail::to($employee->personal_email)->queue((new WorkflowEmployeeNotification($message))->afterCommit());
     }
 
+    /**
+     * Runs a mailbox access change only when automation is enabled globally and for the step.
+     */
     private function mailbox(Employee $employee, User $actor, array $config): void
     {
         abort_unless(config('variable.workflow_mailbox_enabled') && $config['enabled'], 422, 'Mailbox automation is disabled.');
         $this->mailboxes->setSuspended($employee, $actor, (bool) $config['suspended']);
     }
 
+    /**
+     * Summarizes the employee's document request states for workflow conditions.
+     */
     private function documentStatus(Employee $employee): string
     {
         $statuses = $employee->documentRequests()->pluck('status')->all();
@@ -195,6 +228,9 @@ final class WorkflowActions
         };
     }
 
+    /**
+     * Summarizes the employee's reference verification state for workflow conditions.
+     */
     private function referenceStatus(Employee $employee): string
     {
         $references = $employee->references;

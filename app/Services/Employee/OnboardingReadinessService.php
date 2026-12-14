@@ -33,11 +33,17 @@ final class OnboardingReadinessService
 
     public function __construct(private readonly EmployeePolicySettings $settings) {}
 
+    /**
+     * Loads the policy used to check employee account provisioning, employment activation, and onboarding completion.
+     */
     public function policy(): array
     {
         return $this->settings->get('onboarding', self::DEFAULTS);
     }
 
+    /**
+     * Evaluates documents, references, identity, and approvals and groups outstanding requirements by onboarding stage.
+     */
     public function evaluate(Employee $employee): array
     {
         $policy = $this->policy();
@@ -129,6 +135,9 @@ final class OnboardingReadinessService
         ];
     }
 
+    /**
+     * Rejects the requested onboarding action when a requirement due at that stage remains outstanding.
+     */
     public function enforce(Employee $employee, string $stage): void
     {
         // Review and policy changes serialize with lifecycle operations, as do document/request mutations.
@@ -139,6 +148,9 @@ final class OnboardingReadinessService
         }
     }
 
+    /**
+     * Records onboarding sign-off by authorized HR staff or the employee's assigned reporting manager.
+     */
     public function approve(Employee $employee, User $actor, string $approval): void
     {
         DB::transaction(function () use ($employee, $actor, $approval) {
@@ -156,6 +168,9 @@ final class OnboardingReadinessService
         });
     }
 
+    /**
+     * Records a reasoned and audited exception for a requirement that the policy permits HR to waive.
+     */
     public function except(Employee $employee, User $actor, string $key, string $reason): void
     {
         abort_unless($actor->can(Permission::EmployeeOnboardingException->value), 403);
@@ -172,6 +187,9 @@ final class OnboardingReadinessService
         });
     }
 
+    /**
+     * Builds one readiness item with its current result, first blocking stage, and waiver eligibility.
+     */
     private function requirement(bool $met, string $stage, bool $waivable): array
     {
         return ['met' => $met, 'required_from' => $stage, 'waivable' => $waivable];

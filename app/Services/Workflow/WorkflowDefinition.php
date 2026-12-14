@@ -53,6 +53,9 @@ final class WorkflowDefinition
 
     public const CONTROL = ['wait_for_event', 'wait_until', 'wait_for_readiness'];
 
+    /**
+     * Validates the trigger, steps, dependencies, permissions, and conditions before a workflow is saved or published.
+     */
     public function validate(array $definition, User $actor): array
     {
         $condition = [
@@ -111,6 +114,9 @@ final class WorkflowDefinition
         return $definition;
     }
 
+    /**
+     * Checks that each condition uses a value type accepted by the selected workflow field.
+     */
     private function assertConditions(array $conditions): void
     {
         foreach ($conditions as $condition) {
@@ -130,6 +136,9 @@ final class WorkflowDefinition
         }
     }
 
+    /**
+     * Validates a workflow step's configuration using the rules for its action or wait type.
+     */
     private function config(string $type, array $config): array
     {
         $rules = match ($type) {
@@ -155,6 +164,9 @@ final class WorkflowDefinition
         return Validator::make($config, $rules)->validate();
     }
 
+    /**
+     * Provides starter definitions for common onboarding, probation, and separation workflows.
+     */
     public function templates(): array
     {
         $onboarding = function (int $employmentType, string $trigger = 'onboarding_started'): array {

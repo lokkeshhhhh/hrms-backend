@@ -15,6 +15,9 @@ final class WorkEmailService
         private readonly EmployeePolicySettings $settings,
     ) {}
 
+    /**
+     * Validates and reserves the work address, updates the linked login if present, and revokes its tokens after a change.
+     */
     public function assign(Employee $employee, User $actor, string $email, ?string $reason = null): void
     {
         abort_unless($actor->can(Permission::EmployeeWorkEmailUpdate->value), 403);

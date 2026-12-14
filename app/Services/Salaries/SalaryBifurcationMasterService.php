@@ -10,6 +10,9 @@ use Illuminate\Validation\Rules\Enum;
 
 class SalaryBifurcationMasterService
 {
+    /**
+     * Lists salary component templates for the module overview.
+     */
     public function index()
     {
         $masters = SalaryBifurcationMaster::withCount('salaryBifurcations')->get();
@@ -17,11 +20,17 @@ class SalaryBifurcationMasterService
         return compact('masters');
     }
 
+    /**
+     * Returns an empty form payload for creating a salary component template.
+     */
     public function create()
     {
         return [];
     }
 
+    /**
+     * Creates a salary component template from the submitted data.
+     */
     public function store(Request $request)
     {
         $validated = $request->validate(['name' => 'required|string|max:255', 'employment_type' => ['required', new Enum(EmploymentType::class)], 'tds_percentage' => 'required_if:employment_type,3|nullable|numeric|min:0|max:100', 'tds_section' => 'required_if:employment_type,3|nullable|string|max:255', 'basic_percentage' => 'required_if:employment_type,1,2|nullable|numeric|min:50|max:100', 'pf_type' => 'required_if:employment_type,1,2|nullable|integer|in:1,2,3', 'pf_percentage' => 'required_if:pf_type,2|nullable|numeric|min:0.1|max:12', 'cnps_percentage' => 'required_if:employment_type,1,2|nullable|numeric|min:0|max:14', 'is_esic_not_applicable' => 'nullable|boolean']);
@@ -51,6 +60,9 @@ class SalaryBifurcationMasterService
         return ApiPayload::result('message', 'Salary Bifurcation Master created successfully.');
     }
 
+    /**
+     * Loads the salary component template for editing.
+     */
     public function edit($id)
     {
         $master = SalaryBifurcationMaster::findOrFail($id);
@@ -61,6 +73,9 @@ class SalaryBifurcationMasterService
         return compact('master');
     }
 
+    /**
+     * Saves changes to the selected salary component template.
+     */
     public function update(Request $request, $id)
     {
         $master = SalaryBifurcationMaster::findOrFail($id);
@@ -94,6 +109,9 @@ class SalaryBifurcationMasterService
         return ApiPayload::result('message', 'Salary Bifurcation Master updated successfully.');
     }
 
+    /**
+     * Removes the selected salary component template.
+     */
     public function destroy($id)
     {
         $master = SalaryBifurcationMaster::findOrFail($id);
@@ -105,6 +123,9 @@ class SalaryBifurcationMasterService
         return ApiPayload::result('message', 'Salary Bifurcation Master deleted successfully.');
     }
 
+    /**
+     * Returns details for the selected salary component template.
+     */
     public function show(int $id)
     {
         return ['salaryBifurcationMaster' => SalaryBifurcationMaster::findOrFail($id)];

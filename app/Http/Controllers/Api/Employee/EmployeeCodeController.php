@@ -17,21 +17,33 @@ final class EmployeeCodeController extends Controller
 {
     public function __construct(private readonly EmployeeIdService $codes) {}
 
+    /**
+     * Loads the saved employee code format with defaults for formats saved before new settings were introduced.
+     */
     public function show(): JsonResponse
     {
         return ApiPayload::send($this->codes->configuration());
     }
 
+    /**
+     * Lists the supported employee code formats and configurable components.
+     */
     public function options(): JsonResponse
     {
         return ApiPayload::send(['formats' => EmployeeIdService::FORMATS, 'components' => EmployeeIdService::COMPONENTS]);
     }
 
+    /**
+     * Validates code components against the selected scope and reset period before saving the policy.
+     */
     public function update(EmployeeCodeSettingsRequest $request): JsonResponse
     {
         return ApiPayload::send($this->codes->configure($request->validated(), $request->user()));
     }
 
+    /**
+     * Loads the saved employee code format with defaults for formats saved before new settings were introduced.
+     */
     public function next(Request $request): JsonResponse
     {
         $configuration = $this->codes->configuration();
@@ -62,11 +74,17 @@ final class EmployeeCodeController extends Controller
         return ApiPayload::send(['employee_code' => $code])->header('Cache-Control', 'no-store');
     }
 
+    /**
+     * Calculates an available employee code without advancing the sequence or registering the code as issued.
+     */
     public function preview(Employee $employee): JsonResponse
     {
         return ApiPayload::send(['employee_code' => $employee->employee_code ?? $this->codes->preview($employee)]);
     }
 
+    /**
+     * Issues an automatic or authorized manual code under a transaction lock and records the change for audit.
+     */
     public function assign(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate([

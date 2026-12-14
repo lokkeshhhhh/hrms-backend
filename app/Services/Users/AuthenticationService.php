@@ -10,6 +10,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 final class AuthenticationService
 {
+    /**
+     * Checks the password and HRMS access eligibility before issuing a one-day API token.
+     */
     public function issueToken(string $email, string $password, string $deviceName): array
     {
         $user = User::query()->whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
@@ -23,6 +26,9 @@ final class AuthenticationService
         ];
     }
 
+    /**
+     * Revokes the API token used for the current request.
+     */
     public function revokeToken(User $user): void
     {
         $token = $user->currentAccessToken();

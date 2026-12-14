@@ -1,7 +1,5 @@
 <?php
 
-// Use this function to send response
-
 use App\Enums\InterviewType;
 use App\Jobs\SendBirthdayWishEmail;
 use App\Jobs\SendWorkAnniversaryEmail;
@@ -19,6 +17,9 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 if (! function_exists('sendResponse')) {
+    /**
+     * Sends legacy module responses as JSON with a valid HTTP status.
+     */
     function sendResponse($data, $message, $code)
     {
         $status = (int) $code;
@@ -38,8 +39,10 @@ if (! function_exists('sendResponse')) {
     }
 }
 
-// Use this function to send response
 if (! function_exists('updateTaskStatus')) {
+    /**
+     * Moves a project task to the configured In Progress status.
+     */
     function updateTaskStatus($id)
     {
         $task = Task::where('id', $id)->first();
@@ -50,8 +53,10 @@ if (! function_exists('updateTaskStatus')) {
     }
 }
 
-// Use this function to send response
 if (! function_exists('updateMilestoneStatus')) {
+    /**
+     * Marks the associated project milestone as in progress.
+     */
     function updateMilestoneStatus($id)
     {
         $milestone = Milestone::where('id', $id)->first();
@@ -62,8 +67,10 @@ if (! function_exists('updateMilestoneStatus')) {
     }
 }
 
-// Use this function to get years dropdown according to
 if (! function_exists('fetchProjectEmployeeString')) {
+    /**
+     * Builds the employee name list used in project displays and reports.
+     */
     function fetchProjectEmployeeString($id)
     {
         $projectEmployees = ProjectEmployee::where('project_id', $id)->with('employee')->get();
@@ -73,6 +80,9 @@ if (! function_exists('fetchProjectEmployeeString')) {
     }
 }
 if (! function_exists('fetchProjectManagerString')) {
+    /**
+     * Builds the primary project manager name list used in project displays and reports.
+     */
     function fetchProjectManagerString($id)
     {
         $projectManagers = ProjectManager::where('project_id', $id)->where('is_sub_manager', '0')->with('User')->get();
@@ -82,6 +92,9 @@ if (! function_exists('fetchProjectManagerString')) {
     }
 }
 if (! function_exists('fetchProjectSubManagersString')) {
+    /**
+     * Builds the project sub-manager name list used in project displays and reports.
+     */
     function fetchProjectSubManagersString($id)
     {
         $projectSubManagers = ProjectManager::where('project_id', $id)->where('is_sub_manager', '1')->with('User')->get();
@@ -92,6 +105,9 @@ if (! function_exists('fetchProjectSubManagersString')) {
 }
 
 if (! function_exists('sendBirthdayWishEmail')) {
+    /**
+     * Queues the configured birthday message for the employee.
+     */
     function sendBirthdayWishEmail($employee)
     {
         $setting = Setting::where('id', config('variable.template_birthday_wish'))->first();
@@ -117,6 +133,9 @@ if (! function_exists('sendBirthdayWishEmail')) {
 }
 
 if (! function_exists('sendWorkAnniversaryEmail')) {
+    /**
+     * Queues the configured work anniversary message for the employee.
+     */
     function sendWorkAnniversaryEmail($employee)
     {
         $setting = Setting::where('id', config('variable.template_work_anniversary'))->first();
@@ -146,6 +165,9 @@ if (! function_exists('sendWorkAnniversaryEmail')) {
 }
 
 if (! function_exists('storeMedia')) {
+    /**
+     * Stores an optional attachment through private managed storage and returns its legacy filename.
+     */
     function storeMedia($incomingFile, string $incomingFileName, string $saveLocation): ?string
     {
         return $incomingFile ? PrivateMedia::store($incomingFile, $incomingFileName, $saveLocation) : null;
@@ -154,6 +176,9 @@ if (! function_exists('storeMedia')) {
 
 if (! function_exists('employeeEwdExists')) {
 
+    /**
+     * Checks whether the employee has a sanctioned extra working day for the selected date.
+     */
     function employeeEwdExists()
     {
         $existingSanctionedEwd = false;
@@ -184,6 +209,9 @@ if (! function_exists('floatsAreEqual')) {
     }
 }
 if (! function_exists('unauthorizedAccessError')) {
+    /**
+     * Returns the legacy unauthorized response expected by the requesting client.
+     */
     function unauthorizedAccessError($isAjaxRequest = false)
     {
         if ($isAjaxRequest) {
@@ -195,6 +223,9 @@ if (! function_exists('unauthorizedAccessError')) {
 }
 
 if (! function_exists('recordNotFoundError')) {
+    /**
+     * Returns the legacy missing-record response expected by the requesting client.
+     */
     function recordNotFoundError($isAjaxRequest = false)
     {
         $message = 'Record not found, please check.';
@@ -252,6 +283,9 @@ if (! function_exists('generatePassword')) {
 }
 
 if (! function_exists('interviewTypes')) {
+    /**
+     * Provides interview type values and labels for recruitment forms.
+     */
     function interviewTypes()
     {
         $interviewTypeCases = InterviewType::cases();
@@ -264,6 +298,9 @@ if (! function_exists('interviewTypes')) {
 }
 
 if (! function_exists('throwableStatusCode')) {
+    /**
+     * Preserves the status of an HTTP exception and uses 500 for unexpected errors.
+     */
     function throwableStatusCode(Throwable $th)
     {
         return $th instanceof HttpException ? $th->getStatusCode() : 500;

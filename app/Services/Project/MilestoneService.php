@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 
 class MilestoneService
 {
+    /**
+     * Returns milestones for projects available to the caller.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('milestone_read')) {
@@ -27,6 +30,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Loads available projects for a new project milestone.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('milestone_create')) {
@@ -50,6 +56,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Creates a milestone for the selected project.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('milestone_create')) {
@@ -80,6 +89,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Loads the selected milestone and the caller's project choices.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('milestone_update')) {
@@ -105,6 +117,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Saves changes to the selected project milestone.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('milestone_update')) {
@@ -138,6 +153,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Removes the selected project milestone.
+     */
     public function destroy($id)
     {
         if (auth()->user()->hasPermissionTo('milestone_delete')) {
@@ -158,6 +176,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Returns details for the selected project milestone.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('project_milestone_read')) {
@@ -170,6 +191,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Returns details for the selected project milestone.
+     */
     public function show(Request $request)
     {
         if (auth()->user()->hasPermissionTo('project_milestone_read')) {
@@ -190,6 +214,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Updates the milestone status after checking its scheduled start date.
+     */
     public function changeStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('milestone_change_status')) {
@@ -215,6 +242,9 @@ class MilestoneService
         }
     }
 
+    /**
+     * Returns milestones matching the selected criteria and the caller's project scope.
+     */
     public function filter(Request $request)
     {
         $filters = $request->validate([

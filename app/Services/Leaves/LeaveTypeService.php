@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 
 class LeaveTypeService
 {
+    /**
+     * Lists leave types for the module overview.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('leave_type.read')) {
@@ -20,6 +23,9 @@ class LeaveTypeService
         }
     }
 
+    /**
+     * Returns an empty form payload for creating a leave type.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('leave_type.create')) {
@@ -29,6 +35,9 @@ class LeaveTypeService
         }
     }
 
+    /**
+     * Creates a leave type from the submitted data.
+     */
     public function store(LeaveTypeRequest $request)
     {
         if (auth()->user()->hasPermissionTo('leave_type.create')) {
@@ -43,6 +52,9 @@ class LeaveTypeService
         }
     }
 
+    /**
+     * Loads the leave type for editing.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('leave_type.update')) {
@@ -54,6 +66,9 @@ class LeaveTypeService
         }
     }
 
+    /**
+     * Saves changes to the selected leave type.
+     */
     public function update(LeaveTypeRequest $request, $id)
     {
         if (auth()->user()->hasPermissionTo('leave_type.update')) {
@@ -77,6 +92,9 @@ class LeaveTypeService
         }
     }
 
+    /**
+     * Changes the status of the selected leave type.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('leave_type.update')) {

@@ -26,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class JobService
 {
     /**
-     * Display a listing of the resource.
+     * Lists job postings with the recruitment type and engagement filters.
      *
      * @return Response
      */
@@ -44,7 +44,7 @@ class JobService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Loads departments and interpersonal skills for a new job posting.
      *
      * @return Response
      */
@@ -61,7 +61,7 @@ class JobService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates a job posting and resolves its skills and designation.
      *
      * @param  Request  $request
      * @return Response
@@ -113,7 +113,7 @@ class JobService
     }
 
     /**
-     * Display the specified resource.
+     * Returns details for the selected job posting.
      *
      * @return Response
      */
@@ -123,7 +123,7 @@ class JobService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the posting, selected skills, and department options for editing.
      *
      * @param  Job  $job
      * @return Response
@@ -147,7 +147,7 @@ class JobService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Updates the posting and its skill and designation references.
      *
      * @param  Request  $request
      * @param  Job  $job
@@ -216,7 +216,7 @@ class JobService
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Removes the selected job posting.
      *
      * @param  Job  $job
      * @return Response
@@ -238,6 +238,9 @@ class JobService
         }
     }
 
+    /**
+     * Changes the status of the selected job posting.
+     */
     public function toggleStatus(Request $request)
     {
         try {
@@ -254,6 +257,9 @@ class JobService
         }
     }
 
+    /**
+     * Lists recruitment vacancies with their posting and applicant counts.
+     */
     public function vacancies()
     {
         // $vacancies = JobVacancy::orderBy('deadline', 'asc')->get();
@@ -265,6 +271,9 @@ class JobService
         return compact('openVacancies', 'closedVacancies', 'vacancyTypes');
     }
 
+    /**
+     * Opens a vacancy for the posting after checking for an existing open vacancy.
+     */
     public function openVacancy(JobVacancyRequest $request)
     {
         try {
@@ -280,6 +289,9 @@ class JobService
         }
     }
 
+    /**
+     * Records the closing date on the selected vacancy.
+     */
     public function closeVacancy(Request $request)
     {
         try {
@@ -294,6 +306,9 @@ class JobService
         }
     }
 
+    /**
+     * Loads an existing vacancy and its posting for editing.
+     */
     public function vacancyEdit($id)
     {
         /** @var ?JobVacancy */
@@ -307,6 +322,9 @@ class JobService
         return compact('vacancy', 'engagementOptions', 'types');
     }
 
+    /**
+     * Saves the revised vacancy details.
+     */
     public function vacancyUpdate(JobVacancyRequest $request, $id)
     {
         try {
@@ -329,6 +347,9 @@ class JobService
         }
     }
 
+    /**
+     * Deletes the selected vacancy record.
+     */
     public function vacancyDestroy($id)
     {
         try {
@@ -346,6 +367,9 @@ class JobService
         }
     }
 
+    /**
+     * Changes whether the vacancy is marked as critical.
+     */
     public function toggleCriticalStatus(Request $request)
     {
         try {
@@ -377,6 +401,9 @@ class JobService
         return response()->json(['message' => 'Position approved successfully.']);
     }
 
+    /**
+     * Checks visibility and returns the position's approval history with its reviewers.
+     */
     public function viewLogs(Request $request)
     {
         if (auth()->user()->cannot('job.view_logs')) {
@@ -387,6 +414,9 @@ class JobService
         return response()->json(['data' => $jobApprovalLogs]);
     }
 
+    /**
+     * Validates the department and loads its recruitment form options.
+     */
     public function departmentData(Request $request)
     {
         /** @var bool $invalidDepartment */

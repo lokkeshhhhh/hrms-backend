@@ -62,6 +62,9 @@ final class EmployeeDetails
         ],
     ];
 
+    /**
+     * Finds the stored JSON field for a legacy flat employee detail name.
+     */
     public static function location(string $field): ?array
     {
         foreach (self::FIELDS as $column => $fields) {
@@ -73,6 +76,9 @@ final class EmployeeDetails
         return null;
     }
 
+    /**
+     * Resolves employee aliases and computed values to the actual columns required by a query.
+     */
     public static function columns(array $fields): array
     {
         $derived = [
@@ -86,6 +92,9 @@ final class EmployeeDetails
             : $field, $fields), SORT_REGULAR));
     }
 
+    /**
+     * Validates that an active team and designation belong to the selected department and each other where required.
+     */
     public static function organizationRules(int $departmentId, int $subDepartmentId, string $presence = 'required'): array
     {
         return [

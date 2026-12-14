@@ -31,6 +31,9 @@ class TicketService
         // $this->middleware(['auth', 'permission:ticket.read']);
     }
 
+    /**
+     * Groups visible tickets into active, closed, and cancelled lists.
+     */
     public function index()
     {
         /** @var User */
@@ -53,6 +56,9 @@ class TicketService
         return compact('activeTickets', 'closedTickets', 'cancelledTickets', 'employees');
     }
 
+    /**
+     * Loads departments for a new internal support ticket.
+     */
     public function create()
     {
         $departments = Department::where('status', '1')->whereRelation('ticketCategories', 'status', '1')->get();
@@ -60,6 +66,9 @@ class TicketService
         return compact('departments');
     }
 
+    /**
+     * Opens an internal support ticket in the selected department and category.
+     */
     public function store(TicketRequest $request)
     {
         $authUser = auth()->user();
@@ -121,6 +130,9 @@ class TicketService
         return ApiPayload::result('message', 'Ticket raised successfully.');
     }
 
+    /**
+     * Lists support ticket categories for the selected department.
+     */
     public function fetchCategory(Request $request)
     {
         $ticketCategories = TicketCategory::where('department_id', $request->id)->where('status', 1)->select(['id', 'name', 'status', 'allowed_window', 'is_restricted', 'display_notice'])->get();
@@ -128,6 +140,9 @@ class TicketService
         return response()->json(['data' => $ticketCategories]);
     }
 
+    /**
+     * Loads the ticket conversation with replies, participants, and the current user's context.
+     */
     public function view($ticketSlug)
     {
         /** @var User */
@@ -178,6 +193,9 @@ class TicketService
         return compact('ticket', 'replies', 'role', 'users', 'authUser', 'replyCount', 'addedUsers', 'isAddedViaEmail');
     }
 
+    /**
+     * Removes the selected internal support ticket.
+     */
     public function destroy(Ticket $ticket)
     {
         $this->visibleTickets(auth()->user())->findOrFail($ticket->id);
@@ -186,6 +204,9 @@ class TicketService
         return ApiPayload::result('message', 'Ticket deleted successfully.');
     }
 
+    /**
+     * Updates the ticket status and records the associated ticket activity.
+     */
     public function changeStatus(Request $request)
     {
         $authUser = auth()->user();
@@ -200,6 +221,9 @@ class TicketService
         return response()->json(['message' => 'Status changed successfully.']);
     }
 
+    /**
+     * Adds a reply to the selected ticket and handles any submitted attachment.
+     */
     public function reply(TicketReplyRequest $request, Ticket $ticket)
     {
         // TODO: Additional checks apart from the permission to be applied, e.g. the reply can only be by either an admin or who raised the ticket or the one who has been assigned the ticket. Also confirm if someone having the permission ticket.status_update can reply.
@@ -230,6 +254,9 @@ class TicketService
         return ApiPayload::result('message', 'Reply added successfully.');
     }
 
+    /**
+     * Updates the employee assigned to handle the ticket.
+     */
     public function assign(Request $request)
     {
         /** @var Ticket|null */
@@ -243,6 +270,9 @@ class TicketService
         return response()->json(['success' => 'Ticket assigned successfully.', 'assigned_to' => $ticket->assignedTo->name]);
     }
 
+    /**
+     * Lists tickets assigned to the current user.
+     */
     public function assignedTickets()
     {
         /** @var User */
@@ -280,6 +310,9 @@ class TicketService
         return compact('activeTickets', 'closedTickets', 'cancelledTickets');
     }
 
+    /**
+     * Removes the selected reply from the ticket conversation.
+     */
     public function deleteReply(Request $request, TicketReply $ticketReply)
     {
         $user = $request->user();
@@ -306,6 +339,9 @@ class TicketService
         return response()->json(['success' => 'Ticket cancelled successfully.']);
     }
 
+    /**
+     * Adds participants to the support ticket conversation.
+     */
     public function addMember(Request $request, Ticket $ticket)
     {
         // TODO: Add check - Only user not already added can be made a member of the ticket. Raise an ActivityLog to the added member.
@@ -322,6 +358,9 @@ class TicketService
         return response()->json(['message' => 'Participant added successfully.']);
     }
 
+    /**
+     * Removes the selected participants from the ticket.
+     */
     public function removeMembers(Request $request, Ticket $ticket)
     {
         // TODO: Add check - Only added member can be removed.
@@ -338,6 +377,9 @@ class TicketService
         return response()->json(['message' => 'Participant(s) removed successfully.']);
     }
 
+    /**
+     * Records changes to the people taking part in the ticket.
+     */
     private function createParticipantHistory(int|string $ticketId, int|string $userId, string $type, bool $isPerformedByRequired = false)
     {
         /** @var User $user */
@@ -399,6 +441,9 @@ class TicketService
         return compact('activeTickets', 'closedTickets', 'cancelledTickets', 'employees', 'employeeId', 'start', 'end');
     }
 
+    /**
+     * Removes ticket participant associations.
+     */
     private function removeTicketMembers(int $ticketId, ?array $userIds = null, bool $isPerformedByRequired = false)
     {
         if (is_null($userIds)) {
@@ -412,6 +457,9 @@ class TicketService
         }
     }
 
+    /**
+     * Returns the attachment stored against the ticket.
+     */
     public function attachment(Ticket $ticket)
     {
         $this->visibleTickets(auth()->user())->findOrFail($ticket->id);
@@ -419,6 +467,9 @@ class TicketService
         return PrivateMedia::download('images/ticket', $ticket->file);
     }
 
+    /**
+     * Returns the attachment stored against a ticket reply.
+     */
     public function replyAttachment(TicketReply $reply)
     {
         $user = auth()->user();
@@ -428,6 +479,9 @@ class TicketService
         return PrivateMedia::download('images/ticket', $reply->file);
     }
 
+    /**
+     * Scopes the ticket query to records visible to the current user.
+     */
     private function visibleTickets(User $user): \Illuminate\Database\Eloquent\Builder
     {
         $tickets = Ticket::query();

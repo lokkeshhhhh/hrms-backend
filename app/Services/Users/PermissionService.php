@@ -11,11 +11,17 @@ use Illuminate\Support\Facades\DB;
 
 class PermissionService
 {
+    /**
+     * Lists permissions for the module overview.
+     */
     public function index(): array
     {
         return ['permissions' => Permission::where('guard_name', 'web')->with('roles')->orderBy('name')->get()->groupBy('module')];
     }
 
+    /**
+     * Creates a permission from the submitted data.
+     */
     public function store(PermissionRequest $request)
     {
         abort_unless($request->user()->hasRole('admin'), 403);
@@ -29,6 +35,9 @@ class PermissionService
         return response()->json(['data' => $permission], 201);
     }
 
+    /**
+     * Saves changes to the selected permission.
+     */
     public function update(PermissionRequest $request, int $id): array
     {
         abort_unless($request->user()->hasRole('admin'), 403);
@@ -46,6 +55,9 @@ class PermissionService
         });
     }
 
+    /**
+     * Updates the role associations for the selected permission.
+     */
     private function updateRoles(Permission $permission, array $names): void
     {
         $roles = Role::where('guard_name', 'web')->whereIn('name', [...$names, 'admin'])->get();

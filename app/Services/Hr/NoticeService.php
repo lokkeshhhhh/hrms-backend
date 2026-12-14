@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Storage;
 
 class NoticeService
 {
+    /**
+     * Lists notices for administration with role, department, and notice-type filters.
+     */
     public function index(?string $type = null)
     {
         if (auth()->user()->hasPermissionTo('notice_read')) {
@@ -45,6 +48,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Loads roles and departments for a new notice.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('notice_create')) {
@@ -57,6 +63,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Creates a notice with the selected audience and publication settings.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('notice_create')) {
@@ -98,6 +107,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Loads the notice, selected audience, and available department and role choices.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('notice_update')) {
@@ -116,6 +128,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Updates the notice and the audience selected to receive it.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('notice_update')) {
@@ -161,6 +176,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Removes the selected notice.
+     */
     public function delete($id)
     {
         if (auth()->user()->hasPermissionTo('notice_delete')) {
@@ -177,6 +195,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Returns the notices visible in the employee-facing view.
+     */
     public function view()
     {
         if (auth()->user()->hasPermissionTo('notice_read')) {
@@ -190,6 +211,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Changes the status of the selected notice.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('notice_update')) {
@@ -201,6 +225,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Sends the published notice to the selected audience.
+     */
     public function sendNotice(Request $request)
     {
         if (auth()->user()->hasPermissionTo('notice_create')) {
@@ -219,6 +246,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Publishes the selected notice again.
+     */
     public function republish(Request $request)
     {
         if (! auth()->user()->hasPermissionTo('notice_update')) {
@@ -253,6 +283,9 @@ class NoticeService
         return ApiPayload::result('error', 'An error occurred. Please try again.');
     }
 
+    /**
+     * Updates whether the notice appears as pinned.
+     */
     public function changePinStatus(Request $request)
     {
         $notice = Notice::where('id', $request->id)->first();
@@ -271,6 +304,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Updates whether the notice requires employee acknowledgment.
+     */
     public function toggleConsent(Request $request)
     {
         $request->validate(['notice_id' => 'required|exists:notices,id', 'kepp_consents' => 'required|in:0,1', 'action_type' => 'required|in:0,1', 'skippable' => 'required|in:0,1']);
@@ -302,6 +338,9 @@ class NoticeService
         }
     }
 
+    /**
+     * Lists the acknowledgments recorded for the selected notice.
+     */
     public function getConsents($id)
     {
         try {

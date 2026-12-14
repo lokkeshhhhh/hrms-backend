@@ -12,6 +12,9 @@ use Illuminate\Support\Str;
 
 final class ReferenceService
 {
+    /**
+     * Pages the employee's references and attaches their identity and formatted timestamps for HR review.
+     */
     public function list(Employee $employee, ApiPagination $page): LengthAwarePaginator
     {
         $identity = $employee->only(['id', 'fname', 'mname', 'lname']);
@@ -28,6 +31,9 @@ final class ReferenceService
         });
     }
 
+    /**
+     * Adds one HR-supplied reference while holding the employee lock to preserve concurrent changes.
+     */
     public function add(Employee $employee, array $reference): void
     {
         DB::transaction(function () use ($employee, $reference) {
@@ -60,6 +66,9 @@ final class ReferenceService
         $employee->save();
     }
 
+    /**
+     * Finds a reference by UUID and records the first verification decision under the employee lock.
+     */
     public function verify(string $id, ReferenceStatus $status): void
     {
         DB::transaction(function () use ($id, $status) {

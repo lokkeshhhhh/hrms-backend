@@ -26,6 +26,9 @@ final class OffboardingController extends ApiController
         private readonly EmployeePolicySettings $settings,
     ) {}
 
+    /**
+     * Checks exit readiness, saves any clearance documents, dates deboarding, and disables HRMS access.
+     */
     public function finishDeboard(FinishOffboardingRequest $request)
     {
         $data = $request->validated();
@@ -38,6 +41,9 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Employee deboarded successfully.');
     }
 
+    /**
+     * Records or edits a pending resignation or termination and suspends access if the last working date has passed.
+     */
     public function resignationProcess(ResignationRequest $request)
     {
         $this->service->saveResignation($request->validated(), true);
@@ -45,6 +51,9 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Employee resignation details stored successfully');
     }
 
+    /**
+     * Records or edits a pending resignation or termination and suspends access if the last working date has passed.
+     */
     public function updateResignationDetails(ResignationRequest $request)
     {
         $this->service->saveResignation($request->validated(), $request->user()->hasRole('admin'));
@@ -52,6 +61,9 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Employee resignation details updated successfully.');
     }
 
+    /**
+     * Clears an eligible pending resignation and restores the employment status while preserving account access settings.
+     */
     public function revokeResignation(RevokeResignationRequest $request)
     {
         $this->service->revokeResignation($request->validated('employee_id'));
@@ -59,6 +71,9 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Employee resignation revoked successfully.');
     }
 
+    /**
+     * Moves an unexpired notice period to a later date and clears approval for the previous dates.
+     */
     public function extendNoticePeriod(ExtendNoticePeriodRequest $request, Employee $employee)
     {
         $this->service->extendNoticePeriod($employee, $request->validated());
@@ -66,6 +81,9 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Notice period extended successfully.');
     }
 
+    /**
+     * Closes and timestamps an exit after deboarding, clearance, approval, and payment recording are complete.
+     */
     public function completeFnf(Request $request, Employee $employee)
     {
         $this->service->completeFnf($employee, $request->user());
@@ -73,16 +91,25 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Employee archived successfully.');
     }
 
+    /**
+     * Returns unrecovered assigned assets and on-hold salaries for the employee's clearance review.
+     */
     public function duesData(Employee $employee)
     {
         return ApiPayload::send($this->service->getDuesData($employee));
     }
 
+    /**
+     * Loads the separation approval and departmental clearance policy.
+     */
     public function policy(): JsonResponse
     {
         return ApiPayload::send($this->readiness->policy());
     }
 
+    /**
+     * Saves a policy under a PostgreSQL transaction lock and logs the previous and updated values.
+     */
     public function updatePolicy(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -96,11 +123,17 @@ final class OffboardingController extends ApiController
         return $this->policy();
     }
 
+    /**
+     * Reports unresolved department clearances, assets, dues, and settlement milestones for the employee's exit.
+     */
     public function readiness(Employee $employee): JsonResponse
     {
         return ApiPayload::send($this->readiness->evaluate($employee));
     }
 
+    /**
+     * Records and audits a separation approval or a resolution for a department, asset, or financial due.
+     */
     public function review(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate([
@@ -117,11 +150,17 @@ final class OffboardingController extends ApiController
         return ApiPayload::send(message: 'Offboarding review recorded.');
     }
 
+    /**
+     * Returns the employee's saved full-and-final settlement, if one exists.
+     */
     public function settlement(Employee $employee): JsonResponse
     {
         return ApiPayload::send($employee->settlement);
     }
 
+    /**
+     * Stores earnings and deductions for a deboarded employee and calculates the net amount in minor units.
+     */
     public function calculate(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate([
@@ -137,11 +176,17 @@ final class OffboardingController extends ApiController
         return ApiPayload::send($this->settlements->calculate($employee, $request->user(), $data));
     }
 
+    /**
+     * Checks clearance and required settlement line items before locking the approved calculation.
+     */
     public function approve(Request $request, Employee $employee): JsonResponse
     {
         return ApiPayload::send($this->settlements->approve($employee, $request->user()));
     }
 
+    /**
+     * Records an external payment or reconciled zero balance against the approved settlement amount.
+     */
     public function recordPayment(Request $request, Employee $employee): JsonResponse
     {
         $data = $request->validate(['reference' => 'required|string|max:191', 'amount_minor' => 'required|integer|between:-99999999999900,99999999999900', 'paid_at' => 'required|date']);

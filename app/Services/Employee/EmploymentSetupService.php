@@ -17,6 +17,9 @@ final class EmploymentSetupService
         $this->initializeDefaultProjects($employee);
     }
 
+    /**
+     * Creates missing zero-balance quotas for active leave types when the leave module is installed.
+     */
     public function initializeLeaveQuotas(Employee $employee): void
     {
         if (Schema::hasTable('leave_types') && Schema::hasTable('leave_quotas')) {
@@ -27,6 +30,9 @@ final class EmploymentSetupService
 
     }
 
+    /**
+     * Adds the employee to projects listed by the configured default-project setting.
+     */
     public function initializeDefaultProjects(Employee $employee): void
     {
         $settingId = (int) config('variable.default_project_ids');

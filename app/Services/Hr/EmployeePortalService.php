@@ -30,6 +30,9 @@ use Illuminate\Validation\Rules\Password;
 
 class EmployeePortalService
 {
+    /**
+     * Loads the signed-in employee's self-service profile.
+     */
     public function profile()
     {
         $employee = Employee::where('user_id', auth()->user()->id)->first();
@@ -43,6 +46,9 @@ class EmployeePortalService
         return compact('lastPayout', 'totalDeposits');
     }
 
+    /**
+     * Updates the signed-in employee's work mailbox password through the mailbox provider.
+     */
     public function changeMailPassword(Request $request)
     {
         $data = $request->validate([
@@ -54,6 +60,9 @@ class EmployeePortalService
         return ApiPayload::result('message', 'Mail account password updated successfully.');
     }
 
+    /**
+     * Loads the signed-in employee's KPI report.
+     */
     public function kpiReportView()
     {
         $userId = auth()->user()->id;
@@ -62,6 +71,9 @@ class EmployeePortalService
         return compact('assignedKpis');
     }
 
+    /**
+     * Returns the terms for the selected employee badge.
+     */
     public function badgeTermsAndConditions($id)
     {
         $badge = Badge::where('id', $id)->first();
@@ -69,6 +81,9 @@ class EmployeePortalService
         return compact('badge');
     }
 
+    /**
+     * Lists badges awarded to the signed-in employee.
+     */
     public function assignedBadges()
     {
         $employee = Employee::where('user_id', auth()->user()->id)->first();
@@ -89,6 +104,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Returns notices available to the signed-in employee.
+     */
     public function viewNotice()
     {
         $role = auth()->user()->roles->first();
@@ -129,6 +147,9 @@ class EmployeePortalService
         return compact('notices', 'is_open_modal');
     }
 
+    /**
+     * Lists flags recorded for the signed-in employee.
+     */
     public function flagEarned()
     {
         if (auth()->user()->hasPermissionTo('flag_view')) {
@@ -140,6 +161,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Returns the employee's salary history for self-service.
+     */
     public function salaryDisplay()
     {
         if (auth()->user()->hasPermissionTo('salary_view')) {
@@ -156,6 +180,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Checks the current password and confirmation before updating it and invalidating the web session.
+     */
     public function changePassword(Request $request)
     {
         $request->validate(['current_password' => 'required|current_password', 'new_password' => [Password::defaults(), 'same:confirm_password']], ['current_password.required' => 'Current password is required', 'current_password.current_password' => 'Current password should match your existing password', 'new_password.same' => 'Password confirmation does not match']);
@@ -173,6 +200,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Updates the signed-in employee's self-service settings.
+     */
     public function configUpdate(Request $request)
     {
         $user = User::where('id', auth()->user()->id)->first();
@@ -200,6 +230,9 @@ class EmployeePortalService
     // 		return redirect()->back()->with('error', 'An error occurred while downloading the invoice');
     // 	}
     // }
+    /**
+     * Downloads the selected salary slip accessible to the signed-in employee.
+     */
     public function downloadSalaryPdf($id)
     {
         $user = auth()->user();
@@ -217,6 +250,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Renders the selected salary slip for printing.
+     */
     public function printSalaryPdf($id)
     {
         // retreive all records from db
@@ -234,12 +270,18 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Returns activity history for the signed-in employee.
+     */
     public function activityLog(int $userId, ApiPagination $page): LengthAwarePaginator
     {
         return ActivityLog::where('receiver_id', $userId)->where('created_at', '>', Carbon::now()->subDays(30))
             ->latest('created_at')->latest('id')->paginate($page->perPage, page: $page->page);
     }
 
+    /**
+     * Lists assets assigned to the signed-in employee.
+     */
     public function assignedAssets()
     {
         $employee = Employee::where('user_id', auth()->user()->id)->first();
@@ -251,6 +293,9 @@ class EmployeePortalService
         return compact('assignedAssets');
     }
 
+    /**
+     * Records consumption of an eligible asset assigned to the employee.
+     */
     public function markConsumed(Request $request)
     {
         $asset = Asset::where('id', $request->id)->where('employee_id', auth()->user()->employee?->id)->first();
@@ -267,6 +312,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Lists required notices for the employee's audience that still need acknowledgment.
+     */
     public function contentNotices()
     {
         try {
@@ -290,6 +338,9 @@ class EmployeePortalService
         }
     }
 
+    /**
+     * Records the employee's acknowledgment of a notice.
+     */
     public function storeNoticeConsent(Request $request)
     {
         try {

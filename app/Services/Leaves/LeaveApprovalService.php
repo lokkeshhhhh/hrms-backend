@@ -31,6 +31,9 @@ class LeaveApprovalService
 
     private $leaveService;
 
+    /**
+     * Captures the current user with the dependencies used to record approval decisions and remarks.
+     */
     public function __construct(CreateLeaveRemark $leaveRemark, LeaveService $leaveService)
     {
         $this->leaveRemark = $leaveRemark;
@@ -39,7 +42,7 @@ class LeaveApprovalService
     }
 
     /**
-     * Display a listing of the resource.
+     * Groups applications by approval status and supplies the approver's quota and time log details.
      */
     public function index()
     {

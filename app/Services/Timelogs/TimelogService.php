@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\DB;
 
 class TimelogService
 {
+    /**
+     * Lists the signed-in employee's time logs with totals by review status.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('timelog_read')) {
@@ -43,6 +46,9 @@ class TimelogService
         }
     }
 
+    /**
+     * Loads assigned projects and attendance records for a new employee time log.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('timelog_create')) {
@@ -59,6 +65,9 @@ class TimelogService
         }
     }
 
+    /**
+     * Records the employee's time against a project and task.
+     */
     public function store(StoreTimelogRequest $request)
     {
         $user = $request->user();
@@ -111,6 +120,9 @@ class TimelogService
         });
     }
 
+    /**
+     * Loads the employee's time log and the project and task choices used for corrections.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('timelog_update')) {
@@ -150,6 +162,9 @@ class TimelogService
         }
     }
 
+    /**
+     * Updates an employee time log and its task association where applicable.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('timelog_update')) {
@@ -206,6 +221,9 @@ class TimelogService
         }
     }
 
+    /**
+     * Loads the signed-in user's time log and the form options for resubmission.
+     */
     public function resubmitEdit($id)
     {
         try {
@@ -230,6 +248,9 @@ class TimelogService
         }
     }
 
+    /**
+     * Applies the employee's corrections and returns the time log for review.
+     */
     public function resubmitUpdate(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('timelog_resubmit')) {
@@ -286,6 +307,9 @@ class TimelogService
         }
     }
 
+    /**
+     * Lists project tasks the employee can select when recording time.
+     */
     public function fetchTasks(Request $request)
     {
         $allTasks = Task::where('project_id', $request->id)->whereIn('status', [config('variable.task_in_progress_status_id'), config('variable.task_default_status_id'), config('variable.task_reopened_status_id')])->get();
@@ -302,6 +326,9 @@ class TimelogService
         return response()->json(['data' => $tasks], 200);
     }
 
+    /**
+     * Removes the selected employee time log.
+     */
     public function destroy($id)
     {
         if (auth()->user()->hasPermissionTo('timelog_delete')) {
@@ -321,6 +348,9 @@ class TimelogService
     }
 
     // ! Not in use.
+    /**
+     * Loads the eligible project choices for a request to log work during leave.
+     */
     public function createWorkingLeave()
     {
         $projects = Project::where('status', '1')->where('is_completed', '0')->whereHas('projectEmployee.employee', function (Builder $query) {
@@ -335,6 +365,9 @@ class TimelogService
     }
 
     // ! Not in use.
+    /**
+     * Validates the request date and records the request to log work during leave.
+     */
     public function storeWorkingLeave(Request $request)
     {
         $date = Carbon::createFromFormat('d/m/Y', $request->date);
@@ -374,6 +407,9 @@ class TimelogService
     }
 
     // ! Not in use.
+    /**
+     * Returns the selected project's owner and lead as choices for the requester.
+     */
     public function fetchRequestedBy(Request $request)
     {
         /** @var Project|null */

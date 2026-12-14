@@ -23,11 +23,17 @@ final class EmployeeCardController extends Controller
         private readonly EmployeePhotoService $photos,
     ) {}
 
+    /**
+     * Loads the organization's ID card layout, branding, and QR verification settings.
+     */
     public function template(): JsonResponse
     {
         return ApiPayload::send($this->cards->template());
     }
 
+    /**
+     * Saves a policy under a PostgreSQL transaction lock and logs the previous and updated values.
+     */
     public function configure(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -49,6 +55,9 @@ final class EmployeeCardController extends Controller
         return $this->template();
     }
 
+    /**
+     * Writes a private file to the active storage connection and registers its checksum and metadata.
+     */
     public function logo(Request $request): JsonResponse
     {
         $data = $request->validate(['logo' => 'required|image|mimes:png,jpeg,webp|max:2048|dimensions:max_width=1600,max_height=1600']);
@@ -57,36 +66,57 @@ final class EmployeeCardController extends Controller
         return ApiPayload::send(['id' => $file->uuid], code: 201);
     }
 
+    /**
+     * Assembles the configured card fields, branding, and signed verification URL for an eligible employee.
+     */
     public function preview(Employee $employee): JsonResponse
     {
         return ApiPayload::send($this->cards->preview($employee));
     }
 
+    /**
+     * Returns the configured ID card preview for the signed-in employee.
+     */
     public function ownPreview(Request $request): JsonResponse
     {
         return $this->preview($request->user()->employee()->firstOrFail());
     }
 
+    /**
+     * Renders the employee ID card PDF and adds a QR code when verification is enabled.
+     */
     public function pdf(Employee $employee): Response
     {
         return $this->cards->pdf($employee);
     }
 
+    /**
+     * Downloads the signed-in employee's ID card PDF.
+     */
     public function ownPdf(Request $request): Response
     {
         return $this->pdf($request->user()->employee()->firstOrFail());
     }
 
+    /**
+     * Returns current card validity and the organization name for a valid card without serializing the employee profile.
+     */
     public function verify(Employee $employee): JsonResponse
     {
         return ApiPayload::send($this->cards->verify($employee));
     }
 
+    /**
+     * Streams the employee's managed photo or falls back to the legacy profile image file.
+     */
     public function photo(Employee $employee): Response
     {
         return $this->photos->download($employee);
     }
 
+    /**
+     * Serves the signed-in employee's ID card photo.
+     */
     public function ownPhoto(Request $request): Response
     {
         return $this->photo($request->user()->employee()->firstOrFail());

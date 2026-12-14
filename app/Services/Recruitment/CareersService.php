@@ -13,6 +13,9 @@ use Illuminate\Support\Str;
 
 class CareersService
 {
+    /**
+     * Lists active careers postings and their vacancies for the requested engagement type.
+     */
     public function jobs($type, $count)
     {
         if ($count == 'all') {
@@ -24,6 +27,9 @@ class CareersService
         return sendResponse($jobs, 'Jobs List', 200);
     }
 
+    /**
+     * Returns an active public job posting and its vacancies by slug.
+     */
     public function getJobBySlug($slug)
     {
         $jobs = Job::where('slug', $slug)->where('status', 1)->with('Vacancy')->firstOrFail();
@@ -31,6 +37,9 @@ class CareersService
         return sendResponse($jobs, 'Job Details', 200);
     }
 
+    /**
+     * Lists active skills available on the careers application form.
+     */
     public function skills()
     {
         $skills = Skill::where('status', 1)->get();
@@ -38,6 +47,9 @@ class CareersService
         return sendResponse($skills, 'Skills List', 200);
     }
 
+    /**
+     * Lists countries available to applicants on the careers application form.
+     */
     public function countries()
     {
         $countries = Country::orderBy('name', 'asc')->get();
@@ -45,6 +57,9 @@ class CareersService
         return sendResponse($countries, 'Countries List', 200);
     }
 
+    /**
+     * Checks for recent applications before recording a careers submission.
+     */
     public function responseStore(Request $request)
     {
         $request->validate([

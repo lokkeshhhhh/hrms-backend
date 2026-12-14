@@ -22,6 +22,9 @@ final class PostalAddress
         'zip_code' => 'postal_code',
     ];
 
+    /**
+     * Maps legacy address field names to the shared postal address format.
+     */
     public static function normalize(array $address): array
     {
         foreach (self::LEGACY_KEYS as $old => $current) {
@@ -34,6 +37,9 @@ final class PostalAddress
         return $address;
     }
 
+    /**
+     * Provides the shared validation limits for employee and office addresses.
+     */
     public static function rules(): array
     {
         return [

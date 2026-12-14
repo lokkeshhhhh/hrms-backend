@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 
 class SalaryBifurcationService
 {
+    /**
+     * Lists employee salary breakdowns and provides the employee and employment filters.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('salary_bifurcation_read')) {
@@ -32,6 +35,9 @@ class SalaryBifurcationService
         }
     }
 
+    /**
+     * Applies the employee visibility and employment filters used in salary breakdowns.
+     */
     private function scopeEmployeeStatus($query, $archived)
     {
         if ($archived) {
@@ -45,16 +51,25 @@ class SalaryBifurcationService
         return $query;
     }
 
+    /**
+     * Loads salary component templates and employee options for configuring a salary breakdown.
+     */
     public function create()
     {
         return $this->createView();
     }
 
+    /**
+     * Loads the salary breakdown form with the employee, role, and cost to company preselected.
+     */
     public function createForEmployee(Request $request)
     {
         return $this->createView($request->id, $request->selected_role_id, $request->ctc);
     }
 
+    /**
+     * Loads eligible employees and salary component templates for a new salary breakdown.
+     */
     private function createView($selectedEmployeeId = null, $selectedRoleId = null, $ctc = null)
     {
         if (auth()->user()->hasPermissionTo('salary_bifurcation_create')) {
@@ -73,6 +88,9 @@ class SalaryBifurcationService
         }
     }
 
+    /**
+     * Stores the employee's salary components.
+     */
     public function store(Request $request)
     {
         // TODO Saurabh - No dates can overlap in salary bifurcation for same employee
@@ -118,6 +136,9 @@ class SalaryBifurcationService
         }
     }
 
+    /**
+     * Loads the employee's salary breakdown and the component templates available for changes.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('salary_bifurcation_update')) {
@@ -134,6 +155,9 @@ class SalaryBifurcationService
         }
     }
 
+    /**
+     * Saves changes to the selected employee salary breakdown.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('salary_bifurcation_update')) {
@@ -175,6 +199,9 @@ class SalaryBifurcationService
         }
     }
 
+    /**
+     * Returns the selected employee's existing salary breakdown for payroll setup.
+     */
     public function fetchSalary(Request $request)
     {
         $employee = Employee::where('id', $request->id)->visible()->selectEmployeeFields(['id', 'is_hidden', 'ctc', 'employment_type'])->firstOrFail();
@@ -182,6 +209,9 @@ class SalaryBifurcationService
         return response()->json(['ctc' => $employee->ctc, 'employment_type' => $employee->employment_type]);
     }
 
+    /**
+     * Removes the selected employee salary breakdown.
+     */
     public function destroy($id)
     {
         if (auth()->user()->hasPermissionTo('salary_bifurcation.delete')) {
@@ -193,6 +223,9 @@ class SalaryBifurcationService
         }
     }
 
+    /**
+     * Filters employee salary breakdowns by employment visibility and the requested criteria.
+     */
     public function filter(Request $request)
     {
         $mode = $request->mode === 'archived' || $request->mode === 'archived_employees' ? $request->mode : 'active';

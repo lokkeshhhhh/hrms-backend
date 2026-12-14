@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 
 class TaskService
 {
+    /**
+     * Lists project tasks assigned to the signed-in employee.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('task_own_read')) {
@@ -23,6 +26,9 @@ class TaskService
         }
     }
 
+    /**
+     * Loads the task assignment and related project information for the employee.
+     */
     public function view(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_own_read')) {
@@ -46,6 +52,9 @@ class TaskService
         }
     }
 
+    /**
+     * Marks the selected employee task assignment as complete.
+     */
     public function employeeMarkComplete(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_own_read')) {
@@ -74,6 +83,9 @@ class TaskService
         }
     }
 
+    /**
+     * Starts an employee task assignment and moves the parent task into progress when applicable.
+     */
     public function employeeMarkInProgress(Request $request)
     {
         if (auth()->user()->hasPermissionTo('task_own_read')) {

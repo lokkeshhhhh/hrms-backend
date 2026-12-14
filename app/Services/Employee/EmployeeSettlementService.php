@@ -15,6 +15,9 @@ final class EmployeeSettlementService
 {
     public function __construct(private readonly OffboardingReadinessService $readiness) {}
 
+    /**
+     * Stores earnings and deductions for a deboarded employee and calculates the net amount in minor units.
+     */
     public function calculate(Employee $employee, User $actor, array $data): EmployeeSettlement
     {
         abort_unless($actor->can(Permission::EmployeeSettlementCalculate->value), 403);
@@ -37,6 +40,9 @@ final class EmployeeSettlementService
         });
     }
 
+    /**
+     * Checks clearance and required settlement line items before locking the approved calculation.
+     */
     public function approve(Employee $employee, User $actor): EmployeeSettlement
     {
         abort_unless($actor->can(Permission::EmployeeSettlementApprove->value), 403);
@@ -56,6 +62,9 @@ final class EmployeeSettlementService
         });
     }
 
+    /**
+     * Records an external payment or reconciled zero balance against the approved settlement amount.
+     */
     public function recordPayment(Employee $employee, User $actor, array $data): EmployeeSettlement
     {
         abort_unless($actor->can(Permission::EmployeeSettlementPayment->value), 403);
@@ -84,6 +93,9 @@ final class EmployeeSettlementService
         });
     }
 
+    /**
+     * Requires settlement lines for asset deductions and financial dues marked for inclusion.
+     */
     private function assertResolutionItems(Employee $employee, EmployeeSettlement $settlement): void
     {
         $review = $employee->offboarding_review ?? [];

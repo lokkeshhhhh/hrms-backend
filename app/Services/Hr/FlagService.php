@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 
 class FlagService
 {
+    /**
+     * Lists employee flags with project, date, employee, and flag-type filters.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('flag_read')) {
@@ -30,6 +33,9 @@ class FlagService
         }
     }
 
+    /**
+     * Loads employees, projects, and flag names for a new employee flag.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('flag_create')) {
@@ -43,6 +49,9 @@ class FlagService
         }
     }
 
+    /**
+     * Records a flag against an employee.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('flag_create')) {
@@ -76,6 +85,9 @@ class FlagService
         }
     }
 
+    /**
+     * Loads the flag and the employees, projects, flag names, and reasons selectable on the edit form.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('flag_update')) {
@@ -91,6 +103,9 @@ class FlagService
         }
     }
 
+    /**
+     * Saves changes to the selected employee flag.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('flag_update')) {
@@ -116,6 +131,9 @@ class FlagService
         }
     }
 
+    /**
+     * Removes the selected employee flag.
+     */
     public function destroy($id)
     {
         if (auth()->user()->hasPermissionTo('flag_delete')) {
@@ -130,6 +148,9 @@ class FlagService
         }
     }
 
+    /**
+     * Returns the recorded history for an employee flag.
+     */
     public function logs(Request $request)
     {
         if (auth()->user()->hasPermissionTo('flag_log')) {
@@ -152,6 +173,9 @@ class FlagService
         }
     }
 
+    /**
+     * Lists reasons associated with the selected flag type.
+     */
     public function fetchReason(Request $request)
     {
         if ($request->id == config('variable.yellow_flag_id')) {
@@ -163,6 +187,9 @@ class FlagService
         return response()->json(['data' => $reasons], 200);
     }
 
+    /**
+     * Filters employee flags by the supplied reporting criteria.
+     */
     public function filter(Request $request)
     {
         $projects = Project::where('status', 1)->orderBy('name', 'asc')->get();

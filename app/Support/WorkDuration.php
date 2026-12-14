@@ -6,6 +6,9 @@ use Carbon\CarbonImmutable;
 
 final class WorkDuration
 {
+    /**
+     * Converts two work timestamps to a duration in seconds when both are present.
+     */
     public static function seconds(?string $start, ?string $end): ?int
     {
         if ($start === null || $end === null) {
@@ -15,6 +18,9 @@ final class WorkDuration
         return (int) CarbonImmutable::parse($start)->diffInSeconds(CarbonImmutable::parse($end), true);
     }
 
+    /**
+     * Totals work durations by review status for attendance and timelog reporting.
+     */
     public static function byStatus(iterable $timelogs): array
     {
         $totals = ['approved' => 0, 'pending' => 0, 'rejected' => 0, 'resubmit' => 0, 'total' => 0];

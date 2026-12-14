@@ -18,6 +18,9 @@ use Illuminate\Validation\ValidationException;
 
 class PublicRecruitmentService
 {
+    /**
+     * Lists public job listings for the module overview.
+     */
     public function index()
     {
         try {
@@ -42,6 +45,9 @@ class PublicRecruitmentService
         }
     }
 
+    /**
+     * Validates the vacancy and applicant eligibility before storing a public application.
+     */
     public function storeResponse(Request $request)
     {
         try {
@@ -209,6 +215,9 @@ class PublicRecruitmentService
         }
     }
 
+    /**
+     * Normalizes stored job responsibilities into an array for the public listing.
+     */
     private function resolveResponsibilities($data)
     {
         if (empty($data)) {
@@ -225,6 +234,9 @@ class PublicRecruitmentService
         return is_string($data) ? [$data] : [];
     }
 
+    /**
+     * Converts stored job skill selections into display values for the public listing.
+     */
     private function resolveSkills($skillsData, $modelClass = Skill::class)
     {
         if (empty($skillsData)) {

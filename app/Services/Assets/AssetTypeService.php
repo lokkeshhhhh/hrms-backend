@@ -14,6 +14,9 @@ use Illuminate\Support\Str;
 
 class AssetTypeService
 {
+    /**
+     * Lists the asset types and employee choices used in inventory management.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('asset_type_read')) {
@@ -26,6 +29,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Loads asset categories for a new asset type.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('asset_type_create')) {
@@ -37,6 +43,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Adds an asset type to the inventory catalogue.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('asset_type_create')) {
@@ -51,6 +60,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Loads the asset type for editing.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('asset_type_update')) {
@@ -63,6 +75,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Saves changes to the selected asset type.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('asset_type_update')) {
@@ -84,6 +99,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Changes the status of the selected asset type.
+     */
     public function toggleStatus(Request $request)
     {
         if (auth()->user()->hasPermissionTo('asset_type_update')) {
@@ -95,6 +113,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Returns the asset code generated for the supplied type information.
+     */
     public function fetchAssetCode(Request $request)
     {
         $assetType = AssetType::where('id', $request->id)->first();
@@ -109,6 +130,9 @@ class AssetTypeService
         return response()->json(['assetCode' => $assetCode]);
     }
 
+    /**
+     * Builds an inventory code using the asset type and available sequence.
+     */
     public function generateAssetCode($assetType)
     {
         $categoryCode = explode('-', $assetType->Category->value);
@@ -117,6 +141,9 @@ class AssetTypeService
         return $assetCode;
     }
 
+    /**
+     * Adds incoming stock under the selected inventory type.
+     */
     public function stockIn(Request $request)
     {
         if ($request->stock_count) {
@@ -149,6 +176,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Lists inventory stock for the selected asset type.
+     */
     public function fetchStockList(Request $request)
     {
         $stockList = AssetStock::where('asset_type_id', $request->id)->get();
@@ -174,6 +204,9 @@ class AssetTypeService
         return response()->json(['data' => $response]);
     }
 
+    /**
+     * Marks the selected inventory item as repaired.
+     */
     public function markRepaired(Request $request)
     {
         $asset = AssetStock::where('id', $request->id)->first();
@@ -187,6 +220,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Saves changes to an individual stock record.
+     */
     public function updateStockDetails(Request $request)
     {
         $stock = AssetStock::where('id', $request->id)->first();
@@ -203,6 +239,9 @@ class AssetTypeService
         }
     }
 
+    /**
+     * Builds the information required to assign stock to an employee.
+     */
     public function assignAsset(Request $request)
     {
         $employee = Employee::where('id', $request->employee_id)->first();

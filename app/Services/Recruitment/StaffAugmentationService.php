@@ -21,7 +21,7 @@ use PDF;
 class StaffAugmentationService
 {
     /**
-     * Display a listing of the resource.
+     * Lists staff augmentation profiles for the module overview.
      *
      * @return Response
      */
@@ -37,7 +37,7 @@ class StaffAugmentationService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Loads departments, designations, skills, industries, and phone codes for a new staff augmentation profile.
      *
      * @return Response
      */
@@ -59,7 +59,7 @@ class StaffAugmentationService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates a staff augmentation profile with its project and skill details.
      *
      * @return Response
      */
@@ -113,7 +113,7 @@ class StaffAugmentationService
     }
 
     /**
-     * Display the specified resource.
+     * Returns the staff profile with its project history and skills.
      *
      * @param  StaffAugmentation  $staffAugmentation
      * @return Response
@@ -136,7 +136,7 @@ class StaffAugmentationService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the staff profile, existing skill and project records, and profile form options.
      *
      * @param  StaffAugmentation  $staffAugmentation
      * @return Response
@@ -166,7 +166,7 @@ class StaffAugmentationService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Updates the profile, project history, and skills.
      *
      * @param  StaffAugmentation  $staffAugmentation
      * @return Response
@@ -225,6 +225,9 @@ class StaffAugmentationService
         }
     }
 
+    /**
+     * Stores the uploaded image for a staff augmentation profile.
+     */
     public function storeMedia($file, $filename)
     {
         if (! empty($file)) {
@@ -239,6 +242,9 @@ class StaffAugmentationService
         }
     }
 
+    /**
+     * Generates the staff identifier used by the augmentation profile.
+     */
     public function assignStaffId($department, $designation, $country, $name)
     {
         $staffId = strtoupper($department).strtoupper($designation).strtoupper($country).strtoupper($name).rand(1, 999);
@@ -246,6 +252,9 @@ class StaffAugmentationService
         return $staffId;
     }
 
+    /**
+     * Renders the staff profile with its project history and skills for printing.
+     */
     public function print($id)
     {
         $staff = StaffAugmentation::where('staff_id', $id)->first();

@@ -21,6 +21,9 @@ final class ManagedStorageController extends Controller
         private readonly StorageMigrationService $migrations,
     ) {}
 
+    /**
+     * Returns the configured storage connections in a paginated response.
+     */
     public function connections(Request $request): JsonResponse
     {
         $page = ApiPagination::fromRequest($request);
@@ -28,6 +31,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::paginated(StorageConnection::orderBy('id')->paginate($page->perPage, page: $page->page));
     }
 
+    /**
+     * Registers or updates a storage connection with the validated destination and authentication settings.
+     */
     public function configure(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -41,6 +47,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::send($this->connections->save($data, $request->user()), code: 201);
     }
 
+    /**
+     * Replaces credentials for the S3 connection while retaining its bucket and prefix.
+     */
     public function rotate(Request $request, StorageConnection $storageConnection): JsonResponse
     {
         $data = $request->validate($this->credentialRules());
@@ -48,6 +57,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::send($this->connections->rotate($storageConnection, $data, $request->user()));
     }
 
+    /**
+     * Accepts static credentials only for access-key authentication and requires the matching key pair.
+     */
     private function credentialRules(): array
     {
         return [
@@ -58,6 +70,9 @@ final class ManagedStorageController extends Controller
         ];
     }
 
+    /**
+     * Probes read, write, list, and delete permissions with an isolated temporary object.
+     */
     public function test(StorageConnection $storageConnection): JsonResponse
     {
         $passed = $this->connections->test($storageConnection);
@@ -65,11 +80,17 @@ final class ManagedStorageController extends Controller
         return ApiPayload::send(['connected' => $passed], $passed ? null : 'Storage connection test failed.', $passed ? 200 : 422);
     }
 
+    /**
+     * Checks destination access, file availability, and path conflicts before a storage migration can start.
+     */
     public function preflight(StorageConnection $storageConnection): JsonResponse
     {
         return ApiPayload::send($this->migrations->preflight($storageConnection));
     }
 
+    /**
+     * Creates the migration job after preflight and checks for another unfinished storage migration.
+     */
     public function start(Request $request): JsonResponse
     {
         $data = $request->validate(['destination' => ['required', 'uuid', Rule::exists('storage_connections', 'uuid')]]);
@@ -78,6 +99,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::send($this->migrations->start($destination, $request->user())->load('destination'), code: 202);
     }
 
+    /**
+     * Pages storage migrations with each destination connection.
+     */
     public function history(Request $request): JsonResponse
     {
         $page = ApiPagination::fromRequest($request);
@@ -85,6 +109,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::paginated(StorageMigration::with('destination')->latest('id')->paginate($page->perPage, page: $page->page));
     }
 
+    /**
+     * Reports how many files and bytes have transferred in the selected migration.
+     */
     public function progress(StorageMigration $storageMigration): JsonResponse
     {
         $transferred = $storageMigration->items()->where('status', 'transferred');
@@ -96,6 +123,9 @@ final class ManagedStorageController extends Controller
         ]);
     }
 
+    /**
+     * Pages migration items and can limit the results to recorded failures.
+     */
     public function items(Request $request, StorageMigration $storageMigration): JsonResponse
     {
         $page = ApiPagination::fromRequest($request);
@@ -104,6 +134,9 @@ final class ManagedStorageController extends Controller
             fn ($query) => $query->whereNotNull('failure'))->orderBy('id')->paginate($page->perPage, page: $page->page));
     }
 
+    /**
+     * Queues the same migration again after an operator addresses its outstanding errors.
+     */
     public function retry(Request $request, StorageMigration $storageMigration): JsonResponse
     {
         $this->migrations->retry($storageMigration, $request->user());
@@ -111,6 +144,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::send(message: 'Storage migration queued.', code: 202);
     }
 
+    /**
+     * Stops an open migration while preserving the locations already recorded for verified files.
+     */
     public function cancel(Request $request, StorageMigration $storageMigration): JsonResponse
     {
         $this->migrations->cancel($storageMigration, $request->user());
@@ -118,6 +154,9 @@ final class ManagedStorageController extends Controller
         return ApiPayload::send(message: 'Storage migration cancelled.');
     }
 
+    /**
+     * Deletes a retained source copy only after verifying the destination and the retention period.
+     */
     public function cleanup(Request $request, StorageMigration $storageMigration, StorageMigrationItem $storageMigrationItem): JsonResponse
     {
         $this->migrations->cleanup($storageMigration, $storageMigrationItem, $request->user());

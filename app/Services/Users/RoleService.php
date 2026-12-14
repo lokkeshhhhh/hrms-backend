@@ -12,11 +12,17 @@ use Illuminate\Support\Facades\DB;
 
 class RoleService
 {
+    /**
+     * Lists user roles for the module overview.
+     */
     public function index(): array
     {
         return ['roles' => Role::where('guard_name', 'web')->with('permissions')->orderBy('name')->get()];
     }
 
+    /**
+     * Creates a user role from the submitted data.
+     */
     public function store(RoleRequest $request)
     {
         $role = DB::transaction(function () use ($request) {
@@ -30,6 +36,9 @@ class RoleService
         return response()->json(['data' => $role], 201);
     }
 
+    /**
+     * Saves changes to the selected user role.
+     */
     public function update(RoleRequest $request, int $id): array
     {
         return DB::transaction(function () use ($request, $id) {
@@ -47,6 +56,9 @@ class RoleService
         });
     }
 
+    /**
+     * Returns permission assignments for the selected user role.
+     */
     public function fetchPermission(Request $request): array
     {
         $role = $request->boolean('keep_permissions_selected')
@@ -56,6 +68,9 @@ class RoleService
         return ['permissions' => $this->permissionCatalogue($role)];
     }
 
+    /**
+     * Builds the grouped permission catalogue shown in role administration.
+     */
     private function permissionCatalogue(?Role $role = null): Collection
     {
         $selected = $role?->permissions->modelKeys() ?? [];
@@ -68,6 +83,9 @@ class RoleService
             ])->groupBy('module');
     }
 
+    /**
+     * Returns the permissions the current actor may grant.
+     */
     private function assignablePermissions(RoleRequest $request, array $ids): Collection
     {
         $permissions = Permission::where('guard_name', 'web')->whereIn('id', $ids)->get();

@@ -31,6 +31,9 @@ final class OnboardingService
         private readonly WorkEmailService $email,
     ) {}
 
+    /**
+     * Creates a direct-hire candidate and optionally attaches a photo, assigns identity, and provisions the HRMS account.
+     */
     public function store(array $data, User $actor): Employee
     {
         abort_unless($actor->can(Permission::EmployeeOnboardingCreateWithAccount->value) && $actor->can(Permission::EmployeeCreate->value), 403);
@@ -64,6 +67,9 @@ final class OnboardingService
         }
     }
 
+    /**
+     * Creates a candidate record and applies probation terms when the joining date and employment type are known.
+     */
     public function storeInitialData(array $data): Employee
     {
         $employee = new Employee(Arr::except($data, ['is_probation', 'probation_period_days', 'probation_end_date', 'confirmation_date']) + [
@@ -80,6 +86,9 @@ final class OnboardingService
         return $employee;
     }
 
+    /**
+     * Opens a candidate invitation, records requested documents, and queues the upload URL after commit.
+     */
     public function sendJoiningConfirmationEmail(array $data, int $actor): string
     {
         return DB::transaction(function () use ($data, $actor) {
@@ -105,6 +114,9 @@ final class OnboardingService
         });
     }
 
+    /**
+     * Rotates the candidate upload link and queues it to the saved personal email.
+     */
     public function resendExpiredLink(int $id): void
     {
         DB::transaction(function () use ($id) {
@@ -115,6 +127,9 @@ final class OnboardingService
         });
     }
 
+    /**
+     * Sends a replacement invitation for rejected files and adds the request to their audit history.
+     */
     public function resendForRejectedDocuments(int $id, int $actor): bool
     {
         return DB::transaction(function () use ($id, $actor) {
@@ -136,6 +151,9 @@ final class OnboardingService
         });
     }
 
+    /**
+     * Checks activation readiness, starts active employment or probation, and initializes employment entitlements.
+     */
     public function activateEmployee(Employee $employee, User $actor): void
     {
         abort_unless($actor->can(Permission::EmployeeActivate->value), 403);
@@ -153,6 +171,9 @@ final class OnboardingService
         });
     }
 
+    /**
+     * Checks final onboarding readiness, timestamps completion, and closes candidate uploads.
+     */
     public function complete(Employee $employee, User $actor): void
     {
         abort_unless($actor->can(Permission::EmployeeOnboardingReview->value), 403);
@@ -168,6 +189,9 @@ final class OnboardingService
         });
     }
 
+    /**
+     * Invalidates the current candidate upload link without removing prior submissions.
+     */
     public function revokeUploadLink(Employee $employee, User $actor): void
     {
         abort_unless($actor->can(Permission::EmployeeOnboardingInvitationSend->value), 403);
@@ -179,6 +203,9 @@ final class OnboardingService
         });
     }
 
+    /**
+     * Issues a new version of an eligible candidate's 30-day upload invitation.
+     */
     private function openUploadLink(Employee $employee): void
     {
         abort_if($employee->exit_type !== null || $employee->onboarding_completed_at !== null, 422, 'The employee is unavailable for candidate uploads.');

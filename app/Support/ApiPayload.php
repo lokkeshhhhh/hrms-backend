@@ -12,6 +12,9 @@ use Throwable;
 
 final class ApiPayload
 {
+    /**
+     * Returns the standard HRMS JSON envelope with the supplied HTTP status and optional metadata.
+     */
     public static function send(mixed $data = null, ?string $message = null, int $code = 200, array $meta = []): JsonResponse
     {
         $payload = ['code' => $code, 'data' => $data, 'message' => $message];
@@ -22,6 +25,9 @@ final class ApiPayload
         return response()->json($payload, $code);
     }
 
+    /**
+     * Returns the current page in the standard envelope along with record counts and page information.
+     */
     public static function paginated(LengthAwarePaginator $page, array $meta = []): JsonResponse
     {
         return self::send($page->items(), meta: ['pagination' => [
@@ -32,6 +38,9 @@ final class ApiPayload
         ]] + $meta);
     }
 
+    /**
+     * Normalizes older JSON responses while preserving validation errors and avoiding internal server error details.
+     */
     public static function format(Response $response): Response
     {
         if (! $response instanceof JsonResponse || $response->isEmpty()) {
@@ -62,6 +71,9 @@ final class ApiPayload
         return $response->setData($body);
     }
 
+    /**
+     * Maps the application's legacy result type and message to a JSON response with the appropriate status.
+     */
     public static function result(string $type, mixed $message): JsonResponse
     {
         $text = is_string($message) ? $message : '';
@@ -76,6 +88,9 @@ final class ApiPayload
         return response()->json(['success' => $status < 400, 'message' => $message], $status);
     }
 
+    /**
+     * Converts validation messages into the normal field-level API errors.
+     */
     public static function invalid(array|string|MessageProvider $errors): never
     {
         $messages = match (true) {
@@ -87,6 +102,9 @@ final class ApiPayload
         throw ValidationException::withMessages($messages);
     }
 
+    /**
+     * Rethrows validation and HTTP exceptions. Reports unexpected failures and aborts with a generic server error.
+     */
     public static function exception(Throwable $exception): never
     {
         if ($exception instanceof ValidationException || $exception instanceof HttpExceptionInterface) {

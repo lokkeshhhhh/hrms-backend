@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 
 class AdminKnowledgeBaseService
 {
+    /**
+     * Lists knowledge base entries for the module overview.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_read_all')) {
@@ -21,6 +24,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Loads departments for a new knowledge base entry.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_create_all')) {
@@ -32,6 +38,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Creates a knowledge base entry from the administrative form.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_create_all')) {
@@ -54,6 +63,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Loads the article, departments, and categories for an administrative edit.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update_all')) {
@@ -67,6 +79,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Saves changes to the selected knowledge base entry.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update_all')) {
@@ -90,6 +105,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Lists available knowledge base categories.
+     */
     public function fetchCategory(Request $request)
     {
         $categories = Skill::where('status', '1')->where('department', $request->id)->get();
@@ -97,6 +115,9 @@ class AdminKnowledgeBaseService
         return response()->json(['data' => $categories]);
     }
 
+    /**
+     * Records administrative approval of a knowledge base entry.
+     */
     public function approve(Request $request)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update_all')) {
@@ -115,6 +136,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Records administrative rejection of a knowledge base entry.
+     */
     public function reject(Request $request)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update_all')) {
@@ -138,6 +162,9 @@ class AdminKnowledgeBaseService
         }
     }
 
+    /**
+     * Updates the featured status of a knowledge base entry.
+     */
     public function markStar(Request $request)
     {
         $knowledgeBase = KnowledgeBase::where('id', $request->id)->first();

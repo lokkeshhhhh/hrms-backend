@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 
 class KnowledgeBaseService
 {
+    /**
+     * Lists knowledge base entries for the module overview.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_read')) {
@@ -21,6 +24,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Loads article categories for a new knowledge base entry.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_create')) {
@@ -32,6 +38,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Submits an employee knowledge base entry.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_create')) {
@@ -52,6 +61,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Loads the employee's entry and the available department and category choices for editing.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update')) {
@@ -69,6 +81,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Saves changes to the selected knowledge base entry.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update')) {
@@ -92,6 +107,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Returns details for the selected knowledge base entry.
+     */
     public function view($id)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_read')) {
@@ -103,6 +121,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Returns details for the selected knowledge base entry.
+     */
     public function show()
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_read')) {
@@ -114,6 +135,9 @@ class KnowledgeBaseService
         }
     }
 
+    /**
+     * Marks a knowledge base entry as outdated.
+     */
     public function outdate(Request $request)
     {
         if (auth()->user()->hasPermissionTo('knowledge_base_update')) {

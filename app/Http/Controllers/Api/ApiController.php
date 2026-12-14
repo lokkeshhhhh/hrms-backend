@@ -9,6 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 abstract class ApiController extends Controller
 {
+    /**
+     * Passes through prepared responses, returns no content for null, and wraps other module data in the standard resource.
+     */
     protected function respond(mixed $data): Response|Responsable
     {
         return match (true) {

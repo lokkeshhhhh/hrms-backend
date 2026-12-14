@@ -98,6 +98,9 @@ class SalaryReportingService
         }, iterator_to_array($finCyclePeriod));
     }
 
+    /**
+     * Builds the calendar dates used for the salary reporting year.
+     */
     private function setDates(int $year)
     {
         $this->finCycleStart = Carbon::parse($year.'-04-01');
@@ -125,6 +128,8 @@ class SalaryReportingService
     }
 
     /**
+     * Assembles annual salary report rows by employee and month.
+     *
      * @return Collection
      */
     private function getCollectionForAnnualSalaryReport()
@@ -140,6 +145,8 @@ class SalaryReportingService
     }
 
     /**
+     * Assembles annual retention report rows by employee and month.
+     *
      * @return Collection
      */
     private function getCollectionForAnnualRetentionReport()
@@ -153,6 +160,9 @@ class SalaryReportingService
             ->get();
     }
 
+    /**
+     * Loads salary and employee records for the export date range.
+     */
     private function getSalaryRecordsForExport(Collection $salaries, string $columnToSum)
     {
         $monthIndices = $this->extractMonthIndicesFromDates($this->endOfMonthDates);

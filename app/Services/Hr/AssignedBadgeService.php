@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 class AssignedBadgeService
 {
     /**
-     * Display a listing of the resource.
+     * Lists badge assignments for the module overview.
      *
      * @return Response
      */
@@ -30,7 +30,7 @@ class AssignedBadgeService
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Loads employees and badge choices for a new badge assignment.
      *
      * @return Response
      */
@@ -47,7 +47,7 @@ class AssignedBadgeService
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Awards a badge to an employee using the badge definition.
      *
      * @return Response
      */
@@ -76,7 +76,7 @@ class AssignedBadgeService
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Loads the badge assignment and eligible employee and badge choices.
      *
      * @param  AssignedBadge  $assignedBadge
      * @return Response
@@ -95,7 +95,7 @@ class AssignedBadgeService
     }
 
     /**
-     * Update the specified resource in storage.
+     * Saves changes to the selected badge assignment.
      *
      * @param  AssignedBadge  $assignedBadge
      * @return Response
@@ -123,7 +123,7 @@ class AssignedBadgeService
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Removes the selected badge assignment.
      *
      * @param  AssignedBadge  $assignedBadge
      * @return Response
@@ -142,6 +142,9 @@ class AssignedBadgeService
         }
     }
 
+    /**
+     * Revokes the selected employee badge assignment.
+     */
     public function revoke($id)
     {
         if (auth()->user()->hasPermissionTo('assigned_badge_update')) {

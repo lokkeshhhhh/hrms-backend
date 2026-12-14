@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 
 class KPIService
 {
+    /**
+     * Lists KPI definitions for the module overview.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('kpi_read')) {
@@ -22,6 +25,9 @@ class KPIService
         }
     }
 
+    /**
+     * Loads departments and roles for a new KPI definition.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('kpi_create')) {
@@ -34,6 +40,9 @@ class KPIService
         }
     }
 
+    /**
+     * Creates a KPI available for employee performance assignments.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('kpi_create')) {
@@ -53,6 +62,9 @@ class KPIService
         }
     }
 
+    /**
+     * Loads the KPI with the department, sub-department, and role options used for assignments.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_update')) {
@@ -67,6 +79,9 @@ class KPIService
         }
     }
 
+    /**
+     * Saves changes to the selected KPI definition.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('kpi_update')) {
@@ -86,6 +101,9 @@ class KPIService
         }
     }
 
+    /**
+     * Removes the selected KPI definition.
+     */
     public function delete($id)
     {
         if (auth()->user()->hasPermissionTo('kpi_delete')) {
@@ -100,6 +118,9 @@ class KPIService
         }
     }
 
+    /**
+     * Lists sub-departments for the selected department in the KPI form.
+     */
     public function fetchSubDepartments(Request $request)
     {
         $subDepartments = SubDepartment::where('department_id', $request->id)->get();

@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Storage;
 
 class ReferralService
 {
+    /**
+     * Lists employee referrals for the module overview.
+     */
     public function index()
     {
         $role = auth()->user()->roles->first()->name;
@@ -29,6 +32,9 @@ class ReferralService
         return compact('referrals', 'types', 'role', 'relations', 'recommendations');
     }
 
+    /**
+     * Loads employees for a new employee referral.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('referral_create')) {
@@ -40,6 +46,9 @@ class ReferralService
         }
     }
 
+    /**
+     * Submits an employee referral for recruitment review.
+     */
     public function store(Request $request)
     {
         $request->validate(['date' => 'date', 'type' => 'required', 'name' => 'required|string|max:191', 'phone' => 'required|digits:10|regex:/^[0-9]+$/', 'email' => 'required|email|max:191', 'relation' => 'required|in:0,1,2,3,4', 'recommendation' => 'required|in:0,1,2,3', 'contacted' => 'required', 'resume' => 'nullable|mimes:pdf,doc,docx|max:2048']);
@@ -91,6 +100,9 @@ class ReferralService
         }
     }
 
+    /**
+     * Loads a referral and the employee choices required to edit it.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('referral_update')) {
@@ -103,6 +115,9 @@ class ReferralService
         }
     }
 
+    /**
+     * Saves changes to the selected employee referral.
+     */
     public function update(Request $request, $id)
     {
         if (! auth()->user()->hasPermissionTo('referral_update')) {
@@ -150,6 +165,9 @@ class ReferralService
         return ApiPayload::result('error', 'An error occurred. Please try again');
     }
 
+    /**
+     * Removes the selected employee referral.
+     */
     public function delete($id)
     {
         if (auth()->user()->hasPermissionTo('referral_delete')) {
@@ -164,6 +182,9 @@ class ReferralService
         }
     }
 
+    /**
+     * Records that the referral reward has been paid.
+     */
     public function markPaid(Request $request)
     {
         if (auth()->user()->hasPermissionTo('referral_paid')) {
@@ -179,6 +200,9 @@ class ReferralService
         }
     }
 
+    /**
+     * Serves the stored resume attached to a referral.
+     */
     public function viewResume($resume)
     {
         $path = 'private/referrals/resumes/'.$resume;

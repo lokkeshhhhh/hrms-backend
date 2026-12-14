@@ -77,6 +77,9 @@ class LeaveService
         return [false, null];
     }
 
+    /**
+     * Deducts the requested quantity from the employee's applicable leave balance.
+     */
     private function debitLeaveQuota(array $debitObject, ?int $employeeId = null, ?int $leaveTypeId = null)
     {
         if ((! is_null($this->leave)) && is_null($employeeId) && is_null($leaveTypeId)) {
@@ -128,6 +131,9 @@ class LeaveService
         );
     }
 
+    /**
+     * Finds the leave approval record associated with the manager.
+     */
     private function fetchManagerLeave(int|string $requestedLeaveId, int|string $authUserId, ?array $additionalConditions = null): ?Leave
     {
         $leave = Leave::where('id', $requestedLeaveId)
@@ -176,6 +182,9 @@ class LeaveService
         return [$isSuccess, $message, $code];
     }
 
+    /**
+     * Applies a manager's decision to the corresponding leave approval.
+     */
     private function performManagerStatusUpdate(Request $request)
     {
         $this->fetchManagerLeave($request->id, $this->authUser->id);
@@ -244,6 +253,9 @@ class LeaveService
         return true;
     }
 
+    /**
+     * Approves leave and applies the related balance and attendance updates.
+     */
     public function sanctionLeave(Request $request, ?Authenticatable $authUser = null, string $actor = 'admin'): array
     {
         $this->authUser = $authUser;
@@ -258,6 +270,9 @@ class LeaveService
         return [$isSuccess, $message];
     }
 
+    /**
+     * Processes leave approval from the assigned manager.
+     */
     private function sanctionLeaveByManager(Request $request, int|string $status = 2, bool $skipModelRefetch = false)
     {
         if (! $skipModelRefetch) {
@@ -290,6 +305,9 @@ class LeaveService
         return [true, 'Leave sanctioned successfully.', 200];
     }
 
+    /**
+     * Rejects leave and processes the associated status changes.
+     */
     private function rejectLeave(string $actor = 'admin', string $remarks = 'Leave rejected.')
     {
         $this->leave->status = 0;
@@ -325,6 +343,9 @@ class LeaveService
         $this->createLeaveRemarks($remarks);
     }
 
+    /**
+     * Creates or updates the leave decision for the applicable approver.
+     */
     private function updateOrCreateLeaveApproval(int|string $status, string $remarks)
     {
         LeaveApproval::updateOrCreate([
@@ -336,6 +357,9 @@ class LeaveService
         ]);
     }
 
+    /**
+     * Checks whether the caller can act on the selected leave approval.
+     */
     private function checkApprovalEligibility()
     {
         if (
@@ -351,6 +375,9 @@ class LeaveService
         return [true, 'Valid approval.'];
     }
 
+    /**
+     * Synchronizes daily attendance with the processed leave application.
+     */
     private function updateAttendance(?Leave $leave = null, bool $createLwp = false)
     {
         $leave = $this->leave ?: $leave;
@@ -384,6 +411,9 @@ class LeaveService
         }
     }
 
+    /**
+     * Creates the leave records for the supplied dates and day portions.
+     */
     private function createLeaves(array $listOfDates, int|string $leaveTypeId)
     {
         // TODO: Might require refactoring later on, based on incoming request and the various ways leaves can be created.

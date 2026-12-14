@@ -21,6 +21,9 @@ final class EmployeeAccountService
 {
     public function __construct(private readonly OnboardingReadinessService $readiness) {}
 
+    /**
+     * Checks onboarding readiness, links a disabled user with the employment role, and queues a password setup invitation.
+     */
     public function provision(Employee $employee, User $actor): User
     {
         abort_unless($actor->can(Permission::EmployeeAccountCreate->value) && $actor->can(Permission::EmployeeCreate->value), 403);
@@ -60,6 +63,9 @@ final class EmployeeAccountService
         });
     }
 
+    /**
+     * Reissues an unclaimed setup invitation after rechecking provisioning requirements.
+     */
     public function resendSetup(Employee $employee, User $actor): void
     {
         abort_unless($actor->can(Permission::EmployeeAccountCreate->value), 403);
@@ -74,6 +80,9 @@ final class EmployeeAccountService
         });
     }
 
+    /**
+     * Stores a hashed one-day setup token and queues the invitation to the employee's personal email.
+     */
     private function issueSetup(Employee $employee): void
     {
         $token = Str::random(64);
@@ -86,6 +95,9 @@ final class EmployeeAccountService
         Mail::to($employee->personal_email)->queue($invitation);
     }
 
+    /**
+     * Consumes the one-use invitation, saves the employee-selected password, and revokes any existing tokens.
+     */
     public function acceptSetup(string $token, string $password): void
     {
         DB::transaction(function () use ($token, $password) {
@@ -104,6 +116,9 @@ final class EmployeeAccountService
         });
     }
 
+    /**
+     * Enables or suspends the linked user after checking the actor's authority and the employee's access eligibility.
+     */
     public function setAccess(Employee $employee, User $actor, bool $enabled): void
     {
         abort_unless($actor->can(Permission::EmployeeAccountSuspensionUpdate->value) && $actor->can(Permission::EmployeeUpdate->value), 403);
@@ -125,6 +140,9 @@ final class EmployeeAccountService
         });
     }
 
+    /**
+     * Applies the configured pre-joining and notice-period rules and denies access after the last working date.
+     */
     public function employeeEligibleForAccess(Employee $employee): bool
     {
         if ($employee->trashed() || ($employee->last_working_date !== null && $employee->last_working_date < today()->toDateString())) {
@@ -141,6 +159,9 @@ final class EmployeeAccountService
         return in_array($employee->status, [EmployeeStatus::Active, EmployeeStatus::Probation], true);
     }
 
+    /**
+     * Updates the linked user's access flag and revokes their API tokens on suspension.
+     */
     public function setSuspension(Employee $employee, bool $suspended): void
     {
         $user = $employee->user;
@@ -153,6 +174,9 @@ final class EmployeeAccountService
         }
     }
 
+    /**
+     * Rechecks the date and pending exit before disabling a linked account in the scheduled sweep.
+     */
     public function suspendAfterDeboarding(Employee $employee): void
     {
         DB::transaction(function () use ($employee) {

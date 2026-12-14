@@ -24,6 +24,9 @@ final class OffboardingService
         private readonly OffboardingReadinessService $readiness,
     ) {}
 
+    /**
+     * Checks exit readiness, saves any clearance documents, dates deboarding, and disables HRMS access.
+     */
     public function finishDeboard(int $id, array $files, int $actor, array $metadata): void
     {
         $paths = [];
@@ -54,6 +57,9 @@ final class OffboardingService
         }
     }
 
+    /**
+     * Records or edits a pending resignation or termination and suspends access if the last working date has passed.
+     */
     public function saveResignation(array $data, bool $canChangeExitDetails): void
     {
         DB::transaction(function () use ($data, $canChangeExitDetails) {
@@ -94,6 +100,9 @@ final class OffboardingService
         });
     }
 
+    /**
+     * Clears an eligible pending resignation and restores the employment status while preserving account access settings.
+     */
     public function revokeResignation(int $id): void
     {
         DB::transaction(function () use ($id) {
@@ -120,6 +129,9 @@ final class OffboardingService
         });
     }
 
+    /**
+     * Moves an unexpired notice period to a later date and clears approval for the previous dates.
+     */
     public function extendNoticePeriod(Employee $employee, array $data): void
     {
         DB::transaction(function () use ($employee, $data) {
@@ -136,6 +148,9 @@ final class OffboardingService
         });
     }
 
+    /**
+     * Checks that separation and notice dates are consistent with joining and resignation acceptance.
+     */
     private function validateDates(Employee $employee): void
     {
         $last = CarbonImmutable::parse($employee->last_working_date)->toDateString();
@@ -149,6 +164,9 @@ final class OffboardingService
         }
     }
 
+    /**
+     * Returns unrecovered assigned assets and on-hold salaries for the employee's clearance review.
+     */
     public function getDuesData(Employee $employee): array
     {
         $assets = Schema::hasTable('assets') ? $employee->assignedAssets()
@@ -165,6 +183,9 @@ final class OffboardingService
         return ['unrecovered_assets' => $assets, 'on_hold_salaries' => $salaries];
     }
 
+    /**
+     * Closes and timestamps an exit after deboarding, clearance, approval, and payment recording are complete.
+     */
     public function completeFnf(Employee $employee, User $actor): void
     {
         abort_unless($actor->can(Permission::EmployeeSettlementComplete->value), 403);

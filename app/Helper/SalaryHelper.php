@@ -8,6 +8,9 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
 if (! function_exists('getTotalWorkingDaysOfMonth')) {
+    /**
+     * Counts weekdays in the supplied salary period for payroll calculations.
+     */
     function getTotalWorkingDaysOfMonth($month, $year, Carbon|false $salaryStartDate, Carbon|false $salaryEndDate)
     {
         // Function returns days count of month except Sat & Sun
@@ -45,6 +48,9 @@ if (! function_exists('getTotalWorkingDaysOfMonth')) {
 }
 
 if (! function_exists('getPaidHolidaysOfMonth')) {
+    /**
+     * Finds the paid, non-discretionary holidays in the selected salary period.
+     */
     function getPaidHolidaysOfMonth($month, $year, Carbon|false $salaryStartDate, Carbon|false $salaryEndDate)
     {
         // $allHolidays = Holiday::whereMonth('date', $month)->whereYear('date', $year)->where('is_discretionary', 0)->get();
@@ -63,6 +69,9 @@ if (! function_exists('getPaidHolidaysOfMonth')) {
 }
 
 if (! function_exists('getMonthlyRetentionAmount')) {
+    /**
+     * Calculates the employee's monthly retention amount from their salary under the payroll threshold rules.
+     */
     function getMonthlyRetentionAmount($basicSalary, $retentionTillDate, $isPromoted)
     {
         $employeeMonthlySalary = ($basicSalary / 12);
@@ -87,6 +96,9 @@ if (! function_exists('getMonthlyRetentionAmount')) {
 }
 
 if (! function_exists('getExtraWorkingDay')) {
+    /**
+     * Finds extra working days eligible for the employee's salary calculation during the period.
+     */
     function getExtraWorkingDay($employee, $month, $year, Carbon|false $salaryStartDate, Carbon|false $salaryEndDate)
     {
         // TODO:: EWD handling needs to be changed, equivalent paid leaves (if casual leaves present in the cycle then they will be adjusted) should be credited instead of payouts.

@@ -15,6 +15,9 @@ use Illuminate\Http\Request;
 
 class AssetService
 {
+    /**
+     * Lists assets already assigned to employees.
+     */
     public function index()
     {
         if (auth()->user()->hasPermissionTo('asset_read')) {
@@ -26,6 +29,9 @@ class AssetService
         }
     }
 
+    /**
+     * Loads employees and asset categories for a new asset assignment.
+     */
     public function create()
     {
         if (auth()->user()->hasPermissionTo('asset_create')) {
@@ -38,6 +44,9 @@ class AssetService
         }
     }
 
+    /**
+     * Assigns an inventory item to an employee.
+     */
     public function store(Request $request)
     {
         if (auth()->user()->hasPermissionTo('asset_create')) {
@@ -63,6 +72,9 @@ class AssetService
         }
     }
 
+    /**
+     * Loads an assignment with the employee, asset category, and inventory type options needed to edit it.
+     */
     public function edit($id)
     {
         if (auth()->user()->hasPermissionTo('asset_update')) {
@@ -79,6 +91,9 @@ class AssetService
         }
     }
 
+    /**
+     * Updates the assignment and reconciles the affected inventory stock.
+     */
     public function update(Request $request, $id)
     {
         if (auth()->user()->hasPermissionTo('asset_update')) {
@@ -109,6 +124,9 @@ class AssetService
         }
     }
 
+    /**
+     * Records the return of assigned equipment and updates its availability in inventory.
+     */
     public function recover(Request $request)
     {
         if (auth()->user()->hasPermissionTo('asset_recover')) {
@@ -136,6 +154,9 @@ class AssetService
         }
     }
 
+    /**
+     * Closes a consumed assignment by recording the recovered flag and date.
+     */
     public function markConsumed(Request $request)
     {
         if (auth()->user()->hasPermissionTo('asset_recover')) {
@@ -152,6 +173,9 @@ class AssetService
         }
     }
 
+    /**
+     * Lists the repair expenses recorded against an asset.
+     */
     public function repairExpenses()
     {
         $repairExpenses = AssetRepairExpense::orderBy('created_at', 'desc')->get();
@@ -159,6 +183,9 @@ class AssetService
         return compact('repairExpenses');
     }
 
+    /**
+     * Loads the information needed to enter a repair expense for an asset.
+     */
     public function createRepairExpense(Request $request)
     {
         $repairExpense = new AssetRepairExpense;
@@ -180,6 +207,9 @@ class AssetService
         }
     }
 
+    /**
+     * Loads the selected asset repair expense for editing.
+     */
     public function editRepairExpenses($id)
     {
         $repairExpense = AssetRepairExpense::where('id', $id)->first();
@@ -190,6 +220,9 @@ class AssetService
         }
     }
 
+    /**
+     * Saves revised repair expense details for the asset.
+     */
     public function updateRepairExpenses(Request $request, $id)
     {
         $repairExpense = AssetRepairExpense::where('id', $id)->first();
@@ -213,6 +246,9 @@ class AssetService
         }
     }
 
+    /**
+     * Lists asset types for the selected inventory category.
+     */
     public function fetchAssetType(Request $request)
     {
         $assetTypes = AssetType::where('category_id', $request->id)->where('is_consumable', '0')->with('availableStock')->withCount('availableStock')->get();
@@ -221,6 +257,9 @@ class AssetService
         return response()->json(['data' => $assetTypes]);
     }
 
+    /**
+     * Looks up assignable stock for an asset type.
+     */
     public function fetchAssetStock(Request $request)
     {
         $stocks = [];
@@ -236,6 +275,9 @@ class AssetService
         return response()->json(['data' => $stocks]);
     }
 
+    /**
+     * Stores the uploaded image for an asset repair expense.
+     */
     public function storeMedia($file, $filename)
     {
         if (! empty($file)) {
@@ -250,6 +292,9 @@ class AssetService
         }
     }
 
+    /**
+     * Changes the assignment status of the selected asset.
+     */
     public function toggleStatus(Request $request)
     {
         $data = $request->validate(['id' => ['required', 'integer'], 'status' => ['required', 'in:0,1']]);

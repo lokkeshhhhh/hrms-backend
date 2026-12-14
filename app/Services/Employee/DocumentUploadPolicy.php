@@ -10,6 +10,9 @@ final class DocumentUploadPolicy
 {
     public const FILE_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'tif', 'tiff', 'doc', 'docx', 'xls', 'xlsx'];
 
+    /**
+     * Builds upload validation from the document type's allowed formats, size, and required metadata.
+     */
     public static function rules(
         EmployeeDocumentType $type,
         string $file = 'document',
@@ -34,6 +37,9 @@ final class DocumentUploadPolicy
         return $rules;
     }
 
+    /**
+     * Applies current document policy again when the service writes a submission.
+     */
     public static function validate(EmployeeDocumentType $type, UploadedFile $file, array $metadata): array
     {
         // Check the current policy again once the request is locked for submission.
@@ -45,6 +51,9 @@ final class DocumentUploadPolicy
         return $data['metadata'] ?? [];
     }
 
+    /**
+     * Requires a metadata field alongside the upload only when the document policy calls for it.
+     */
     private static function metadataRules(?bool $required, string $file, string ...$rules): array
     {
         return [$required ? "required_with:$file" : 'nullable', ...$rules];
