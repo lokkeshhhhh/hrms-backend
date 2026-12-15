@@ -93,6 +93,7 @@ final class OffboardingService
                 $employee->forceFill(['offboarding_review' => (object) $review]);
             }
             $employee->save();
+            app(EmploymentSetupService::class)->initializeLeaveQuotas($employee);
 
             if ($employee->last_working_date < today()->toDateString()) {
                 $this->accounts->setSuspension($employee, true);
@@ -126,6 +127,7 @@ final class OffboardingService
                 'fnf_date' => null,
             ]);
             $employee->forceFill(['offboarding_review' => (object) []])->save();
+            app(EmploymentSetupService::class)->initializeLeaveQuotas($employee);
         });
     }
 
@@ -145,6 +147,7 @@ final class OffboardingService
             $review = $employee->offboarding_review ?? [];
             unset($review['separation_approval']);
             $employee->forceFill(['offboarding_review' => (object) $review])->save();
+            app(EmploymentSetupService::class)->initializeLeaveQuotas($employee);
         });
     }
 

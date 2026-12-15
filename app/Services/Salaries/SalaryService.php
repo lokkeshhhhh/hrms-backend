@@ -2,6 +2,7 @@
 
 namespace App\Services\Salaries;
 
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Events\ActivityLog;
 use App\Exports\BankSheetExport;
 use App\Exports\SalaryExport;
@@ -120,17 +121,17 @@ class SalaryService
         }])->withCount(['Leaves as total_pending_leaves' => function (Builder $query) {
             $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('status', 2);
         }, 'Leaves as total_approved_paid_leaves' => function (Builder $query) {
-            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('leave_type_id', config('variable.paid_leave_type_id'))->where('status', '1');
+            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('leave_type_id', PolicyLeaveType::Paid->id())->where('status', '1');
         }, 'Leaves as total_approved_discretionary_leaves' => function (Builder $query) {
-            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('leave_type_id', config('variable.discretionary_holiday_leave_type_id'))->where('status', '1');
+            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('leave_type_id', PolicyLeaveType::DiscretionaryHoliday->id())->where('status', '1');
         }, 'Leaves as pending_ewds' => function (Builder $query) {
-            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(config('variable.working_leave_type_id'))->where('status', 2);
+            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(PolicyLeaveType::ExtraWorkingDay->id())->where('status', 2);
         }, 'Leaves as approved_ewds' => function (Builder $query) {
-            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(config('variable.working_leave_type_id'))->approved();
+            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(PolicyLeaveType::ExtraWorkingDay->id())->approved();
         }, 'Leaves as pending_wfhs' => function (Builder $query) {
-            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(config('variable.work_from_home_type_id'))->pending();
+            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(PolicyLeaveType::WorkFromHome->id())->pending();
         }, 'Leaves as approved_wfhs' => function (Builder $query) {
-            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(config('variable.work_from_home_type_id'))->approved();
+            $query->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->ofType(PolicyLeaveType::WorkFromHome->id())->approved();
         }, 'Tickets as total_pending_tickets' => function (Builder $query) {
             $query->whereBetween('created_at', [$this->salaryStartDate, $this->salaryEndDate])->whereIn('status', ['0', '1']);
         }, 'Expenses as total_pending_expenses' => function (Builder $query) {
@@ -179,9 +180,11 @@ class SalaryService
         $employee->hd_flag_logs = $hdCount;
         $existingSalaryBifurcation = $employee->SalaryBifurcations->first();
         $employee->pending_retention_amount = $existingSalaryBifurcation ? $existingSalaryBifurcation->basic_salary * 2.5 - $employee->total_retention : null;
-        $paidLeaves = $employee->total_approved_paid_leaves;
-        $discretionaryLeaves = $employee->total_approved_discretionary_leaves;
-        $unsanctionedLeaves = Leave::where('employee_id', $employee->id)->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('leave_type_id', config('variable.unsanctioned_leave_type_id'))->where('status', '1')->get()->each(function (Leave $unsanctionedLeave) use ($employee) {
+        $paidLeaves = (float) Leave::of($employee->id)->ofType(PolicyLeaveType::Paid->id())->approved()
+            ->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->sum('quantity');
+        $discretionaryLeaves = (float) Leave::of($employee->id)->ofType(PolicyLeaveType::DiscretionaryHoliday->id())->approved()
+            ->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->sum('quantity');
+        $unsanctionedLeaves = Leave::where('employee_id', $employee->id)->whereBetween('date', [$this->salaryStartDate, $this->salaryEndDate])->where('leave_type_id', PolicyLeaveType::Unsanctioned->id())->where('status', '1')->get()->each(function (Leave $unsanctionedLeave) use ($employee) {
             $unsanctionedLeave->user_id = $employee->user_id;
             [$isFraudActivity, $attendanceLog] = $this->checkForAttendanceFraud($unsanctionedLeave);
             if ($isFraudActivity) {

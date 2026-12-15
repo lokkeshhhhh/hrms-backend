@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\FormatApiResponse;
 use App\Support\ApiPayload;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(fn (): bool => true);
         $exceptions->respond(function (Response $response, Throwable $error, Request $request): Response {
             $route = $request->route();
+            if ($request->is('api/v1/leave*', 'api/v1/manager/leaves') && $error instanceof QueryException) {
+                $status = match ($error->errorInfo[0] ?? null) {
+                    '23P01', '23503', '23505' => 409,
+                    '23514', '22003' => 422,
+                    default => null,
+                };
+                if ($status) {
+                    return ApiPayload::send(message: $status === 409
+                        ? 'The change conflicts with an existing leave record or history.'
+                        : 'The change violates leave policy or balance constraints.', code: $status);
+                }
+            }
+
             if ($request->is('api/*')) {
                 if ($response->getStatusCode() >= 500) {
                     $response = response()->json(['message' => 'The operation could not be completed.'], $response->getStatusCode());

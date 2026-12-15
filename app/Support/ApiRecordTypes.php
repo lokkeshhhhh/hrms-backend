@@ -22,6 +22,14 @@ final class ApiRecordTypes
         'submission_id' => 'employee_documents', 'document_fields' => 'employee_document_types',
         'keyperson_ids' => 'headquarter_key_persons',
         'order_id' => 'dropdowns', 'dropdown_id' => 'dropdowns', 'created_by' => 'users',
+        'leave_id' => 'leaves', 'leave_type_id' => 'leave_types', 'rejection_leave_type_id' => 'leave_types',
+        'employee_ids' => 'employees', 'leave_year_id' => 'leave_years', 'leave_quota_id' => 'leave_quotas',
+        'leave_policy_id' => 'leave_policies', 'leave_policy_rule_id' => 'leave_policy_rules',
+        'leave_policy_assignment_id' => 'leave_policy_assignments', 'leave_cycle_run_id' => 'leave_cycle_runs',
+        'reversal_of_id' => 'leave_logs', 'converted_from_id' => 'leaves', 'applicant_id' => 'users',
+        'actor_id' => 'users', 'assigned_by' => 'users',
+
+        'manager_id' => 'users', 'assigner_id' => 'users', 'assigned_to' => 'users', 'given_by' => 'users',
         'asset_stock_id' => 'asset_stocks', 'asset_type_id' => 'asset_types',
         'salary_bifurcation_master_id' => 'salary_bifurcation_masters',
     ];
@@ -43,6 +51,14 @@ final class ApiRecordTypes
         'latest_submission' => 'employee_documents', 'submissions' => 'employee_documents',
         'career_history' => 'career_histories', 'employee_career' => 'career_histories',
         'dropdown' => 'dropdowns', 'order' => 'dropdowns',
+        'leave' => 'leaves', 'leaves' => 'leaves', 'pending_leaves' => 'leaves', 'approved_leaves' => 'leaves',
+        'rejected_leaves' => 'leaves', 'cancelled_leaves' => 'leaves', 'upcoming_leaves' => 'leaves',
+        'leave_type' => 'leave_types', 'leave_types' => 'leave_types', 'assignable_leave_types' => 'leave_types',
+        'leave_approval' => 'leave_approvals', 'leave_year' => 'leave_years', 'leave_policy' => 'leave_policies',
+        'leave_quota' => 'leave_quotas', 'leave_quotas' => 'leave_quotas', 'leave_quota_logs' => 'leave_logs',
+        'paid_quota' => 'leave_quotas', 'paid_des_quota' => 'leave_quotas', 'wfh_quota' => 'leave_quotas', 'casual_quota' => 'leave_quotas',
+        'latest_remark' => 'leave_remarks', 'holiday' => 'holidays', 'holidays' => 'holidays',
+        'manager' => 'users', 'assigner' => 'users',
         'unrecovered_assets' => 'assets', 'asset_stock' => 'asset_stocks', 'asset_type' => 'asset_types',
         'on_hold_salaries' => 'salaries', 'last_payout' => 'salaries',
     ];
@@ -50,6 +66,8 @@ final class ApiRecordTypes
     public const RAW_PATHS = [
         'user.show' => ['user', 'users'], 'user.update' => ['user', 'users'], 'user.destroy' => ['user', 'users'],
         'user.forceDelete' => ['id', 'users'], 'role.update' => ['id', 'roles'], 'permission.update' => ['id', 'permissions'],
+        'leaves.holidays.update' => ['id', 'holidays'],
+        'leaves.holidays.destroy' => ['id', 'holidays'],
         'employee.view' => ['id', 'employees'], 'employee.destroy' => ['id', 'employees'],
         'employee.destroyNew' => ['id', 'employees'], 'employee.career.view' => ['id', 'career_histories'],
         'employee.career.edit' => ['id', 'career_histories'],
@@ -79,6 +97,18 @@ final class ApiRecordTypes
         'designation.toggleStatus' => 'designations',
     ];
 
+    /** Route-specific mappings for inputs whose names are shared by unrelated modules. */
+    public const LEAVE_INPUTS = [
+        'leaves.store' => ['type' => 'leave_types', 'employee' => 'employees'],
+        'leaves.preview' => ['type' => 'leave_types', 'employee' => 'employees'],
+        'leaves.update' => ['type' => 'leave_types'],
+        'leaves.application-options' => ['employee' => 'employees'],
+        'leaves.filter' => ['employee' => 'users'],
+        'leaves.quotas.store' => ['employees' => 'employees', 'types' => 'leave_types'],
+        'leaves.quotas.monthly.store' => ['employees' => 'employees'],
+        'leaves.quotas.logs.filter' => ['employee' => 'employees', 'leave_type' => 'leave_types'],
+    ];
+
     /**
      * Selects the record type the public identifier middleware uses for top-level response IDs.
      */
@@ -99,6 +129,8 @@ final class ApiRecordTypes
             'designation.index', 'designation.store', 'designation.view', 'designation.update' => 'designations',
             'headquarters.index', 'headquarters.store', 'headquarters.view', 'headquarters.update' => 'headquarters',
             'activityLog' => 'activity_logs',
+            'leaves.remarks' => 'leave_remarks',
+            'leaves.managers.index' => 'users',
             'employee.fetchSubDepartmentAndDesignation', 'department.fetchDesignation' => match ($resource) {
                 'designations' => 'designations', 'sub-departments' => 'sub_departments',
                 'skills' => 'skills', 'vacancies' => 'job_vacancies',

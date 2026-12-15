@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\ReconcileAbsentEmployees as ActionsReconcileAbsentEmployees;
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Models\AttendanceLog;
 use App\Models\Employee;
 use App\Models\Holiday;
@@ -54,7 +55,7 @@ class ReconcileAbsentEmployees extends Command
         //             if ($leave) {
         //                 $leaveType = $leave->leave_type_id;
         //             } else {
-        //                 $leaveType = config('variable.unsanctioned_leave_type_id');
+        //                 $leaveType = PolicyLeaveType::Unsanctioned->id();
         //             }
         //         }
 
@@ -68,7 +69,7 @@ class ReconcileAbsentEmployees extends Command
         //         $attendanceLog->save();
         //     } else {
 
-        //         $leave = Leave::where('employee_id', $employee->id)->whereDate('date', $currentDate)->where('leave_type_id', config('variable.work_from_home_type_id'))->where('status', '1')->first();
+        //         $leave = Leave::where('employee_id', $employee->id)->whereDate('date', $currentDate)->where('leave_type_id', PolicyLeaveType::WorkFromHome->id())->where('status', '1')->first();
         //         if ($leave) {
         //             AttendanceLog::updateOrCreate([
         //                 'id'   => $latestAttendanceLog->id,

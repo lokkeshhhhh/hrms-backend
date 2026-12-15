@@ -4,6 +4,7 @@ namespace App\Services\Attendance;
 
 use App\Actions\ReconcileAbsentEmployees;
 use App\Enums\Employee\EmployeeStatus;
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Models\AssignedBadge;
 use App\Models\Attendance;
 use App\Models\AttendanceLog;
@@ -70,17 +71,22 @@ class AttendanceService
             $latestAttendance = Attendance::where('user_id', $userId)->latest()->first();
             $carbonNow = Carbon::now();
             $todaysDate = $carbonNow->format('Y-m-d');
-            /** @var Leave|null */
-            $existingApprovedLeave = Leave::where('employee_id', $employee->id)->whereDate('date', $carbonNow)->whereNotIn('leave_type_id', [config('variable.work_from_home_type_id'), config('variable.working_leave_type_id')])->approved()->first();
+            $approvedAbsences = Leave::of($employee->id)->where('date', $carbonNow->toDateString())
+                ->whereNotIn('leave_type_id', array_filter([PolicyLeaveType::WorkFromHome->id(), PolicyLeaveType::ExtraWorkingDay->id()]))
+                ->approved()->get(['duration', 'quantity']);
+            $existingApprovedLeave = $approvedAbsences->first();
             // Disallow clock-in if approved leave exists and is not a half day leave.
-            if ($existingApprovedLeave && $existingApprovedLeave->duration !== 'half') {
+            if ($approvedAbsences->sum('quantity') >= 1) {
                 return response()->json(['error' => 'You have an approved leave for today. In order to clock-in, the leave must be cancelled first.']);
             }
             /** @var Leave|null */
             $todaysWfhOrEwd = Leave::where('employee_id', $employee->id)->where(function (Builder $query) {
                 $query->whereNotIn('status', [0, 3]);
-            })->whereDate('date', $carbonNow)->whereIn('leave_type_id', [config('variable.work_from_home_type_id'), config('variable.working_leave_type_id')])->first();
-            if ($todaysWfhOrEwd && $todaysWfhOrEwd->is_sanctioned || $employee->is_wfh == 1) {
+            })->whereDate('date', $carbonNow)->whereIn('leave_type_id', [PolicyLeaveType::WorkFromHome->id(), PolicyLeaveType::ExtraWorkingDay->id()])->first();
+            if ($todaysWfhOrEwd && ! $todaysWfhOrEwd->leavePolicyRule->clock_in_allowed) {
+                return response()->json(['error' => 'Clock-in is disabled for this leave type.'], 422);
+            }
+            if (($todaysWfhOrEwd && $todaysWfhOrEwd->is_sanctioned && $todaysWfhOrEwd->leavePolicyRule->geofencing_exempt) || $employee->is_wfh == 1) {
                 $lat = $request->latitude;
                 $long = $request->longitude;
                 $response = Http::post('https://maps.googleapis.com/maps/api/geocode/json?latlng='.$lat.','.$long.'&sensor=true/false&key='.config('variable.geocode_key'));
@@ -127,7 +133,7 @@ class AttendanceService
                         } else {
                             $late = 0;
                         }
-                        if ($existingApprovedLeave && $existingApprovedLeave->duration == 'half') {
+                        if ($existingApprovedLeave && $existingApprovedLeave->duration !== 'single') {
                             // DO NOT consider late in case of half day leaves (as per current system).
                             $late = 0;
                         }
@@ -188,7 +194,7 @@ class AttendanceService
                 } else {
                     $late = 0;
                 }
-                if ($existingApprovedLeave && $existingApprovedLeave->duration == 'half') {
+                if ($existingApprovedLeave && $existingApprovedLeave->duration !== 'single') {
                     // DO NOT consider late in case of half day leaves (as per current system).
                     $late = 0;
                 }
@@ -241,13 +247,15 @@ class AttendanceService
             $carbonNow = Carbon::now();
             /** @var Employee */
             $employee = Employee::where('user_id', $userId)->select(['id', 'user_id', 'is_wfh'])->first();
-            /** @var Leave|null */
-            $existingApprovedLeave = Leave::where('employee_id', $employee->id)->whereDate('date', $carbonNow)->whereNotIn('leave_type_id', [config('variable.work_from_home_type_id'), config('variable.working_leave_type_id')])->approved()->first();
+            $approvedAbsences = Leave::of($employee->id)->where('date', $carbonNow->toDateString())
+                ->whereNotIn('leave_type_id', array_filter([PolicyLeaveType::WorkFromHome->id(), PolicyLeaveType::ExtraWorkingDay->id()]))
+                ->approved()->get(['duration', 'quantity']);
+            $existingApprovedLeave = $approvedAbsences->first();
             // Disallow clockout if approved leave exists and is not a half day leave
             // (if an employee forgot to clockout yesterday and is trying to clockout
             // today in office location despite a full day leave, they can do the same
             // the next day with no difference in outcome).
-            if ($existingApprovedLeave && $existingApprovedLeave->duration !== 'half') {
+            if ($approvedAbsences->sum('quantity') >= 1) {
                 return response()->json(['error' => 'You have an approved leave for today. In order to clock-out, the leave must be cancelled first.']);
             }
             if (is_null($attendance)) {
@@ -296,8 +304,8 @@ class AttendanceService
             /** @var Leave|null */
             $todaysWfhOrEwd = Leave::where('employee_id', $employee->id)->where(function (Builder $query) {
                 $query->whereNotIn('status', [0, 3]);
-            })->whereDate('date', $carbonNow)->whereIn('leave_type_id', [config('variable.work_from_home_type_id'), config('variable.working_leave_type_id')])->first();
-            if ($todaysWfhOrEwd && $todaysWfhOrEwd->is_sanctioned || $employee->is_wfh == 1) {
+            })->whereDate('date', $carbonNow)->whereIn('leave_type_id', [PolicyLeaveType::WorkFromHome->id(), PolicyLeaveType::ExtraWorkingDay->id()])->first();
+            if (($todaysWfhOrEwd && $todaysWfhOrEwd->is_sanctioned && $todaysWfhOrEwd->leavePolicyRule->geofencing_exempt) || $employee->is_wfh == 1) {
                 $lat = $request->latitude;
                 $long = $request->longitude;
                 $response = Http::post('https://maps.googleapis.com/maps/api/geocode/json?latlng='.$lat.','.$long.'&sensor=true/false&key='.config('variable.geocode_key'));
@@ -339,13 +347,13 @@ class AttendanceService
                     /** @var Leave|null */
                     $attendanceDateWfhOrEwd = Leave::where('employee_id', $employee->id)->where(function (Builder $query) {
                         $query->whereNotIn('status', [2, 3]);
-                    })->whereDate('date', $attendanceLog->date)->whereIn('leave_type_id', [config('variable.work_from_home_type_id'), config('variable.working_leave_type_id')])->first();
+                    })->whereDate('date', $attendanceLog->date)->whereIn('leave_type_id', [PolicyLeaveType::WorkFromHome->id(), PolicyLeaveType::ExtraWorkingDay->id()])->first();
                     if ($attendanceDateWfhOrEwd) {
                         $attendanceLog->is_half = 0;
                         // Set as absent for WFH/EWD leaves (to be updated later on leave approval/log reconciliation).
                     } elseif ($attendanceLog->total_duration >= 28800) {
                         $attendanceLog->is_half = 2;
-                    } elseif ($attendanceLog->total_duration >= 14400 || $existingApprovedLeave && $existingApprovedLeave->duration == 'half' || $halfDayLeaveOfPreviousDay && $old === 1) {
+                    } elseif ($attendanceLog->total_duration >= 14400 || $existingApprovedLeave && $existingApprovedLeave->duration !== 'single' || $halfDayLeaveOfPreviousDay && $old === 1) {
                         $attendanceLog->is_half = 1;
                     } else {
                         $attendanceLog->is_half = 0;
@@ -614,12 +622,12 @@ class AttendanceService
                 $unsanctionedLeaves = 0;
                 $totalClockedInDuration = 0;
                 $totalLoggedDuration = 0;
-                $paidLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.paid_leave_type_id'))->whereMonth('date', $month)->whereYear('date', $selectedYear)->count();
-                $wfhLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.work_from_home_type_id'))->whereMonth('date', $month)->whereYear('date', $selectedYear)->count();
-                $unsanctionedLeaves = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.unsanctioned_leave_type_id'))->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
-                $allCasualLeaves = Leave::where('employee_id', $employee->id)->whereNotIn('leave_type_id', [config('variable.work_from_home_type_id'), config('variable.paid_leave_type_id')])->whereMonth('date', $request->month)->whereYear('date', $request->year)->get();
+                $paidLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::Paid->id())->whereMonth('date', $month)->whereYear('date', $selectedYear)->count();
+                $wfhLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::WorkFromHome->id())->whereMonth('date', $month)->whereYear('date', $selectedYear)->count();
+                $unsanctionedLeaves = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::Unsanctioned->id())->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
+                $allCasualLeaves = Leave::where('employee_id', $employee->id)->whereNotIn('leave_type_id', array_filter([PolicyLeaveType::WorkFromHome->id(), PolicyLeaveType::Paid->id()]))->whereMonth('date', $request->month)->whereYear('date', $request->year)->get();
                 foreach ($allCasualLeaves as $casualLeave) {
-                    if ($casualLeave->duration == 'half') {
+                    if ($casualLeave->duration !== 'single') {
                         $casualLeaveCount += 0.5;
                     } else {
                         $casualLeaveCount += 1;
@@ -675,12 +683,12 @@ class AttendanceService
                 $unsanctionedLeaves = 0;
                 $totalClockedInDuration = 0;
                 $totalLoggedDuration = 0;
-                $paidLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.paid_leave_type_id'))->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
-                $wfhLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.work_from_home_type_id'))->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
-                $unsanctionedLeaves = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.unsanctioned_leave_type_id'))->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
-                $allCasualLeaves = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.casual_leave_type_id'))->whereMonth('date', $request->month)->whereYear('date', $request->year)->get();
+                $paidLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::Paid->id())->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
+                $wfhLeaveCount = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::WorkFromHome->id())->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
+                $unsanctionedLeaves = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::Unsanctioned->id())->whereMonth('date', $request->month)->whereYear('date', $request->year)->count();
+                $allCasualLeaves = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::LeaveWithoutPay->id())->whereMonth('date', $request->month)->whereYear('date', $request->year)->get();
                 foreach ($allCasualLeaves as $casualLeave) {
-                    if ($casualLeave->duration == 'half') {
+                    if ($casualLeave->duration !== 'single') {
                         $casualLeaveCount += 0.5;
                     } else {
                         $casualLeaveCount += 1;
@@ -770,13 +778,13 @@ class AttendanceService
                 $class = null;
                 $leave = Leave::where('employee_id', $attendanceLog->user->employee->id)->whereDate('date', $attendanceLog->date)->where('status', '1')->first();
                 if ($leave) {
-                    if ($leave->leave_type_id == config('variable.working_leave_type_id')) {
-                        $isHalf = $leave->duration == 'half' ? 1 : 2;
-                    } elseif ($leave->leave_type_id == config('variable.work_from_home_type_id')) {
+                    if ($leave->leave_type_id == PolicyLeaveType::ExtraWorkingDay->id()) {
+                        $isHalf = $leave->duration !== 'single' ? 1 : 2;
+                    } elseif ($leave->leave_type_id == PolicyLeaveType::WorkFromHome->id()) {
                         $isHalf = 2;
                         // WFH can only be taken for whole days
-                    } elseif ($leave->leave_type_id == config('variable.casual_leave_type_id') || $leave->leave_type_id == config('variable.unsanctioned_leave_type_id')) {
-                        $isHalf = $leave->duration == 'half' ? 1 : 0;
+                    } elseif ($leave->leave_type_id == PolicyLeaveType::LeaveWithoutPay->id() || $leave->leave_type_id == PolicyLeaveType::Unsanctioned->id()) {
+                        $isHalf = $leave->duration !== 'single' ? 1 : 0;
                     } else {
                         $isHalf = 0;
                         // Paid/Discretionary leave, can only be taken for full days so absent.
@@ -801,17 +809,17 @@ class AttendanceService
      */
     private function getLeaveName($leaveTypeId)
     {
-        if ($leaveTypeId == config('variable.unsanctioned_leave_type_id')) {
+        if ($leaveTypeId == PolicyLeaveType::Unsanctioned->id()) {
             [$name, $class] = ['Unsanctioned', 'danger'];
-        } elseif ($leaveTypeId == config('variable.paid_leave_type_id')) {
+        } elseif ($leaveTypeId == PolicyLeaveType::Paid->id()) {
             [$name, $class] = ['Paid', 'warning'];
-        } elseif ($leaveTypeId == config('variable.discretionary_holiday_leave_type_id')) {
+        } elseif ($leaveTypeId == PolicyLeaveType::DiscretionaryHoliday->id()) {
             [$name, $class] = ['Paid (D)', 'warning'];
-        } elseif ($leaveTypeId == config('variable.casual_leave_type_id')) {
+        } elseif ($leaveTypeId == PolicyLeaveType::LeaveWithoutPay->id()) {
             [$name, $class] = ['LWP', 'warning'];
-        } elseif ($leaveTypeId == config('variable.work_from_home_type_id')) {
+        } elseif ($leaveTypeId == PolicyLeaveType::WorkFromHome->id()) {
             [$name, $class] = ['WFH', 'info'];
-        } elseif ($leaveTypeId == config('variable.working_leave_type_id')) {
+        } elseif ($leaveTypeId == PolicyLeaveType::ExtraWorkingDay->id()) {
             [$name, $class] = ['EWD', 'warning'];
         } else {
             [$name, $class] = [null, null];

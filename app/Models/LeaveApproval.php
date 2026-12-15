@@ -2,29 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveApproval extends Model
 {
-    use HasFactory;
+    use HasFactory, HasPublicUuid;
 
     protected $table = 'leave_approvals';
 
-    protected $fillable = [
-        'leave_id',
-        'manager_id',
-        'status',
-    ];
-
-    /*
-        LeaveApproval::status = [
-            0 => 'Rejected',
-            1 => 'Approved',
-            2 => 'Pending'
-        ];
-    */
+    protected $guarded = ['id', 'uuid'];
 
     public function Leave(): BelongsTo
     {

@@ -2,60 +2,54 @@
 
 namespace App\Http\Controllers\Api\Leaves;
 
-use App\Http\Controllers\Api\ApiController;
-use App\Http\Requests\LeaveTypeRequest;
-use App\Services\Leaves\LeaveTypeService;
+use App\Http\Controllers\Controller;
+use App\Models\LeaveType;
+use App\Support\ApiPayload;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
-final class LeaveTypeController extends ApiController
+final class LeaveTypeController extends Controller
 {
-    public function __construct(private readonly LeaveTypeService $service) {}
-
-    /**
-     * Lists leave types for the module overview.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        return $this->respond($this->service->index());
+        return ApiPayload::paginated(LeaveType::query()
+            ->when($request->filled('search'), fn ($q) => $q->where('name', 'ilike', '%'.$request->string('search').'%'))
+            ->when($request->has('active'), fn ($q) => $q->where('status', $request->boolean('active')))
+            ->orderBy('name', $request->input('direction') === 'desc' ? 'desc' : 'asc')
+            ->paginate(min(100, max(1, $request->integer('per_page', 25)))));
     }
 
-    /**
-     * Returns an empty form payload for creating a leave type.
-     */
-    public function create()
+    public function show(LeaveType $leaveType)
     {
-        return $this->respond($this->service->create());
+        return ApiPayload::send($leaveType);
     }
 
-    /**
-     * Creates a leave type from the submitted data.
-     */
-    public function store(LeaveTypeRequest $request)
+    public function store(Request $request)
     {
-        return $this->respond($this->service->store($request));
+        return ApiPayload::send(LeaveType::create($this->validateType($request)), code: 201);
     }
 
-    /**
-     * Loads the leave type for editing.
-     */
-    public function edit($id)
+    public function update(Request $request, LeaveType $leaveType)
     {
-        return $this->respond($this->service->edit($id));
+        $leaveType->update($this->validateType($request, $leaveType));
+
+        return ApiPayload::send($leaveType);
     }
 
-    /**
-     * Saves changes to the selected leave type.
-     */
-    public function update(LeaveTypeRequest $request, $id)
+    public function destroy(LeaveType $leaveType)
     {
-        return $this->respond($this->service->update($request, $id));
+        $leaveType->update(['status' => false]);
+
+        return ApiPayload::send($leaveType);
     }
 
-    /**
-     * Changes the status of the selected leave type.
-     */
-    public function toggleStatus(Request $request)
+    private function validateType(Request $request, ?LeaveType $type = null): array
     {
-        return $this->respond($this->service->toggleStatus($request));
+        return $request->validate([
+            'name' => [$type ? 'sometimes' : 'required', 'string', 'max:150', Rule::unique('leave_types')->ignore($type?->id)],
+            'code' => [$type ? 'prohibited' : 'required', 'regex:/^[a-z][a-z0-9_]*$/D', 'max:64', 'unique:leave_types,code'],
+            'category' => ['sometimes', Rule::in(['paid', 'unpaid', 'work', 'special'])],
+            'status' => ['sometimes', 'boolean'],
+        ]);
     }
 }

@@ -7,6 +7,7 @@ use App\Enums\Permission;
 use App\Models\Employee;
 use App\Models\EmployeeSettlement;
 use App\Models\User;
+use App\Services\Leaves\LeaveSettlementService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +55,8 @@ final class EmployeeSettlementService
             $settlement = $employee->settlement;
             if ($settlement->approved_at === null) {
                 $this->assertResolutionItems($employee, $settlement);
+                app(EmploymentSetupService::class)->initializeLeaveQuotas($employee);
+                app(LeaveSettlementService::class)->settleExit($employee, $actor->id, $settlement->items);
                 $settlement->forceFill(['approved_at' => now(), 'approved_by' => $actor->id])->save();
                 activity('settlement')->performedOn($employee)->causedBy($actor)->event('approved')->log('Employee settlement approved');
             }

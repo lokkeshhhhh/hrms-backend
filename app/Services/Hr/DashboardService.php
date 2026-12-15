@@ -2,6 +2,7 @@
 
 namespace App\Services\Hr;
 
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\AttendanceLog;
@@ -69,8 +70,8 @@ final class DashboardService
             $worked = AttendanceLog::where('user_id', $user->id)->whereBetween('date', $cycle);
             $attendanceSeconds = (clone $worked)->pluck('total_duration')->sum(fn ($seconds) => (int) $seconds);
             $worked->where(fn ($query) => $query->whereNull('leave_type')->orWhereIn('leave_type', [
-                config('variable.work_from_home_type_id'),
-                config('variable.working_leave_type_id'),
+                PolicyLeaveType::WorkFromHome->id(),
+                PolicyLeaveType::ExtraWorkingDay->id(),
             ]));
             $holidays = Holiday::whereBetween('date', $cycle)->where('is_discretionary', 0)->pluck('date')->map(fn ($date) => CarbonImmutable::parse($date)->toDateString())->all();
             $workingDays = collect(CarbonPeriod::create($cycleStart, $cycleEnd))->filter(fn ($day) => $day->isWeekday() && ! in_array($day->toDateString(), $holidays, true))->count();

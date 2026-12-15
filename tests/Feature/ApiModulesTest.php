@@ -40,6 +40,22 @@ class ApiModulesTest extends TestCase
         $this->assertSame(['POST'], $routes->getByName('employee.career.edit')->methods());
     }
 
+    public function test_leave_routes_expose_lookup_data_and_resource_writes_without_form_routes(): void
+    {
+        $routes = app('router')->getRoutes();
+        foreach ($routes as $route) {
+            if (str_starts_with((string) $route->getName(), 'leaves.') && in_array('GET', $route->methods(), true)) {
+                $this->assertDoesNotMatchRegularExpression('~/(?:create|edit)(?:/|$)~', $route->uri());
+            }
+        }
+
+        $this->assertSame('api/v1/leaves/application-options', $routes->getByName('leaves.application-options')->uri());
+        $this->assertSame('api/v1/leaves/employees/{employee}/types', $routes->getByName('leaves.employees.types')->uri());
+        $this->assertSame(['POST'], $routes->getByName('leaves.store')->methods());
+        $this->assertContains('PATCH', $routes->getByName('leaves.update')->methods());
+        $this->getJson('/api/v1/leaves/application-options')->assertUnauthorized();
+    }
+
     public function test_each_permission_defines_valid_seed_metadata(): void
     {
         foreach (Permission::cases() as $permission) {

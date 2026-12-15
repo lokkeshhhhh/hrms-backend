@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\Leaves\HolidayAudience;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Holiday extends Model
 {
-    use HasFactory;
+    use HasFactory, HasPublicUuid;
 
     protected $table = 'holidays';
 
@@ -27,12 +29,12 @@ class Holiday extends Model
     // * Scopes
     public function scopeForEmployee(Builder $query): void
     {
-        $query->where('applicable_to', 1);
+        $query->where('applicable_to', HolidayAudience::Employee->value);
     }
 
     public function scopeForClient($query): void
     {
-        $query->where('applicable_to', 2);
+        $query->where('applicable_to', HolidayAudience::Client->value);
     }
 
     public function scopeDiscretionary(Builder $query): void

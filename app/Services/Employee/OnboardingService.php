@@ -41,7 +41,7 @@ final class OnboardingService
         $employee = null;
         try {
             return DB::transaction(function () use ($data, $actor, &$image, &$employee) {
-                $employee = $this->storeInitialData(Arr::except($data, ['profile_image', 'employee_code', 'work_email', 'code_reason', 'provision_account']));
+                $employee = $this->storeInitialData(Arr::except($data, ['profile_image', 'employee_code', 'work_email', 'code_reason', 'provision_account']), $actor);
                 if ($data['profile_image'] ?? null) {
                     $image = $this->photos->upload($employee, $data['profile_image'], $actor->id);
                 }
@@ -70,9 +70,11 @@ final class OnboardingService
     /**
      * Creates a candidate record and applies probation terms when the joining date and employment type are known.
      */
-    public function storeInitialData(array $data): Employee
+    public function storeInitialData(array $data, ?User $actor = null): Employee
     {
-        $employee = new Employee(Arr::except($data, ['is_probation', 'probation_period_days', 'probation_end_date', 'confirmation_date']) + [
+        $policyId = $data['leave_policy_id'] ?? null;
+        abort_if($policyId && ! $actor?->can(Permission::LeavePolicyAssign->value), 403);
+        $employee = new Employee(Arr::except($data, ['is_probation', 'probation_period_days', 'probation_end_date', 'confirmation_date', 'leave_policy_id']) + [
             'status' => EmployeeStatus::Onboarding,
             'employment_type' => null,
         ]);
@@ -81,9 +83,13 @@ final class OnboardingService
         } elseif (! empty($data['probation_period_days'])) {
             throw ValidationException::withMessages(['probation_period_days' => 'Set the joining date and employment type before defining probation.']);
         }
-        $employee->save();
 
-        return $employee;
+        return DB::transaction(function () use ($employee, $policyId, $actor) {
+            $employee->save();
+            $this->setup->assignLeavePolicy($employee, $policyId, $actor?->id);
+
+            return $employee;
+        });
     }
 
     /**

@@ -2,38 +2,28 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Enums\Leaves\LeaveLedgerType;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveLog extends Model
 {
-    use HasFactory;
+    use HasPublicUuid;
 
-    protected $table = 'leave_logs';
+    protected $guarded = ['id', 'uuid'];
 
-    protected $fillable = [
-        'assigner_id',
-        'employee_id',
-        'leave_type_id',
-        'count',
-        'is_credit',
-        'remarks',
-        'debit',
-        'credit',
-    ];
+    protected $hidden = ['idempotency_key'];
 
-    public function leave()
+    protected $casts = ['transaction_type' => LeaveLedgerType::class];
+
+    public function leaveQuota(): BelongsTo
     {
-        return $this->belongsTo(LeaveType::class, 'leave_type_id', 'id');
+        return $this->belongsTo(LeaveQuota::class);
     }
 
-    public function employee()
+    public function leave(): BelongsTo
     {
-        return $this->belongsTo(Employee::class);
-    }
-
-    public function assigner()
-    {
-        return $this->belongsTo(User::class, 'assigner_id', 'id');
+        return $this->belongsTo(Leave::class);
     }
 }

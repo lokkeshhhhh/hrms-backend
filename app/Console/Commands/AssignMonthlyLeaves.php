@@ -1,48 +1,33 @@
 <?php
 
-// ! NOT IN USE
-
-/* TODO: As the LeaveQuotaService class also creates leave_logs table records, before using this command,
-ensure that the assigner_id column of leave_logs is modified to accept null values. Reason: During the
-console command, there would be no way of determining the authenticated user id and hence it would be null.
-*/
-
 namespace App\Console\Commands;
 
+use App\Enums\Employee\EmployeeStatus;
 use App\Models\Employee;
-use App\Services\LeaveQuotaService;
+use App\Services\Leaves\LeaveAccrualService;
 use Illuminate\Console\Command;
 
-class AssignMonthlyLeaves extends Command
+final class AssignMonthlyLeaves extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'leaves:assign-monthly-leaves';
+    protected $signature = 'leaves:accrue {--date= : Effective date in YYYY-MM-DD format}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Assigns monthly leaves to active employees basis their role.';
+    protected $aliases = ['leaves:assign-monthly-leaves'];
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    protected $description = 'Initialize and accrue leave entitlements and apply joining and exit proration';
+
+    public function handle(LeaveAccrualService $accrual): int
     {
-        // TODO: Take confirmation for employee types (active/roles/hidden/intern) and update where clauses.
+        $date = $this->option('date') ?? today()->toDateString();
+        if (validator(['date' => $date], ['date' => 'date_format:Y-m-d|before_or_equal:today'])->fails()) {
+            $this->error('Specify an effective date on or before today.');
 
-        $employees = Employee::working()
-            ->whereNotNull('role_id')
-            ->with('user')
-            ->get();
+            return self::INVALID;
+        }
+        Employee::whereNotNull('joining_date')->where('joining_date', '<=', $date)
+            ->whereIn('status', [...EmployeeStatus::working(), ...EmployeeStatus::separating()])
+            ->eachById(fn (Employee $employee) => $accrual->initialize($employee, $date));
+        $this->info('Leave entitlement processing finished.');
 
-        $leaveQuotaService = new LeaveQuotaService($employees, 'credit');
-
-        $leaveQuotaService->create();
+        return self::SUCCESS;
     }
 }

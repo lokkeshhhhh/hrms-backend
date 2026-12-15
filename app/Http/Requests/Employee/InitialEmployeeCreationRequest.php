@@ -10,6 +10,7 @@ class InitialEmployeeCreationRequest extends EmployeeDetailsRequest
     {
         return $this->phoneRules() + $this->personalInformationRules() + $this->employmentRules()
             + EmployeeDetails::organizationRules($this->integer('department_id'), $this->integer('sub_department_id'), 'sometimes') + [
+                'leave_policy_id' => ['sometimes', 'integer', 'exists:leave_policies,id'],
                 'fname' => 'required|string|max:191',
                 'mname' => 'nullable|string|max:191',
                 'lname' => 'required|string|max:191',

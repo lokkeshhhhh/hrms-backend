@@ -58,13 +58,20 @@ final class ApiPublicIdentifiers
                 $value = json_decode($value, true) ?? $value;
             }
             $table = match (true) {
+                isset(ApiRecordTypes::LEAVE_INPUTS[$route][$path]) => ApiRecordTypes::LEAVE_INPUTS[$route][$path],
                 $path === 'id' => ApiRecordTypes::BODY_IDS[$route] ?? null,
                 $path === 'employee_id' && $route === 'employee.store' => null,
                 $path === 'role_id' && in_array($route, ['adminemployee.store', 'employee.store', 'employee.additionalWorkDetails'], true) => null,
                 $path === 'permission' && in_array($route, ['role.store', 'role.update'], true) => 'permissions',
                 default => ApiRecordTypes::RELATION_FIELDS[Str::snake((string) $key)] ?? null,
             };
-            if ($table !== null && is_array($value) && array_is_list($value)) {
+            if ($route === 'leaves.quotas.monthly.store' && $path === 'count' && is_array($value)) {
+                $data[$key] = [];
+                foreach ($value as $type => $quantities) {
+                    $typeId = $ids->internal('leave_types', $type, 'count.'.$type);
+                    $data[$key][$typeId] = $quantities;
+                }
+            } elseif ($table !== null && is_array($value) && array_is_list($value)) {
                 $data[$key] = array_map(
                     fn ($entry, $index) => $entry === null ? null : $ids->internal($table, $entry, $path.'.'.$index),
                     $value,

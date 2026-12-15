@@ -2,11 +2,10 @@
 
 namespace App\Services\Timelogs;
 
-use App\Actions\CreateLeaveRemark;
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Http\Requests\Timelogs\StoreTimelogRequest;
 use App\Models\Attendance;
 use App\Models\Employee;
-use App\Models\Holiday;
 use App\Models\Leave;
 use App\Models\Project;
 use App\Models\ProjectEmployee;
@@ -15,6 +14,7 @@ use App\Models\Task;
 use App\Models\TaskEmployee;
 use App\Models\Timelog;
 use App\Models\User;
+use App\Services\Leaves\LeaveService;
 use App\Support\ApiPayload;
 use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -370,40 +370,28 @@ class TimelogService
      */
     public function storeWorkingLeave(Request $request)
     {
-        $date = Carbon::createFromFormat('d/m/Y', $request->date);
-        if ($date < Carbon::now()->subDays(15)) {
-            return ApiPayload::result('error', "Request can't be applied after 15 days of date.");
-        }
-        $existingWorkingDayLeave = Leave::where('employee_id', auth()->user()->employee->id)->where('date', date('Y-m-d', strtotime($date)))->where('leave_type_id', config('variable.working_leave_type_id'))->first();
-        if ($existingWorkingDayLeave) {
-            return ApiPayload::result('error', 'A working day request for this date already exists, please check and retry.');
-        }
-        $existingHoliday = Holiday::whereDate('date', $date)->forEmployee()->nonDiscretionary()->exists();
-        if (! ($date->isSaturday() || $date->isSunday() || $existingHoliday)) {
-            return ApiPayload::result('error', "Please check date as it's not a weekend or a holiday.");
-        }
-        $project = Project::where('id', $request->project_id)->first();
-        if (is_null($project)) {
-            return ApiPayload::result('error', 'Project not found, please retry.');
-        }
-        $task = TaskEmployee::where('id', $request->task_id)->with('task:id,name')->first();
-        $taskName = $task->task->name;
-        $requestedBy = User::where('id', $request->requested_by)->select(['id', 'name'])->first();
-        $leave = new Leave;
-        $leave->employee_id = auth()->user()->employee->id;
-        $leave->leave_type_id = config('variable.working_leave_type_id');
-        $leave->is_sanctioned = false;
-        $leave->assigned_to = $requestedBy->id;
-        $leave->duration = $request->duration;
-        $leave->date = $date;
-        $leave->memo = 'Working day leave ('.($request->duration == 'half' ? 'half' : 'full').') requested by '.$requestedBy->name.' for Project: '.$project->name.' and Task: '.$taskName;
-        if ($leave->save()) {
-            (new CreateLeaveRemark)->handle($leave->id, "EWD leave assigned to {$requestedBy->name} successfully.", true);
+        $data = $request->validate([
+            'date' => ['required', 'date_format:d/m/Y'],
+            'duration' => ['required', 'in:single,half,first_half,second_half'],
+            'project_id' => ['required', 'integer'],
+            'task_id' => ['required', 'integer'],
+        ]);
+        $user = $request->user();
+        abort_unless($user->can('leave.create') && $user->employee, 403);
+        $project = Project::whereKey($data['project_id'])->where('status', true)
+            ->whereHas('projectEmployee', fn (Builder $query) => $query->where('employee_id', $user->employee->id))->firstOrFail();
+        $task = TaskEmployee::whereKey($data['task_id'])->with('task')->firstOrFail();
+        abort_unless($task->user_id === $user->id && $task->task?->project_id === $project->id, 403);
+        $type = PolicyLeaveType::ExtraWorkingDay->id();
+        abort_unless($type, 422, 'An extra working day leave type must be configured.');
+        $result = app(LeaveService::class)->submit($user, [
+            'type' => $type,
+            'date' => Carbon::createFromFormat('!d/m/Y', $data['date'])->toDateString(),
+            'duration' => $data['duration'] === 'half' ? 'first_half' : $data['duration'],
+            'memo' => "Extra working day for project {$project->name}, task {$task->task->name}.",
+        ]);
 
-            return ApiPayload::result('message', 'Requested successfully.');
-        } else {
-            return ApiPayload::result('error', 'An error occurred. Please try again.');
-        }
+        return ApiPayload::send($result, code: 201);
     }
 
     // ! Not in use.

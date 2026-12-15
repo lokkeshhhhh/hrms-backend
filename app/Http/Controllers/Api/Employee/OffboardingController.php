@@ -166,11 +166,12 @@ final class OffboardingController extends ApiController
         $data = $request->validate([
             'currency' => 'required|string|regex:/^[A-Z]{3}$/iD',
             'items' => 'required|array|list|min:1|max:100',
-            'items.*' => 'required|array:kind,label,amount_minor,source',
+            'items.*' => 'required|array:kind,label,amount_minor,source,leave_quantity',
             'items.*.kind' => 'required|in:earning,deduction',
             'items.*.label' => 'required|string|max:191',
             'items.*.amount_minor' => 'required|integer|between:0,999999999999',
-            'items.*.source' => 'nullable|uuid',
+            'items.*.source' => 'nullable|required_with:items.*.leave_quantity|uuid',
+            'items.*.leave_quantity' => 'nullable|numeric|decimal:0,2|gt:0|max:366',
         ]);
 
         return ApiPayload::send($this->settlements->calculate($employee, $request->user(), $data));

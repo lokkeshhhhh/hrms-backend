@@ -146,6 +146,7 @@ final class ProbationService
                 return false;
             }
             $employee->update(['status' => EmployeeStatus::Active, 'confirmation_date' => today()->toDateString()]);
+            app(EmploymentSetupService::class)->initializeLeaveQuotas($employee);
             $audit = activity('probation')->performedOn($employee)->event('confirmed');
             if ($actor !== null) {
                 $audit->causedBy($actor);

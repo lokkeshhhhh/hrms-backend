@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveRemark extends Model
 {
-    use HasFactory;
+    use HasFactory, HasPublicUuid;
 
     protected $table = 'leave_remarks';
 
@@ -16,6 +17,7 @@ class LeaveRemark extends Model
         'leave_id',
         'remarks',
         'given_by',
+        'action',
     ];
 
     public function Leave(): BelongsTo
@@ -25,6 +27,7 @@ class LeaveRemark extends Model
 
     public function User(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'given_by', 'id');
+        return $this->belongsTo(User::class, 'given_by',
+            'action', 'id');
     }
 }

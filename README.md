@@ -2,6 +2,8 @@
 
 Laravel 13 JSON API for employee onboarding and exits, document verification, attendance, timelogs, leaves, payroll, assets, users and roles, project management, recruitment, and HR operations.
 
+See the [leaves API guide](docs/leaves-api.md) for leave routes and setup.
+
 ## Local setup
 
 Install PHP 8.4.1 or later in the PHP 8 series, Composer, PostgreSQL, and the PHP `pdo_pgsql` and `gd` extensions. On a fresh checkout, install the dependencies and create the local application key.
@@ -53,7 +55,7 @@ The templates under `resources/views` generate documents, spreadsheets, and emai
 
 ## Deployment configuration
 
-Configure the HRMS settings in `.env.example` for the workflows in use. Set the corresponding task statuses, leave types, recruitment statuses, document types, and other reference IDs after creating their records. Attendance uses configured office IP addresses and optional geocoding. Onboarding and interview emails use Laravel mail and queues. Public document submission uses the configured reCAPTCHA secret.
+Configure the HRMS settings in `.env.example` for the workflows in use. Set the corresponding task statuses, recruitment statuses, document types, and other reference IDs after creating their records. Configure leave types by stable code and publish their effective policy rules. Attendance uses configured office IP addresses and optional geocoding. Onboarding and interview emails use Laravel mail and queues. Public document submission uses the configured reCAPTCHA secret.
 
 Run workers for the `default`, `employee-workflows`, and `storage-migrations` queues. Run `php artisan schedule:work` locally or Laravel’s minute scheduler in production. The database queue uses `queues`, since `jobs` holds recruitment positions. The storage queue worker requires `--timeout=600` with a longer queue retry window.
 

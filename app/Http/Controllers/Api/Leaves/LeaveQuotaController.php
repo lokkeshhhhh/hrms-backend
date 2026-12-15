@@ -2,75 +2,174 @@
 
 namespace App\Http\Controllers\Api\Leaves;
 
-use App\Http\Controllers\Api\ApiController;
+use App\Enums\Leaves\LeaveLedgerType;
+use App\Http\Controllers\Controller;
+use App\Models\Employee;
+use App\Models\Leave;
+use App\Models\LeaveCycleRun;
+use App\Models\LeaveLog;
+use App\Models\LeaveQuota;
+use App\Services\Leaves\LeaveLedger;
 use App\Services\Leaves\LeaveQuotaService;
+use App\Support\ApiPayload;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
-final class LeaveQuotaController extends ApiController
+final class LeaveQuotaController extends Controller
 {
-    public function __construct(private readonly LeaveQuotaService $service) {}
+    public function __construct(private readonly LeaveLedger $ledger, private readonly LeaveQuotaService $quotas) {}
 
-    /**
-     * Lists employee leave balances with employee and leave-type filters.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        return $this->respond($this->service->index());
+        return $this->balances($request, $this->filter(LeaveQuota::query(), $request));
     }
 
-    /**
-     * Show form to create leave quotas for employees.
-     */
-    public function create()
+    public function me(Request $request)
     {
-        return $this->respond($this->service->create());
+        $employee = $request->user()->employee;
+        abort_unless($employee, 404);
+
+        return $this->balances($request, $this->filter(LeaveQuota::where('employee_id', $employee->id), $request));
     }
 
-    /**
-     * Store leave quotas for selected employees and leave types.
-     */
-    public function store(Request $request)
+    public function employee(Request $request, Employee $employee)
     {
-        return $this->respond($this->service->store($request));
+        abort_unless($request->user()->can('leave_quota.read') || ($request->user()->can('leave.read') && $request->user()->employee?->id === $employee->id), 403);
+
+        return $this->balances($request, $this->filter(LeaveQuota::where('employee_id', $employee->id), $request));
     }
 
-    /**
-     * Applies a quota reset to the affected employee balances.
-     */
-    public function leaveQuotaReset(Request $request)
+    public function show(Request $request, LeaveQuota $quota)
     {
-        return $this->respond($this->service->leaveQuotaReset($request));
+        $this->authorizeRead($request, $quota);
+
+        return ApiPayload::send($this->balance($quota->load('leaveType', 'leaveYear')));
     }
 
-    /**
-     * Loads the history of employee leave quota changes.
-     */
-    public function leaveQuotaLog()
+    public function adjust(Request $request)
     {
-        return $this->respond($this->service->leaveQuotaLog());
+        $data = $request->validate([
+            'employee_id' => ['required', 'integer', 'exists:employees,id'], 'leave_type_id' => ['required', 'integer', 'exists:leave_types,id'],
+            'leave_year_id' => ['required', 'integer', 'exists:leave_years,id'], 'quantity' => ['required', 'numeric', 'decimal:0,2', 'between:-999999.99,999999.99', 'not_in:0'],
+            'reason' => ['required', 'string', 'max:2000'], 'idempotency_key' => ['required', 'uuid'],
+            'effective_on' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        return ApiPayload::send($this->balance($this->quotas->adjust($data, $request->user()->id)));
     }
 
-    /**
-     * Builds the monthly employee leave allocation view.
-     */
-    public function monthlyLeaveQuota($role)
+    public function allocate(Request $request, bool $preview = false)
     {
-        return $this->respond($this->service->monthlyLeaveQuota($role));
+        $data = $request->validate([
+            'employee_ids' => ['required', 'array', 'list', 'between:1,100'],
+            'employee_ids.*' => ['required', 'integer', 'distinct', 'exists:employees,id'],
+            'effective_on' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        return ApiPayload::send($this->quotas->allocate($data['employee_ids'], $data['effective_on'], $preview, $request->user()->id));
     }
 
-    /**
-     * Saves the selected monthly leave allocations.
-     */
-    public function storeMonthlyLeave(Request $request)
+    public function reconcile(Request $request)
     {
-        return $this->respond($this->service->storeMonthlyLeave($request));
+        $data = $request->validate(['leave_quota_id' => ['required', 'integer', 'exists:leave_quotas,id']]);
+        $result = DB::transaction(function () use ($data) {
+            $quota = LeaveQuota::lockForUpdate()->findOrFail($data['leave_quota_id']);
+
+            return $this->ledger->reconcile($quota);
+        });
+
+        return ApiPayload::send(['consistent' => $result === [], 'expected_components' => $result]);
     }
 
-    /**
-     * Filters leave quota history by the submitted criteria.
-     */
-    public function filterLogs(Request $request)
+    public function transactions(Request $request, LeaveQuota $quota)
     {
-        return $this->respond($this->service->filterLogs($request));
+        $this->authorizeRead($request, $quota);
+
+        return $this->logs($request, $quota->transactions()->getQuery());
+    }
+
+    public function logs(Request $request, ?Builder $query = null)
+    {
+        $filters = $request->validate(['transaction_type' => ['nullable', Rule::enum(LeaveLedgerType::class)],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $query ??= LeaveLog::query()->whereHas('leaveQuota', fn ($q) => $this->filter($q, $request));
+        if (! $request->user()->can('leave_quota.log') && ! $request->user()->can('leave_report.read')) {
+            $query->whereRelation('leaveQuota', 'employee_id', $request->user()->employee?->id ?? 0);
+        }
+
+        return $this->page($request, $query
+            ->when($filters['transaction_type'] ?? null, fn ($q, $type) => $q->where('transaction_type', $type))
+            ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('effective_on', '>=', $from))
+            ->when($filters['until'] ?? null, fn ($q, $until) => $q->where('effective_on', '<=', $until)));
+    }
+
+    public function runs(Request $request)
+    {
+        $filters = $request->validate(['leave_year_id' => ['nullable', 'integer'], 'kind' => ['nullable', 'in:allocation,proration,initialization']]);
+
+        return $this->page($request, LeaveCycleRun::whereIn('kind', ['allocation', 'proration', 'initialization'])
+            ->when($filters['leave_year_id'] ?? null, fn ($q, $value) => $q->where('leave_year_id', $value))
+            ->when($filters['kind'] ?? null, fn ($q, $value) => $q->where('kind', $value)));
+    }
+
+    public function usage(Request $request)
+    {
+        return $this->page($request, $this->filter(Leave::query(), $request)->whereIn('status', [1, 2])
+            ->select(['employee_id', 'leave_type_id', 'leave_year_id', 'status'])->selectRaw('sum(quantity) as quantity, count(*) as dates, max(id) as ordered_id')
+            ->groupBy('employee_id', 'leave_type_id', 'leave_year_id', 'status'), 'ordered_id');
+    }
+
+    public function carryForward(Request $request)
+    {
+        return $this->logs($request, LeaveLog::where('transaction_type', 'carry_forward')->whereHas('leaveQuota', fn ($q) => $this->filter($q, $request)));
+    }
+
+    private function balances(Request $request, Builder $query)
+    {
+        return ApiPayload::paginated($query->with(['leaveType', 'leaveYear'])
+            ->orderBy('id', $request->input('direction') === 'asc' ? 'asc' : 'desc')->paginate($this->size($request))
+            ->through($this->balance(...)));
+    }
+
+    private function balance(LeaveQuota $quota): array
+    {
+        return $quota->toArray() + ['available' => LeaveLedger::decimal($this->ledger->available($quota))];
+    }
+
+    private function authorizeRead(Request $request, LeaveQuota $quota): void
+    {
+        abort_unless($request->user()->can('leave_quota.read') || ($request->user()->can('leave.read')
+            && $request->user()->employee?->id === $quota->employee_id), 404);
+    }
+
+    private function filter(Builder $query, Request $request): Builder
+    {
+        $filters = $request->validate(['employee_id' => ['nullable', 'integer'], 'leave_type_id' => ['nullable', 'integer'],
+            'leave_year_id' => ['nullable', 'integer'], 'search' => ['nullable', 'string', 'max:100']]);
+        foreach (['employee_id', 'leave_type_id', 'leave_year_id'] as $field) {
+            if (isset($filters[$field])) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+
+        return $query->when($filters['search'] ?? null, fn ($q, $search) => $q->whereRelation('employee', 'fname', 'ilike', "%{$search}%"));
+    }
+
+    private function page(Request $request, Builder $query, string $sort = 'id')
+    {
+        return ApiPayload::paginated($query->orderBy($sort, $request->input('direction') === 'asc' ? 'asc' : 'desc')
+            ->paginate($this->size($request))->through(function ($record) {
+                $data = $record->toArray();
+                unset($data['ordered_id']);
+
+                return $data;
+            }));
+    }
+
+    private function size(Request $request): int
+    {
+        return min(100, max(1, $request->integer('per_page', 25)));
     }
 }

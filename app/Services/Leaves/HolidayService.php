@@ -1,151 +1,124 @@
 <?php
 
-// * USE "./vendor/bin/pint app/Http/Controllers/HolidayController.php" for formatting. Always format before committing.
-
 namespace App\Services\Leaves;
 
+use App\Enums\Leaves\HolidayAudience;
 use App\Http\Requests\HolidayRequest;
 use App\Models\Holiday;
-use App\Models\User;
+use App\Models\Leave;
 use App\Support\ApiPayload;
-use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
-class HolidayService
+final class HolidayService
 {
-    /**
-     * Lists holiday calendar entries for the module overview.
-     */
-    public function index()
+    public function index(): array
     {
-        try {
-            /** @var User $authUser */
-            $authUser = auth()->user();
-            abort_if($authUser->cannot('holiday_read'), 403, 'Unauthorized access.');
-            $authUser->load('roles:id,name');
-            if ($authUser->hasRole('admin')) {
-                $holidays = Holiday::oldest('date')->get();
-            } elseif ($authUser->hasRole('hr')) {
-                $holidays = Holiday::forEmployee()->oldest('date')->get();
-            } else {
-                $startYear = date('m') >= 4 ? date('Y') : date('Y') - 1;
-                $endYear = $startYear + 1;
-                $startDate = $startYear.'-04-01';
-                $endDate = $endYear.'-03-31';
-                $holidays = Holiday::forEmployee()->where(function ($query) use ($startDate, $endDate) {
-                    $query->whereBetween('date', [$startDate, $endDate]);
-                })->oldest('date')->get();
+        $user = auth()->user();
+        $data = request()->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'search' => ['nullable', 'string', 'max:100'], 'is_discretionary' => ['nullable', 'boolean'],
+        ]);
+        $holidays = Holiday::query()
+            ->when($data['from'] ?? null, fn ($q, $from) => $q->where('date', '>=', $from))
+            ->when($data['until'] ?? null, fn ($q, $until) => $q->where('date', '<=', $until))
+            ->when($data['search'] ?? null, fn ($q, $search) => $q->where('occasion', 'ilike', "%{$search}%"))
+            ->when(isset($data['is_discretionary']), fn ($q) => $q->where('is_discretionary', request()->boolean('is_discretionary')));
+        if (! $user->can('leave.read_all')) {
+            $audience = $user->employee ? app(LeaveCalendarService::class)->audience($user->employee, today()->toDateString()) : HolidayAudience::Employee->value;
+            $holidays->where('applicable_to', $audience);
+        }
+        $page = $holidays->orderBy('date', request()->input('direction') === 'desc' ? 'desc' : 'asc')->orderBy('id')
+            ->paginate(min(100, max(1, request()->integer('per_page', 25))));
+
+        return [
+            'holidays' => $page->items(),
+            'pagination' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],
+        ];
+    }
+
+    public function store(HolidayRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        DB::transaction(function () use ($data, $request) {
+            // Serialize holiday writes, including insertion of a date with no existing rows.
+            DB::statement('LOCK TABLE holidays IN SHARE ROW EXCLUSIVE MODE');
+            foreach ($data['applicable_to'] as $audience) {
+                $audience = HolidayAudience::from((int) $audience);
+                $this->checkDuplicateDate($data['date'], $audience);
+                Holiday::create([
+                    'occasion' => $data['occasion'],
+                    'date' => $data['date'],
+                    'is_discretionary' => $request->boolean('is_discretionary'),
+                    'applicable_to' => $audience->value,
+                ]);
             }
+        });
 
-            return compact('holidays');
-        } catch (\Throwable $th) {
-            return ApiPayload::exception($th);
-        }
+        return ApiPayload::send(message: 'Holiday stored successfully.');
     }
 
-    /**
-     * Returns an empty form payload for creating a holiday calendar entry.
-     */
-    public function create()
+    public function update(HolidayRequest $request, int $id): JsonResponse
     {
-        if (auth()->user()->cannot('holiday_create')) {
-            return ApiPayload::result('error', 'Unauthorised access.');
-        }
-
-        return [];
-    }
-
-    /**
-     * Creates a holiday calendar entry from the submitted data.
-     */
-    public function store(HolidayRequest $request)
-    {
-        try {
-            /** @var User $authUser */
-            $authUser = auth()->user();
-            abort_if($authUser->cannot('holiday_create'), 403, 'Unauthorized action.');
-            foreach ($request->applicable_to as $key => $applicableTo) {
-                $applicableToValue = $authUser->hasRole('admin') ? $applicableTo : 1;
-                // Those without admin role can only create holidays for employees.
-                abort_if(Holiday::where('date', $request->date)->where('applicable_to', $applicableToValue)->exists(), 400, 'Another holiday on the same date exists for '.($applicableTo == 1 ? 'employee' : 'client').'.');
-                $holiday = new Holiday;
-                $holiday->occasion = $request->occasion;
-                $holiday->date = $request->date;
-                $holiday->is_discretionary = boolval($request->is_discretionary);
-                $holiday->applicable_to = $applicableToValue;
-                $holiday->save();
+        $data = $request->validated();
+        DB::transaction(function () use ($request, $data, $id) {
+            DB::statement('LOCK TABLE holidays IN SHARE ROW EXCLUSIVE MODE');
+            $holiday = $this->editableHoliday($id);
+            $this->checkDuplicateDate($data['date'], HolidayAudience::tryFrom((int) $holiday->applicable_to), $id);
+            if ($holiday->date !== $data['date'] || $holiday->is_discretionary !== $request->boolean('is_discretionary')) {
+                $this->assertUnused($holiday);
             }
+            $holiday->update([
+                'occasion' => $data['occasion'],
+                'date' => $data['date'],
+                'is_discretionary' => $request->boolean('is_discretionary'),
+            ]);
+        });
 
-            return ApiPayload::result('message', 'Holiday stored successfully.');
-        } catch (\Throwable $th) {
-            if (throwableStatusCode($th) === 400) {
-                return ApiPayload::exception($th);
-            }
-
-            return ApiPayload::exception($th);
-        }
+        return ApiPayload::send(message: 'Holiday updated successfully.');
     }
 
-    /**
-     * Loads the holiday calendar entry for editing.
-     */
-    public function edit($id)
+    public function destroy(int $id): JsonResponse
     {
-        try {
-            abort_if(auth()->user()->cannot('holiday_update'), 403, 'Unauthorized access.');
-            /** @var Holiday|null */
-            $holiday = Holiday::where('id', $id)->first();
-            abort_if(is_null($holiday), 404, 'Record not found.');
+        return DB::transaction(function () use ($id) {
+            DB::statement('LOCK TABLE holidays IN SHARE ROW EXCLUSIVE MODE');
+            $holiday = $this->editableHoliday($id);
+            abort_if(! auth()->user()->can('leave.override') && $holiday->date < today()->toDateString(), 422, 'Cannot delete a past holiday.');
+            $this->assertUnused($holiday);
+            $holiday->deleteOrFail();
 
-            return compact('holiday');
-        } catch (\Throwable $th) {
-            return ApiPayload::exception($th);
-        }
+            return ApiPayload::send(message: 'Holiday deleted successfully.');
+        });
     }
 
-    /**
-     * Saves changes to the selected holiday calendar entry.
-     */
-    public function update(HolidayRequest $request, $id)
+    private function editableHoliday(int $id): Holiday
     {
-        try {
-            abort_if(auth()->user()->cannot('holiday_update'), 403, 'Unauthorized action.');
-            /** @var Holiday|null */
-            $holiday = Holiday::where('id', $id)->first();
-            abort_if(is_null($holiday), 404, 'Record not found.');
-            abort_if(Holiday::where('date', $request->date)->where('id', '!=', $id)->exists(), 400, 'Another holiday on the same date exists.');
-            $holiday->occasion = $request->occasion;
-            $holiday->date = $request->date;
-            $holiday->is_discretionary = $request->is_discretionary;
-            $holiday->save();
-
-            return ApiPayload::result('message', 'Holiday updated successfully.');
-        } catch (\Throwable $th) {
-            if (throwableStatusCode($th) === 400) {
-                return ApiPayload::exception($th);
-            }
-
-            return ApiPayload::exception($th);
+        $query = Holiday::query();
+        if (! auth()->user()->can('leave.read_all')) {
+            $query->forEmployee();
         }
+
+        return $query->findOrFail($id);
     }
 
-    /**
-     * Removes the selected holiday calendar entry.
-     */
-    public function destroy($id)
+    private function assertUnused(Holiday $holiday): void
     {
-        try {
-            /** @var User $authUser */
-            $authUser = auth()->user();
-            abort_if($authUser->cannot('holiday_delete'), 403, 'Unauthorized action.');
-            /** @var Holiday|null */
-            $holiday = Holiday::where('id', $id)->first();
-            abort_if(is_null($holiday), 404, 'Record not found.');
-            abort_if(! $authUser->hasRole('admin') && Carbon::parse($holiday->date)->isPast(), 400, 'Cannot delete a past holiday.');
-            $holiday->delete();
-
-            return ApiPayload::result('message', 'Holiday deleted successfully.');
-        } catch (\Throwable $th) {
-            return ApiPayload::exception($th);
+        if (! $holiday->is_discretionary) {
+            return;
         }
+        $applications = Leave::where('date', $holiday->date)->whereIn('status', [1, 2])
+            ->whereRelation('leavePolicyRule', 'restrict_discretionary_holidays', true)->with('employee');
+        $calendar = app(LeaveCalendarService::class);
+        abort_if($applications->lazyById()->contains(fn ($leave) => $calendar->audience($leave->employee, $leave->date) === $holiday->applicable_to),
+            409, 'Resolve the active discretionary applications before changing this holiday.');
+    }
+
+    private function checkDuplicateDate(string $date, ?HolidayAudience $audience, ?int $except = null): void
+    {
+        $query = Holiday::where('date', $date)->where('applicable_to', $audience?->value);
+        if ($except !== null) {
+            $query->whereKeyNot($except);
+        }
+        abort_if($query->exists(), 409, 'Another holiday for this date and calendar already exists.');
     }
 }

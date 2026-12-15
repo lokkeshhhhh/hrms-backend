@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\InterviewType;
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Jobs\SendBirthdayWishEmail;
 use App\Jobs\SendWorkAnniversaryEmail;
 use App\Models\Employee;
@@ -187,7 +188,7 @@ if (! function_exists('employeeEwdExists')) {
         $employee = Employee::where('user_id', auth()->user()->id)->first();
         if (! is_null($employee)) {
             $existingSanctionedEwd = Leave::of($employee->id)
-                ->ofType(config('variable.working_leave_type_id'))
+                ->ofType(PolicyLeaveType::ExtraWorkingDay->id())
                 ->sanctioned()
                 ->where(function (Builder $query) {
                     $query->whereDate('date', Carbon::now())->whereNotIn('status', [0, 3]);

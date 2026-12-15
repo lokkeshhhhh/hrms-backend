@@ -379,6 +379,36 @@ enum Permission: string
     case TimelogsTimelogUpdate = 'timelogs.timelog.update';
 
     // Leaves
+    #[PermissionDefinition('leaves', 'Assign leave approvers', 'Assign leave approvers.', ['admin', 'hr'])]
+    case LeaveAssign = 'leave.assign';
+    #[PermissionDefinition('leaves', 'Override leave policy with an audit reason', 'Override leave policy with an audit reason.', ['admin', 'hr'])]
+    case LeaveOverride = 'leave.override';
+    #[PermissionDefinition('leaves', 'Deactivate leave types', 'Deactivate leave types.', ['admin', 'hr'])]
+    case LeaveTypeDelete = 'leave_type.delete';
+    #[PermissionDefinition('leaves', 'View leave policies', 'View leave policies.', ['admin', 'hr'])]
+    case LeavePolicyRead = 'leave_policy.read';
+    #[PermissionDefinition('leaves', 'Create leave policies', 'Create leave policies.', ['admin', 'hr'])]
+    case LeavePolicyCreate = 'leave_policy.create';
+    #[PermissionDefinition('leaves', 'Change and publish leave policies', 'Change and publish leave policies.', ['admin', 'hr'])]
+    case LeavePolicyUpdate = 'leave_policy.update';
+    #[PermissionDefinition('leaves', 'Delete draft leave policies', 'Delete draft leave policies.', ['admin', 'hr'])]
+    case LeavePolicyDelete = 'leave_policy.delete';
+    #[PermissionDefinition('leaves', 'Assign employee leave policies', 'Assign employee leave policies.', ['admin', 'hr'])]
+    case LeavePolicyAssign = 'leave_policy.assign';
+    #[PermissionDefinition('leaves', 'Adjust and reconcile leave balances', 'Adjust and reconcile leave balances.', ['admin', 'hr', 'accounts'])]
+    case LeaveQuotaUpdate = 'leave_quota.update';
+    #[PermissionDefinition('leaves', 'View leave years', 'View leave years.', ['admin', 'hr'])]
+    case LeaveYearRead = 'leave_year.read';
+    #[PermissionDefinition('leaves', 'Create leave years', 'Create leave years.', ['admin', 'hr'])]
+    case LeaveYearCreate = 'leave_year.create';
+    #[PermissionDefinition('leaves', 'Update unused leave years', 'Update unused leave years.', ['admin', 'hr'])]
+    case LeaveYearUpdate = 'leave_year.update';
+    #[PermissionDefinition('leaves', 'Remove unused leave years', 'Remove unused leave years.', ['admin', 'hr'])]
+    case LeaveYearDelete = 'leave_year.delete';
+    #[PermissionDefinition('leaves', 'Close and settle leave years', 'Close and settle leave years.', ['admin', 'hr'])]
+    case LeaveYearClose = 'leave_year.close';
+    #[PermissionDefinition('leaves', 'View leave reports', 'View leave reports.', ['admin', 'hr', 'accounts'])]
+    case LeaveReportRead = 'leave_report.read';
     #[PermissionDefinition('leaves', 'Holiday create', 'Allows the holiday create operation within leaves.', ['admin', 'hr'])]
     case HolidayCreate = 'holiday_create';
     #[PermissionDefinition('leaves', 'Holiday delete', 'Allows the holiday delete operation within leaves.', ['admin', 'hr'])]
@@ -387,10 +417,12 @@ enum Permission: string
     case HolidayRead = 'holiday_read';
     #[PermissionDefinition('leaves', 'Holiday update', 'Allows the holiday update operation within leaves.', ['admin', 'hr'])]
     case HolidayUpdate = 'holiday_update';
-    #[PermissionDefinition('leaves', 'Leave cancel', 'Allows the leave cancel operation within leaves.', ['admin', 'employee', 'hr'])]
+    #[PermissionDefinition('leaves', 'Leave cancel', 'Allows the leave cancel operation within leaves.', ['admin', 'employee', 'hr', 'intern', 'manager'])]
     case LeaveCancel = 'leave.cancel';
     #[PermissionDefinition('leaves', 'Leave create', 'Allows the leave create operation within leaves.', ['accounts', 'admin', 'employee', 'hr', 'intern', 'manager'])]
     case LeaveCreate = 'leave.create';
+    #[PermissionDefinition('leaves', 'Select custom discretionary dates', 'Apply for discretionary leave on a date outside the employee holiday calendar and birthday.', ['admin', 'hr'])]
+    case LeaveCustomDiscretionary = 'leave.custom_discretionary';
     #[PermissionDefinition('leaves', 'Leave delete', 'Allows the leave delete operation within leaves.', ['accounts', 'admin', 'employee', 'hr', 'intern', 'manager'])]
     case LeaveDelete = 'leave.delete';
     #[PermissionDefinition('leaves', 'Leave manager approve', 'Allows the leave manager approve operation within leaves.', ['admin', 'general-manager', 'hr', 'manager', 'sub-manager'])]
@@ -419,12 +451,8 @@ enum Permission: string
     case LeaveTypeRead = 'leave_type.read';
     #[PermissionDefinition('leaves', 'Leave type update', 'Allows the leave type update operation within leaves.', ['admin'])]
     case LeaveTypeUpdate = 'leave_type.update';
-    #[PermissionDefinition('leaves', 'Read creation options for holiday', 'Allows authorized users to read creation options for holiday.', ['admin', 'hr'])]
-    case LeavesHolidayCreate = 'leaves.holiday.create';
     #[PermissionDefinition('leaves', 'Delete holiday', 'Allows authorized users to delete holiday.', ['admin', 'hr'])]
     case LeavesHolidayDestroy = 'leaves.holiday.destroy';
-    #[PermissionDefinition('leaves', 'Read edit details for holiday', 'Allows authorized users to read edit details for holiday.', ['admin', 'hr'])]
-    case LeavesHolidayEdit = 'leaves.holiday.edit';
     #[PermissionDefinition('leaves', 'List holiday', 'Allows authorized users to list holiday.', ['admin', 'employee', 'hr', 'intern', 'manager'])]
     case LeavesHolidayIndex = 'leaves.holiday.index';
     #[PermissionDefinition('leaves', 'Create holiday', 'Allows authorized users to create holiday.', ['admin', 'hr'])]
@@ -435,11 +463,11 @@ enum Permission: string
     case LeavesLeaveAssignManager = 'leaves.leave.assign_manager';
     #[PermissionDefinition('leaves', 'Cancel for leave', 'Allows authorized users to cancel for leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesLeaveCancel = 'leaves.leave.cancel';
-    #[PermissionDefinition('leaves', 'Download leave attachment', 'Download an attachment for a visible leave application.', ['admin', 'hr', 'employee', 'intern', 'contract', 'manager', 'sub-manager', 'general-manager'])]
+    #[PermissionDefinition('leaves', 'Download leave attachment', 'Download an attachment for a visible leave application.', ['accounts', 'admin', 'hr', 'employee', 'intern', 'contract', 'manager', 'sub-manager', 'general-manager'])]
     case LeavesLeaveDownloadAttachment = 'leaves.leave.download_attachment';
     #[PermissionDefinition('leaves', 'Fetch employee leave types for leave', 'Allows authorized users to fetch employee leave types for leave.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case LeavesLeaveFetchEmployeeLeaveTypes = 'leaves.leave.fetch_employee_leave_types';
-    #[PermissionDefinition('leaves', 'Filter for leave', 'Allows authorized users to filter for leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'Filter for leave', 'Allows authorized users to filter for leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesLeaveFilter = 'leaves.leave.filter';
     #[PermissionDefinition('leaves', 'Get current quota for leave', 'Allows authorized users to get current quota for leave.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case LeavesLeaveGetCurrentQuota = 'leaves.leave.get_current_quota';
@@ -451,13 +479,13 @@ enum Permission: string
     case LeavesLeaveNotifyManagers = 'leaves.leave.notify_managers';
     #[PermissionDefinition('leaves', 'Leave policy for leave', 'Allows authorized users to leave policy for leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesLeavePolicy = 'leaves.leave.policy';
-    #[PermissionDefinition('leaves', 'Leave remarks for leave', 'Allows authorized users to leave remarks for leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'Leave remarks for leave', 'Allows authorized users to leave remarks for leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesLeaveRemarks = 'leaves.leave.remarks';
     #[PermissionDefinition('leaves', 'Request info for leave', 'Allows authorized users to request info for leave.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case LeavesLeaveRequestInfo = 'leaves.leave.request_info';
     #[PermissionDefinition('leaves', 'Sanction wfh for leave', 'Allows authorized users to sanction wfh for leave.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case LeavesLeaveSanctionWfh = 'leaves.leave.sanction_wfh';
-    #[PermissionDefinition('leaves', 'Read creation options for leave quota', 'Allows authorized users to read creation options for leave quota.', ['accounts', 'admin', 'hr'])]
+    #[PermissionDefinition('leaves', 'Read assignable leave types for quotas', 'Read the leave types available for quota allocation.', ['accounts', 'admin', 'hr'])]
     case LeavesLeaveQuotaCreate = 'leaves.leave_quota.create';
     #[PermissionDefinition('leaves', 'List leave quota', 'Allows authorized users to list leave quota.', ['accounts', 'admin', 'hr'])]
     case LeavesLeaveQuotaIndex = 'leaves.leave_quota.index';
@@ -469,10 +497,6 @@ enum Permission: string
     case LeavesLeaveQuotaReset = 'leaves.leave_quota.reset';
     #[PermissionDefinition('leaves', 'Create leave quota', 'Allows authorized users to create leave quota.', ['accounts', 'admin', 'hr'])]
     case LeavesLeaveQuotaStore = 'leaves.leave_quota.store';
-    #[PermissionDefinition('leaves', 'Read creation options for leave type', 'Allows authorized users to read creation options for leave type.', ['admin', 'hr'])]
-    case LeavesLeaveTypeCreate = 'leaves.leave_type.create';
-    #[PermissionDefinition('leaves', 'Read edit details for leave type', 'Allows authorized users to read edit details for leave type.', ['admin', 'hr'])]
-    case LeavesLeaveTypeEdit = 'leaves.leave_type.edit';
     #[PermissionDefinition('leaves', 'List leave type', 'Allows authorized users to list leave type.', ['admin', 'hr'])]
     case LeavesLeaveTypeIndex = 'leaves.leave_type.index';
     #[PermissionDefinition('leaves', 'Create leave type', 'Allows authorized users to create leave type.', ['admin', 'hr'])]
@@ -483,19 +507,17 @@ enum Permission: string
     case LeavesLeaveTypeUpdate = 'leaves.leave_type.update';
     #[PermissionDefinition('leaves', 'Change status for leave', 'Allows authorized users to change status for leave.', ['accounts', 'admin', 'general-manager', 'hr', 'ta'])]
     case LeavesChangeStatus = 'leaves.leaves.change_status';
-    #[PermissionDefinition('leaves', 'Read creation options for leave', 'Allows authorized users to read creation options for leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
-    case LeavesCreate = 'leaves.leaves.create';
-    #[PermissionDefinition('leaves', 'Delete leave', 'Allows authorized users to delete leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'Read leave application options', 'Read eligible leave types, discretionary dates, and applicable employee choices.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    case LeavesApplicationOptions = 'leaves.leaves.create';
+    #[PermissionDefinition('leaves', 'Delete leave', 'Allows authorized users to delete leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesDestroy = 'leaves.leaves.destroy';
-    #[PermissionDefinition('leaves', 'Read edit details for leave', 'Allows authorized users to read edit details for leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
-    case LeavesEdit = 'leaves.leaves.edit';
-    #[PermissionDefinition('leaves', 'List leave', 'Allows authorized users to list leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'List leave', 'Allows authorized users to list leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesIndex = 'leaves.leaves.index';
-    #[PermissionDefinition('leaves', 'View leave', 'Allows authorized users to view leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'View leave', 'Allows authorized users to view leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesShow = 'leaves.leaves.show';
-    #[PermissionDefinition('leaves', 'Create leave', 'Allows authorized users to create leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'Create leave', 'Allows authorized users to create leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesStore = 'leaves.leaves.store';
-    #[PermissionDefinition('leaves', 'Update leave', 'Allows authorized users to update leave.', ['admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
+    #[PermissionDefinition('leaves', 'Update leave', 'Allows authorized users to update leave.', ['accounts', 'admin', 'employee', 'general-manager', 'hr', 'intern', 'manager'])]
     case LeavesUpdate = 'leaves.leaves.update';
     #[PermissionDefinition('leaves', 'Change status for leave approval', 'Allows authorized users to change status for leave approval.', ['admin', 'general-manager', 'hr', 'manager', 'sub-manager'])]
     case LeavesManagerLeaveChangeStatus = 'leaves.manager.leave.change_status';

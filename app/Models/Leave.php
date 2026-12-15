@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Leaves\LeaveDuration;
+use App\Enums\Leaves\LeaveStatus;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,30 +14,56 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Leave extends Model
 {
-    use HasFactory;
+    use HasFactory, HasPublicUuid;
 
     protected $table = 'leaves';
 
-    protected $fillable = [
-        'employee_id',
-        'leave_type_id',
-        'is_sanctioned',
-        'duration',
-        'date',
-        'memo',
-        'remarks',
-        'status',
-        'assigned_to',
-        'is_info_requested',
-        'attachment',
-        'is_emergency',
+    protected $guarded = ['id', 'uuid'];
+
+    protected $hidden = ['submission_hash'];
+
+    protected $casts = [
+        'is_sanctioned' => 'boolean',
+        'is_info_requested' => 'boolean',
+        'is_emergency' => 'boolean',
+        'is_sandwich' => 'boolean',
+        'cancellation_requested' => 'boolean',
     ];
 
-    // Leave Status
-    // Pending - 2
-    // Approved - 1
-    // Rejected - 0
-    // Cancelled/Revoked - 3
+    public function statusValue(): LeaveStatus
+    {
+        return LeaveStatus::from((int) $this->status);
+    }
+
+    public function quotaDays(): float
+    {
+        return $this->leavePolicyRule?->requires_quota ? (float) $this->quantity : 0;
+    }
+
+    public function requiresSanction(): bool
+    {
+        return (bool) $this->leavePolicyRule?->requires_sanction;
+    }
+
+    public function leavePolicyRule(): BelongsTo
+    {
+        return $this->belongsTo(LeavePolicyRule::class);
+    }
+
+    public function leaveYear(): BelongsTo
+    {
+        return $this->belongsTo(LeaveYear::class);
+    }
+
+    public function approvals(): HasMany
+    {
+        return $this->hasMany(LeaveApproval::class);
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(LeaveAttachment::class);
+    }
 
     public function employee()
     {
@@ -53,7 +82,7 @@ class Leave extends Model
 
     public function LeaveApproval(): HasOne
     {
-        return $this->hasOne(LeaveApproval::class, 'leave_id', 'id');
+        return $this->hasOne(LeaveApproval::class, 'leave_id', 'id')->latestOfMany();
     }
 
     public function Remarks(): HasMany
@@ -99,7 +128,7 @@ class Leave extends Model
      */
     public function scopeRejected(Builder $query): void
     {
-        $query->where('status', 0);
+        $query->where('status', LeaveStatus::Rejected->value);
     }
 
     /**
@@ -107,7 +136,7 @@ class Leave extends Model
      */
     public function scopeApproved(Builder $query): void
     {
-        $query->where('status', 1);
+        $query->where('status', LeaveStatus::Approved->value);
     }
 
     /**
@@ -115,7 +144,7 @@ class Leave extends Model
      */
     public function scopePending(Builder $query): void
     {
-        $query->where('status', 2);
+        $query->where('status', LeaveStatus::Pending->value);
     }
 
     /**
@@ -123,7 +152,7 @@ class Leave extends Model
      */
     public function scopeCancelled(Builder $query): void
     {
-        $query->where('status', 3);
+        $query->where('status', LeaveStatus::Cancelled->value);
     }
 
     /**
@@ -131,16 +160,16 @@ class Leave extends Model
      */
     public function scopeHalfDay(Builder $query): void
     {
-        $query->where('duration', 'half');
+        $query->whereIn('duration', [LeaveDuration::FirstHalf->value, LeaveDuration::SecondHalf->value]);
     }
 
     /**
      * Scope a query to only include leaves of given type.
      */
-    public function scopeOfType(Builder $query, int|array $leaveTypeId): void
+    public function scopeOfType(Builder $query, int|array|null $leaveTypeId): void
     {
         if (is_array($leaveTypeId)) {
-            $query->whereIn('leave_type_id', [$leaveTypeId]);
+            $query->whereIn('leave_type_id', $leaveTypeId);
         } else {
             $query->where('leave_type_id', $leaveTypeId);
         }

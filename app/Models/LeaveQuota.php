@@ -2,30 +2,36 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LeaveQuota extends Model
 {
-    use HasFactory;
+    use HasPublicUuid;
 
-    protected $table = 'leave_quotas';
+    protected $guarded = ['id', 'uuid'];
 
-    protected $fillable = [
-        'employee_id',
-        'leave_type_id',
-        'credit',
-        'debit',
-    ];
+    protected $casts = ['settled_at' => 'immutable_datetime'];
 
-    public function leave(): BelongsTo
+    public function leaveType(): BelongsTo
     {
-        return $this->belongsTo(LeaveType::class, 'leave_type_id', 'id');
+        return $this->belongsTo(LeaveType::class);
     }
 
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function leaveYear(): BelongsTo
+    {
+        return $this->belongsTo(LeaveYear::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(LeaveLog::class);
     }
 }

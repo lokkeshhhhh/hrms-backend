@@ -18,6 +18,7 @@ final class EmployeeRequest extends EmployeeDetailsRequest
                 'work_email' => 'sometimes|required|email|max:191',
                 'password' => 'prohibited',
                 'provision_account' => 'sometimes|boolean',
+                'leave_policy_id' => ['sometimes', 'integer', 'exists:leave_policies,id'],
                 'fname' => 'required|string|max:191',
                 'mname' => 'nullable|string|max:191',
                 'lname' => 'required|string|max:191',

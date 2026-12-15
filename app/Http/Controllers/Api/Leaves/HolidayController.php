@@ -19,27 +19,11 @@ final class HolidayController extends ApiController
     }
 
     /**
-     * Returns an empty form payload for creating a holiday calendar entry.
-     */
-    public function create()
-    {
-        return $this->respond($this->service->create());
-    }
-
-    /**
      * Creates a holiday calendar entry from the submitted data.
      */
     public function store(HolidayRequest $request)
     {
         return $this->respond($this->service->store($request));
-    }
-
-    /**
-     * Loads the holiday calendar entry for editing.
-     */
-    public function edit($id)
-    {
-        return $this->respond($this->service->edit($id));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 // Use this function to send response
 
+use App\Enums\Leaves\PolicyLeaveType;
 use App\Models\Holiday;
 use App\Models\Leave;
 use Carbon\Carbon;
@@ -105,12 +106,14 @@ if (! function_exists('getExtraWorkingDay')) {
         if ($employee) {
             $employeeMonthlySalary = ($employee->basic_salary / 12);
 
-            // $extraWorkingRequests = Leave::where('employee_id', $employee->id)->where('leave_type_id', config('variable.working_leave_type_id'))->whereMonth('date', $month)->whereYear('date', $year)->where('status', '1')->get();
+            // $extraWorkingRequests = Leave::where('employee_id', $employee->id)->where('leave_type_id', PolicyLeaveType::ExtraWorkingDay->id())->whereMonth('date', $month)->whereYear('date', $year)->where('status', '1')->get();
 
             $extraWorkingRequests = Leave::where('employee_id', $employee->id)
-                ->where('leave_type_id', config('variable.working_leave_type_id'))
+                ->where('leave_type_id', PolicyLeaveType::ExtraWorkingDay->id())
                 ->whereBetween('date', [$salaryStartDate, $salaryEndDate])
                 ->where('status', '1')
+                ->where(fn ($query) => $query->whereRelation('leavePolicyRule', 'extra_working_compensation', 'monetary')
+                    ->orWhereRelation('leavePolicyRule', 'extra_working_compensation', null))
                 ->get();
 
             $salaryPeriod = CarbonPeriod::create($salaryStartDate, $salaryEndDate);
@@ -121,13 +124,9 @@ if (! function_exists('getExtraWorkingDay')) {
             $amount = 0;
             $days = 0;
             foreach ($extraWorkingRequests as $workingRequest) {
-                if ($workingRequest->duration == 'half day') {
-                    $amount += ($employeeMonthlySalary / $daysInMonth) * 0.5;
-                    $days += 0.5;
-                } else {
-                    $amount += ($employeeMonthlySalary / $daysInMonth);
-                    $days += 1;
-                }
+                $quantity = (float) $workingRequest->quantity;
+                $amount += ($employeeMonthlySalary / $daysInMonth) * $quantity;
+                $days += $quantity;
             }
             $amount = round($amount, 2);
             $remarks = $days.' Days Extra Working';

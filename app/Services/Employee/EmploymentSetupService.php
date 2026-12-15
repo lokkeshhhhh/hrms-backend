@@ -3,9 +3,10 @@
 namespace App\Services\Employee;
 
 use App\Models\Employee;
-use App\Models\LeaveQuota;
-use App\Models\LeaveType;
+use App\Models\LeavePolicy;
 use App\Models\Setting;
+use App\Services\Leaves\LeaveAccrualService;
+use App\Services\Leaves\LeavePolicyService;
 use Illuminate\Support\Facades\Schema;
 
 final class EmploymentSetupService
@@ -17,17 +18,24 @@ final class EmploymentSetupService
         $this->initializeDefaultProjects($employee);
     }
 
-    /**
-     * Creates missing zero-balance quotas for active leave types when the leave module is installed.
-     */
     public function initializeLeaveQuotas(Employee $employee): void
     {
-        if (Schema::hasTable('leave_types') && Schema::hasTable('leave_quotas')) {
-            foreach (LeaveType::where('status', 1)->pluck('id') as $typeId) {
-                LeaveQuota::firstOrCreate(['employee_id' => $employee->id, 'leave_type_id' => $typeId], ['credit' => 0]);
-            }
+        if (Schema::hasTable('leave_policies')) {
+            app(LeaveAccrualService::class)->initialize($employee, today()->toDateString());
         }
+    }
 
+    public function assignLeavePolicy(Employee $employee, ?int $policyId = null, ?int $actor = null): void
+    {
+        if (! Schema::hasTable('leave_policies')) {
+            return;
+        }
+        $date = $employee->joining_date ?? today()->toDateString();
+        $policies = app(LeavePolicyService::class);
+        $policy = $policyId ? LeavePolicy::findOrFail($policyId) : $policies->resolve($employee, $date);
+        if ($policy) {
+            $policies->assign($employee, $policy, ['effective_from' => $date], $actor);
+        }
     }
 
     /**
